@@ -1,0 +1,34 @@
+# Quién tiene que revisar cada cambio.
+#
+# GitHub pide la revisión de quien figure acá antes de fusionar. **Solo la pide
+# de verdad si la rama está protegida** (Settings → Branches → main → «Require a
+# pull request before merging» y «Require review from Code Owners»). Sin eso este
+# archivo sugiere revisores y nada más.
+
+# Por defecto, todo. El proyecto lo mantiene una persona.
+*                               @GonzinGonzon
+
+# Lo que sigue ya está cubierto por la línea de arriba. Está escrito aparte para
+# que se vea por qué estos archivos importan más que el resto, y para que siga
+# protegido si algún día la línea de arriba se afloja.
+
+# Los datos de cobro. Un cambio de una letra acá manda la plata a otra cuenta y
+# no rompe nada: la app sigue andando y el botón sigue diciendo lo mismo. Ni la
+# revisión de orígenes externos ni la política de seguridad de contenido lo
+# agarran, porque el origen no cambia y el enlace es de adentro.
+/src/config/espinal.ts          @GonzinGonzon
+
+# La prueba que fija esos datos. Es el pasador: cambiar una dirección de cobro
+# obliga a cambiar también esta prueba, y entonces el intento queda a la vista en
+# el diff. Si esta prueba se pudiera tocar sin revisión, el pasador no sirve.
+/tests/datos-de-cobro.test.ts   @GonzinGonzon
+
+# Lo que decide qué se instala y qué se ejecuta en cada compilación.
+/package.json                   @GonzinGonzon
+/package-lock.json              @GonzinGonzon
+/.github/workflows/             @GonzinGonzon
+
+# Las reglas que hacen que la app no hable con nadie: la política de seguridad
+# de contenido, el service worker y la lista de orígenes permitidos.
+/vite.config.ts                 @GonzinGonzon
+/scripts/revisar-red.mjs        @GonzinGonzon
