@@ -1,0 +1,284 @@
+/* Puente entre el estado del flujo y el motor de reglas.
+
+   El motor no sabe nada de pantallas y el estado no sabe nada de reglas: este
+   archivo es el único que conoce a los dos. Si mañana cambia la interfaz, las
+   reglas no se tocan. */
+
+import { auditar, bloqueos, porConfirmar, type Auditoria } from '../engine/motor';
+import { totalDeProducto as totalDelContexto } from '../engine/reglas';
+import type { Contexto, Producto } from '../engine/contexto';
+import { CONFIG } from '../config/app';
+import { perfilPorId } from '../profiles/cargar';
+import type { Perfil } from '../profiles/esquema';
+import { sePuedeReproyectar } from '../io/datums';
+import {
+  dosisConvertida,
+  esPorDistancia,
+  factorEntreBases,
+  sePuedeConvertir,
+} from '../config/unidades';
+import { resumirColumna, type Lectura } from '../io/leer';
+import { mapaDe, medir, type Mapa } from '../engine/mapa';
+import type { Entorno } from '../engine/reparaciones';
+import { buscarSolapes, medirRelacion, prepararMedicion } from '../engine/limite/medir';
+import type { Estado } from './flujo';
+
+export { bloqueos, porConfirmar };
+export type { Auditoria };
+export type { Hallazgo } from '../engine/contexto';
+
+/** El perfil del equipo elegido.
+
+    Puede ser uno de `data/perfiles/` o el que armó la persona desde un archivo que
+    ya anduvo, que no está en ningún lado salvo el estado (M9, bloque 3). El id del
+    propio lleva el prefijo `propio-`, así que no puede tapar a uno del repositorio. */
+export const perfilDe = (e: Estado): Perfil | null =>
+  e.perfilPropio && e.perfilPropio.id === e.equipo ? e.perfilPropio : perfilPorId(e.equipo);
+
+/** Los productos TAL COMO LOS DECLARÓ la persona, en orden. Siempre hay al menos uno.
+
+    Es lo que se muestra y se edita en el paso Datos: la unidad en la que viene el
+    archivo, el total que piensa aplicar, la dosis de fuera de zona. No cambia
+    cuando se aplica una conversión. */
+export function productosDeclaradosDe(e: Estado): [Producto, ...Producto[]] {
+  const primero: Producto = {
+    columna: e.columna,
+    unidad: e.unidad,
+    distanciaSurco: e.distanciaSurco,
+    clase: e.clase,
+    fueraDeZona: e.fueraDeZona,
+    totalEsperado: e.totalEsperado,
+  };
+  return e.producto2 ? [primero, e.producto2] : [primero];
+}
+
+/** Los productos DEL MAPA DE TRABAJO: lo declarado, con la conversión de unidad
+    aplicada si se aplicó alguna.
+
+    Es lo que miran las reglas, el informe, la exportación y la hoja de prueba,
+    porque es lo que tienen las dosis del mapa. Con la unidad se convierten las dos
+    cosas que estaban en esa unidad y se verían con la etiqueta nueva: la dosis de
+    fuera de zona y el total esperado. Dejarlas como estaban sería mostrar un
+    número viejo con una unidad nueva.
+
+    Solo el primer producto: el perfil declara un canal (P-43). */
+export function productosDe(e: Estado): [Producto, ...Producto[]] {
+  const [primero, ...resto] = productosDeclaradosDe(e);
+  const c = e.conversion;
+  if (!c) return [primero, ...resto];
+  /* El total esperado no se convierte con el factor de la dosis sino con el de las
+     bases: sem/m a sem/ha multiplica las dosis por 19.231 y deja el total en
+     semillas, igual que antes. */
+  const entreBases = factorEntreBases(c.de, c.a) ?? 1;
+  return [
+    {
+      ...primero,
+      unidad: c.a,
+      fueraDeZona: primero.fueraDeZona === null ? null : dosisConvertida(primero.fueraDeZona, c.factor),
+      totalEsperado:
+        primero.totalEsperado === null ? null : Math.round(primero.totalEsperado * entreBases * 100) / 100,
+    },
+    ...resto,
+  ];
+}
+
+/** El resumen de la columna de cada producto, en el mismo orden. */
+export function resumenesDe(e: Estado) {
+  return productosDe(e).map((p) => resumenDeColumna(e, p.columna));
+}
+
+/** El mapa de trabajo. Si todavía no hay ninguno, se arma desde la lectura. */
+export function mapaDeTrabajo(e: Estado): Mapa | null {
+  if (e.mapa) return e.mapa;
+  if (!e.lectura) return null;
+  return mapaDe(e.lectura, resumenesDe(e));
+}
+
+/** Cuántas geometrías quedan, contando sobre el mapa de trabajo. */
+export function poligonosActuales(e: Estado): number {
+  return mapaDeTrabajo(e)?.registros.length ?? 0;
+}
+
+export function resumenDosis(e: Estado) {
+  return resumenDeColumna(e, e.columna);
+}
+
+export function resumenDeColumna(e: Estado, columna: string) {
+  if (!e.lectura || !columna) return null;
+  if (!e.lectura.dbf.campos.some((c) => c.nombre === columna)) return null;
+  return resumirColumna(e.lectura, columna);
+}
+
+/** ¿Hace falta el distanciamiento entre surcos?
+
+    En dos casos, y el segundo no era obvio: cuando la dosis del archivo está por
+    metro de surco, y cuando la que pide el equipo lo está. Con un archivo en
+    Ksem/ha y un equipo que pide sem/m, P09 mandaba a declarar el distanciamiento
+    en Datos y el campo no aparecía, porque la unidad declarada es por hectárea.
+    Era un bloqueo sin salida.
+
+    El dato lo declara el productor y la app no lo deduce de ningún lado (D-134). */
+export const haceFaltaElSurco = (e: Estado): boolean => {
+  if (esPorDistancia(e.unidad)) return true;
+  const esperada = perfilDe(e)?.atributos.unidad;
+  return Boolean(esperada && esperada !== e.unidad && esPorDistancia(esperada));
+};
+
+/** Una columna que es un numerador de filas y no una dosis. Es un nombre, no una
+    medicion: no alcanza para descartarla, pero si para no proponerla. */
+export const pareceIdentificador = (nombre: string): boolean =>
+  /^(id|fid|objectid|gid)$/i.test(nombre);
+
+/** Columna de dosis que conviene proponer: la que se llama como se suele llamar. */
+export function columnaSugerida(l: Lectura): string | null {
+  const nombres = l.columnasNumericas.map((c) => c.nombre);
+  const preferida = nombres.find((n) => /^(dosis|dose|rate|vra|taxa|prescr)/i.test(n));
+  if (preferida) return preferida;
+  const noId = nombres.find((n) => !pareceIdentificador(n));
+  return noId ?? nombres[0] ?? null;
+}
+
+export function contextoDe(e: Estado): Contexto | null {
+  if (!e.lectura) return null;
+  const mapa = mapaDeTrabajo(e);
+  if (!mapa) return null;
+  const productos = productosDe(e);
+  return {
+    lectura: e.lectura,
+    mapa,
+    cifras: medir(mapa),
+    perfil: perfilDe(e),
+    productos,
+    resumenes: resumenesDe(e),
+    indiceProducto: 0,
+    /* Los seis campos del primer producto, que es el que ve una regla que no es
+       `porProducto`. Salen del producto y no del estado para que una conversión
+       aplicada llegue a las reglas: si no, la dosis estaría en una unidad y la
+       regla la compararía contra la otra. */
+    ...productos[0],
+    resumen: resumenDosis(e),
+    conversion: e.conversion,
+    limite: limiteMedidoContra(e.limite, mapa),
+    solapes: solapesDe(e),
+    umbralBalance: CONFIG.umbralBalance,
+    excedenteTolerado: CONFIG.excedenteTolerado,
+    superposicionMinima: CONFIG.superposicionMinima,
+    areaDeTrabajo: CONFIG.areaDeTrabajo,
+    salteados: e.salteados,
+    modoExperto: e.modoExperto,
+  };
+}
+
+/* Las mediciones del límite se recalculan contra el mapa DE TRABAJO, no se guardan
+   en el estado.
+
+   Antes se calculaban una sola vez, al responder L02, y después de recortar las
+   reglas L04 y L05 seguían mostrando los números viejos: decían que había 52 ha
+   afuera cuando ya no quedaba ninguna. Cada reparación vuelve a correr la
+   auditoría (docs/06 §6), así que la medición tiene que seguir al mapa. */
+function limiteMedidoContra(limite: Estado['limite'], mapa: Mapa): Estado['limite'] {
+  if (limite.clase !== 'cargado' || !limite.respuesta) return limite;
+  if (mapa.registros.length === 0) return { ...limite, medida: null };
+  if (limite.lotes.length === 0 && limite.exclusiones.length === 0) {
+    return { ...limite, medida: null };
+  }
+  try {
+    const medida = medirRelacion(
+      prepararMedicion(mapa.registros, limite.lotes, limite.exclusiones),
+      mapa.registros.map((r) => r.numero),
+    );
+    return { ...limite, medida };
+  } catch {
+    // una geometría que el recortador no pueda procesar deja las reglas sin medir
+    return { ...limite, medida: null };
+  }
+}
+
+/* G07 mira la prescripcion contra si misma, asi que no necesita el limite.
+   Se calcula aparte porque es lo mas caro del contexto: con muchos poligonos son
+   muchas intersecciones. */
+function solapesDe(e: Estado) {
+  const mapa = mapaDeTrabajo(e);
+  if (!mapa || mapa.registros.length < 2) return [];
+  try {
+    const c = prepararMedicion(mapa.registros, [], []);
+    return buscarSolapes(
+      c,
+      mapa.registros.map((r) => r.numero),
+      mapa.dosis,
+    );
+  } catch {
+    // una geometria que el recortador no pueda procesar no puede tumbar la auditoria
+    return [];
+  }
+}
+
+const VACIA: Auditoria = { hallazgos: [], noVerificables: [], limpias: [], reglasCorridas: [] };
+
+export function auditoriaDe(e: Estado): Auditoria {
+  const c = contextoDe(e);
+  return c ? auditar(c) : VACIA;
+}
+
+/* El entorno de las reparaciones se arma acá y no en la pantalla: así la pantalla
+   no tiene que acordarse de pasar el límite ni los umbrales, y no hay dos copias
+   que se desincronicen. */
+export function entornoDe(e: Estado): Entorno {
+  const cargado = e.limite.clase === 'cargado' ? e.limite : null;
+  const crs = e.lectura?.crs;
+  return {
+    perfil: perfilDe(e),
+    toleranciaTecnica: CONFIG.toleranciaTecnica,
+    toleranciaSimplificacion: CONFIG.toleranciaSimplificacion,
+    fragmentoMinimoHa: CONFIG.fragmentoMinimoHa,
+    /* Solo si reproyectar va a mover algo. Con un datum sin parámetros, `proj4`
+       devuelve el punto donde estaba: ofrecer la reparación sería ofrecer algo que
+       no funciona, y la persona se llevaría el archivo creyendo que lo arregló
+       (ADR 0003, D-150). */
+    ...(crs &&
+    (crs.clase === 'proyectado' || crs.clase === 'geografico') &&
+    sePuedeReproyectar(crs.wkt)
+      ? { wktOrigen: crs.wkt }
+      : {}),
+    ...(cargado ? { lotes: cargado.lotes, exclusiones: cargado.exclusiones } : {}),
+    ...conversionPendiente(e),
+  };
+}
+
+/** La conversión de unidad que haría falta, si hace falta y se puede hacer.
+
+    Va de la unidad DECLARADA a la que pide el equipo, no de la de trabajo. Es lo
+    que hace que rehacer las reparaciones desde el original vuelva a dar lo mismo:
+    si saliera de la unidad de trabajo, al rehacer una conversión ya aplicada el
+    factor sería 1 y el mapa quedaría en la unidad vieja con el estado diciendo que
+    está en la nueva. Por eso también cambiar de equipo, de unidad o de
+    distanciamiento da de baja la conversión: así esta cuenta siempre vale. */
+function conversionPendiente(e: Estado): Pick<Entorno, 'conversion'> {
+  const esperada = perfilDe(e)?.atributos.unidad;
+  if (!esperada || !e.unidad || esperada === e.unidad) return {};
+  if (!sePuedeConvertir(e.unidad, esperada, e.distanciaSurco).se) return {};
+  return { conversion: { de: e.unidad, a: esperada, distanciaSurco: e.distanciaSurco } };
+}
+
+/** El contexto que quedaría después de aplicar una reparación, para poder avisar
+    si hace saltar otra regla antes de confirmarla (F-R17). */
+export function contextoCon(e: Estado, mapa: Mapa): Contexto | null {
+  const c = contextoDe(e);
+  if (!c) return null;
+  return { ...c, mapa, cifras: medir(mapa) };
+}
+
+/** El total que sale del archivo, en la unidad base (litros, kilos, semillas).
+    `null` = no se puede calcular: falta el distanciamiento entre surcos. */
+export function totalDeProducto(e: Estado): number | null {
+  return totalDeProductoDe(e, 0);
+}
+
+/** El total de UN producto: cada uno tiene su unidad y su cuenta (D-130). */
+export function totalDeProductoDe(e: Estado, i: number): number | null {
+  const c = contextoDe(e);
+  if (!c) return 0;
+  const p = c.productos[i];
+  if (!p) return null;
+  return totalDelContexto({ ...c, ...p, indiceProducto: i });
+}

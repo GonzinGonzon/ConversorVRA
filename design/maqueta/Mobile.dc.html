@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>App móvil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+sc-for,sc-if{display:contents}
+.ap{-webkit-text-size-adjust:100%}
+.ap *{box-sizing:border-box}
+.ap button,.ap textarea{font-family:inherit;font-size:inherit;margin:0}
+.ap button{cursor:pointer;color:inherit}
+.ap h1,.ap h2,.ap p{margin:0}
+.ap :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.ap .ic{width:20px;height:20px;flex:none;display:block}
+.ap .plain{background:none;border:0;padding:0;text-align:inherit}
+.ap .bp,.ap .bs,.ap .bg{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:4px;font-weight:700;font-size:17px;line-height:1.1;transition:opacity .12s,transform .12s,background .12s}
+.ap .bp{background:var(--ink);color:var(--inkT);border:2px solid var(--ink)}
+.ap .bs{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.ap .bg{background:transparent;color:var(--ink);border:1.5px solid var(--edge);min-height:44px;padding:0 14px;font-weight:600;font-size:16px}
+.ap .bp:hover{opacity:.86}
+.ap .bs:hover,.ap .bg:hover{background:var(--panel)}
+.ap .bp:active,.ap .bs:active{transform:translateY(1px)}
+.ap .bs[aria-pressed="true"]{background:var(--ink);color:var(--inkT)}
+.ap [aria-disabled="true"]{opacity:.4;cursor:not-allowed}
+.ap .chip{min-height:44px;min-width:44px;padding:0 16px;border:1.5px solid var(--edge);border-radius:4px;background:transparent;font-weight:600;font-size:16px;transition:background .12s}
+.ap .chip:hover{background:var(--panel)}
+.ap .chip[aria-pressed="true"]{background:var(--ink);color:var(--inkT);border-color:var(--ink)}
+.ap .seg{border:0;border-radius:0;min-width:44px;padding:0 10px}
+.ap .railbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 12px;background:transparent;border:0;border-radius:4px;text-align:left;font-weight:600;font-size:17px;color:var(--ink)}
+.ap .railbtn:hover{background:var(--line)}
+.ap .railbtn[aria-current="step"]{background:var(--ink);color:var(--inkT)}
+.ap .path{display:flex;align-items:center;gap:16px;width:100%;padding:18px 20px;background:transparent;border:0;border-top:2px solid var(--ink);text-align:left;color:var(--ink);transition:background .12s}
+.ap .path:hover{background:var(--panel)}
+.ap .path.main{background:var(--ink);color:var(--inkT)}
+.ap .path.main:hover{opacity:.9}
+.ap .opt{display:flex;flex-direction:column;gap:10px;width:100%;padding:16px 18px;background:transparent;border:1.5px solid var(--edge);border-radius:4px;text-align:left;color:var(--ink)}
+.ap .opt:hover{background:var(--panel)}
+.ap .opt[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.ap .lab{font-weight:700;font-size:15px;color:var(--ink2);margin-bottom:8px}
+.ap .lab2{display:block;font-size:13px;color:var(--ink2)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.ap .pass{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.6s cubic-bezier(.45,0,.2,1) .3s forwards}
+@media (prefers-reduced-motion:reduce){.ap .pass{animation:none;stroke-dashoffset:0}.ap *{transition:none!important}}
+</style>
+</helmet>
+<dc-import name="Main" mode="mobile" hint-size="390px,844px"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

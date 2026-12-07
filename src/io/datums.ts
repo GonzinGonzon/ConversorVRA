@@ -1,0 +1,87 @@
+/* Qué se sabe del datum que declara un `.prj`, y qué no (M9, bloque 1).
+
+   El problema que resuelve está medido en `docs/adr/0003-datums-argentinos-y-proj4.md`:
+   `proj4` hace el cambio de datum **solo si los parámetros están escritos en el
+   WKT**. No tiene base de datos de EPSG. Si el `.prj` no trae `TOWGS84` —que es
+   justo lo que escribe ArcGIS— `proj4` da por hecho que el datum ya es WGS84 y
+   devuelve el punto donde estaba.
+
+   Para Campo Inchauspe eso son unos 98 metros que no avisa nadie: la reparación
+   corre, informa que reproyectó, y no movió nada.
+
+   Pero no alcanza con mirar si falta `TOWGS84`: POSGAR está alineado y no lo
+   necesita. Hace falta saber **de qué datum se trata**, y eso es una lista con
+   fuente, no una deducción (regla 5: el sistema de coordenadas nunca se adivina).
+   Un datum que no está en esta lista queda como desconocido, y la app lo dice en
+   vez de suponer. */
+
+/** Un datum medido contra WGS84 en el ADR 0003. */
+export type DatumMedido = {
+  /** Cómo aparece en el WKT, normalizado. Alcanza con que esté contenido. */
+  marca: string;
+  nombre: string;
+  /** Cuánto se corre un punto si se lo toma por WGS84, en metros. 0 = alineado. */
+  metros: number;
+};
+
+/* Medidos el 01-12-2026 con proj4 2.23.0 sobre un punto de San Luis. Se vuelve a
+   medir con `node scripts/medir-datums.mjs`, y `tests/datums.test.ts` avisa si una
+   versión nueva de proj4 cambia el resultado. */
+export const DATUMS_MEDIDOS: readonly DatumMedido[] = [
+  { marca: 'campo_inchauspe', nombre: 'Campo Inchauspe', metros: 98 },
+  { marca: 'posgar_1994', nombre: 'POSGAR 94', metros: 0 },
+  { marca: 'posgar_94', nombre: 'POSGAR 94', metros: 0 },
+  { marca: 'posgar_1998', nombre: 'POSGAR 98', metros: 0 },
+  { marca: 'posgar_98', nombre: 'POSGAR 98', metros: 0 },
+  { marca: 'posgar_2007', nombre: 'POSGAR 2007', metros: 0 },
+];
+
+export type Clasificacion =
+  /** El WKT trae los parámetros: `proj4` puede reproyectar de verdad. */
+  | { clase: 'con-parametros' }
+  /** Sin parámetros, pero el datum está medido y coincide con WGS84. */
+  | { clase: 'alineado'; nombre: string }
+  /** Sin parámetros y medido: tomarlo por WGS84 corre el punto. */
+  | { clase: 'corrido'; nombre: string; metros: number }
+  /** Sin parámetros y sin medir. No se deduce nada. */
+  | { clase: 'desconocido' };
+
+/** El nombre del nodo DATUM del WKT, en minúsculas y sin el prefijo de ESRI. */
+function marcaDelDatum(wkt: string): string | null {
+  const m = /DATUM\s*\[\s*"([^"]*)"/i.exec(wkt);
+  if (!m?.[1]) return null;
+  return m[1]
+    .toLowerCase()
+    .replace(/^d_/, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
+/** ¿El WKT trae los parámetros de transformación, y no son todos cero? */
+export function traeParametros(wkt: string): boolean {
+  const m = /TOWGS84\s*\[([^\]]*)\]/i.exec(wkt);
+  if (!m?.[1]) return false;
+  const nums = m[1].split(',').map((x) => Number(x.trim()));
+  if (nums.some((n) => !Number.isFinite(n))) return false;
+  /* `TOWGS84[0,0,0,0,0,0,0]` está escrito pero no mueve nada: para lo que decide
+     esta regla es lo mismo que no estar. */
+  return nums.some((n) => n !== 0);
+}
+
+export function clasificarDatum(wkt: string): Clasificacion {
+  if (traeParametros(wkt)) return { clase: 'con-parametros' };
+  const marca = marcaDelDatum(wkt);
+  if (!marca) return { clase: 'desconocido' };
+  const medido = DATUMS_MEDIDOS.find((d) => marca.includes(d.marca));
+  if (!medido) return { clase: 'desconocido' };
+  return medido.metros === 0
+    ? { clase: 'alineado', nombre: medido.nombre }
+    : { clase: 'corrido', nombre: medido.nombre, metros: medido.metros };
+}
+
+/** ¿Reproyectar con este WKT va a mover algo?
+
+    Es lo que decide si la reparación se ofrece. Ofrecer «reproyectar» sobre un
+    datum sin parámetros es ofrecer algo que no funciona. */
+export const sePuedeReproyectar = (wkt: string): boolean =>
+  clasificarDatum(wkt).clase === 'con-parametros';

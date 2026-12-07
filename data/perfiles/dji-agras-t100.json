@@ -1,0 +1,80 @@
+{
+  "id": "dji-agras-t100",
+  "version": "0.4.1",
+  "marca": "DJI",
+  "modelos": [
+    "Agras T100"
+  ],
+  "tipo": "dron",
+  "operaciones": [
+    "pulverizacion"
+  ],
+  "salida": {
+    "etiqueta": "T100",
+    "formatos": [
+      "shapefile",
+      "geotiff"
+    ],
+    "medio": [
+      "microsd"
+    ],
+    "carpeta": "DJI/Rx",
+    "carpetaLimite": "DJI/ShapeFile"
+  },
+  "geometria": {
+    "crs": 4326,
+    "limiteSinHuecos": true
+  },
+  "atributos": {
+    "unidad": "L/ha"
+  },
+  "ceroYFueraDeZona": {
+    "aceptaCero": true
+  },
+  "requisitosExternos": [
+    "app y firmware al día",
+    "Los obstáculos no se cargan en la prescripción: se marcan en el control",
+    "La prescripción se asocia al lote en el control: importarla no alcanza"
+  ],
+  "fuentes": [
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Pix4D, exportación para DJI Agras (T10, T20P y T30)",
+      "enlace": "https://support.pix4d.com/hc/en-us/articles/360019956578",
+      "nota": "El shapefile en EPSG:4326 en microSD, y el firmware 01.00.0602 con la app 5.5.3, están citados para T10, T20P y T30. No hay dato específico del T100."
+    },
+    {
+      "tipo": "foro",
+      "nombre": "Reporte de un usuario sobre el Agras T40",
+      "fecha": "2024",
+      "nota": "Indica que el T40 solo acepta archivos .djitiles generados con DJI Terra."
+    },
+    {
+      "tipo": "prueba-propia",
+      "nombre": "Gon (Espinal), que opera el equipo",
+      "fecha": "2026-11-30",
+      "nota": "El .djitiles es un formato cerrado de DJI Terra. Al equipo se le carga shapefile o GeoTIFF."
+    },
+    {
+      "tipo": "prueba-propia",
+      "nombre": "Gon (Espinal), con un T100 real",
+      "fecha": "2026-11-16",
+      "nota": "De «Aprendizajes — prescripción QGIS → DJI Agras T100» v1.0. Verificado con evidencia propia: el valor 0 significa «no aplicar» y la leyenda solo muestra los valores mayores que cero; la columna «unit» del shapefile no se lee, la unidad la define la vía de carga; y el límite del lote no admite huecos — el error «las líneas de perímetro del campo se entrecruzan» lo causaban los 7 anillos interiores, y con solo el exterior la ruta se planificó. NO se cargan, por falta de confirmación: el máximo de 10 lotes por corrida (la fuente es del T50/T25), el funcionamiento dentro de una corrida multitarea, y el máximo de vértices (563 y 552 anduvieron). Falta la prueba con agua cruzando manchones, así que el sello no pasa de «Documentado»."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Soporte DJI y Pix4D, sobre la carga por SD y por la nube",
+      "fecha": "2026-11-15",
+      "nota": "Por SD: el límite en DJI/ShapeFile y la prescripción en DJI/Rx. Los obstáculos no van en la prescripción (soporte DJI, 15-11-2026). Si alguna vez se escribe GeoTIFF: con .tfw, EPSG:4326, hasta 10 MB en SmartFarm Web, píxel recomendado de 2 m y mínimo de 1 m, calculado en METROS y no en grados. Por la nube (SmartFarm Web, tipo «Tercero») el control multiplica el valor del archivo por 15, así que habría que cargar L/ha ÷ 15; por SD con el menú de importación en «ha» va en L/ha. La causa («L/mu», 1 ha = 15 mu) es inferencia y DJI no la confirmó por escrito. No se carga como factor del perfil: esta app exporta shapefile y pregunta por la vía si alguna vez hace falta (D-141)."
+    },
+    {
+      "tipo": "prueba-propia",
+      "nombre": "Gon (Espinal), que opera el equipo",
+      "fecha": "2026-12-01",
+      "nota": "Verificado por Gon: al T100 la dosis se le carga en L/ha. Por SD con el menú de importación en «ha» va tal cual; por la nube el control multiplica por 15 y eso no se modela (D-141), se pregunta si alguna vez hace falta."
+    }
+  ],
+  "verificacion": {
+    "estado": "documentado"
+  }
+}

@@ -1,0 +1,34 @@
+/* Sellos de verificación: solo texto y color (D-31). Sin ícono y sin trama.
+   El estado se lee por la palabra; el color acompaña, no informa solo. */
+
+.sello {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.sello[data-sello='documentado'] {
+  color: var(--seal-doc);
+  background: color-mix(in srgb, var(--seal-doc) 10%, var(--bg));
+}
+.sello[data-sello='verificado'] {
+  color: var(--seal-ver);
+  background: color-mix(in srgb, var(--seal-ver) 10%, var(--bg));
+}
+.sello[data-sello='confirmado'] {
+  color: var(--seal-conf);
+  background: color-mix(in srgb, var(--seal-conf) 10%, var(--bg));
+}
+.sello[data-sello='discrepante'] {
+  color: var(--seal-disc);
+  background: color-mix(in srgb, var(--seal-disc) 10%, var(--bg));
+}
+.sello[data-sello='desactualizado'] {
+  color: var(--seal-old);
+  background: color-mix(in srgb, var(--seal-old) 10%, var(--bg));
+}

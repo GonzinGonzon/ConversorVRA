@@ -1,0 +1,205 @@
+/* Junta todo: conjunto de archivos -> lectura -> lo que la interfaz necesita saber.
+
+   Esto NO decide si el archivo sirve: solo describe lo que hay, con sus problemas.
+   Juzgar es del motor de reglas (M3). La separación importa porque las reglas
+   dependen del perfil del equipo y la lectura no. */
+
+import { armar, desdeArchivos, type Conjunto, queFalta } from './conjunto';
+import { leerDbf, type Campo, type LecturaDbf, ES_NUMERICO } from './dbf';
+import { leerShp, ES_POLIGONO, NOMBRE_TIPO, type LecturaShp } from './shp';
+import { describir, esWgs84, leerPrj, type Crs } from './prj';
+import {
+  aHectareas,
+  areaDelRegistro,
+  cajaDe,
+  pareceGeografica,
+  revisarArea,
+  revisarGeometria,
+  type Area,
+  type Caja,
+  type ProblemaGeometria,
+} from './geometria';
+import { huella } from './huella';
+
+export type Huellas = Partial<Record<string, string>>;
+
+export type Lectura = {
+  conjunto: Conjunto;
+  shp: LecturaShp;
+  dbf: LecturaDbf;
+  crs: Crs;
+  crsTexto: string;
+  esWgs84: boolean;
+
+  caja: Caja | null;
+  /** Hectáreas por registro, en el mismo orden que shp.registros. */
+  hectareasPorRegistro: number[];
+  hectareasTotales: number;
+
+  /** Cuántos registros hay de cada tipo que no sea polígono. */
+  tiposNoPoligono: { tipo: number; nombre: string; cuantos: number }[];
+  problemas: ProblemaGeometria[];
+  area: ReturnType<typeof revisarArea>;
+  /** Las coordenadas están en un rango de grados plausible. */
+  pareceGeografica: boolean;
+
+  /** Columnas candidatas a dosis: numéricas, con al menos un valor. */
+  columnasNumericas: Campo[];
+  huellas: Huellas;
+  avisos: string[];
+};
+
+export type OpcionesLectura = {
+  area: Area;
+  /** CRS declarado por la persona cuando falta el .prj. Nunca se deduce. */
+  crsDeclarado?: Crs;
+};
+
+export async function leerConjunto(c: Conjunto, op: OpcionesLectura): Promise<Lectura> {
+  const falta = queFalta(c);
+  if (falta) throw new Error(falta);
+
+  const shp = leerShp(bufferDe(c.partes.shp as Uint8Array), c.partes.shx ? bufferDe(c.partes.shx) : undefined);
+  const dbf = leerDbf(bufferDe(c.partes.dbf as Uint8Array));
+
+  const crs: Crs = c.partes.prj
+    ? leerPrj(new TextDecoder('utf-8').decode(c.partes.prj))
+    : (op.crsDeclarado ?? { clase: 'sin-prj' });
+
+  const avisos = [...shp.avisos, ...dbf.avisos];
+  if (shp.registros.length !== dbf.filas.length) {
+    avisos.push(
+      `El mapa tiene ${shp.registros.length} geometrías y la tabla ${dbf.filas.length} filas. Tendrían que ser iguales.`,
+    );
+  }
+  if (dbf.borradas > 0) {
+    avisos.push(`La tabla tiene ${dbf.borradas} filas marcadas como borradas.`);
+  }
+  if (c.otrosBase.length > 0) {
+    avisos.push(
+      `Se cargó «${c.base}». También vinieron: ${c.otrosBase.join(', ')}. Si querés otro, cargalo solo.`,
+    );
+  }
+
+  const hectareasPorRegistro = shp.registros.map((r) => aHectareas(areaDelRegistro(r)));
+  const caja = cajaDe(shp.registros);
+
+  const conteo = new Map<number, number>();
+  for (const r of shp.registros) {
+    if (r.tipo !== 0 && !ES_POLIGONO(r.tipo)) conteo.set(r.tipo, (conteo.get(r.tipo) ?? 0) + 1);
+  }
+
+  const columnasNumericas = dbf.campos.filter(
+    (c2) => ES_NUMERICO(c2.tipo) && dbf.filas.some((f) => typeof f[c2.nombre] === 'number'),
+  );
+
+  return {
+    conjunto: c,
+    shp,
+    dbf,
+    crs,
+    crsTexto: describir(crs),
+    esWgs84: esWgs84(crs),
+    caja,
+    hectareasPorRegistro,
+    hectareasTotales: hectareasPorRegistro.reduce((a, b) => a + b, 0),
+    tiposNoPoligono: [...conteo.entries()].map(([tipo, cuantos]) => ({
+      tipo,
+      nombre: NOMBRE_TIPO[tipo] ?? `tipo ${tipo}`,
+      cuantos,
+    })),
+    problemas: revisarGeometria(shp.registros),
+    area: revisarArea(caja, op.area),
+    pareceGeografica: pareceGeografica(caja),
+    columnasNumericas,
+    huellas: await huellasDe(c),
+    avisos,
+  };
+}
+
+export async function leerArchivos(archivos: readonly File[], op: OpcionesLectura): Promise<Lectura> {
+  return leerConjunto(await desdeArchivos(archivos), op);
+}
+
+/** Para las pruebas y el lote de ejemplo, que no vienen de un <input type=file>. */
+export async function leerEntradas(
+  entradas: readonly { nombre: string; datos: Uint8Array }[],
+  op: OpcionesLectura,
+): Promise<Lectura> {
+  return leerConjunto(armar(entradas), op);
+}
+
+async function huellasDe(c: Conjunto): Promise<Huellas> {
+  const h: Huellas = {};
+  for (const [ext, datos] of Object.entries(c.partes)) {
+    if (datos) h[ext] = await huella(datos);
+  }
+  return h;
+}
+
+/** Una vista de Uint8Array puede apuntar a un tramo de un buffer mayor. */
+function bufferDe(u: Uint8Array): ArrayBuffer {
+  if (u.byteOffset === 0 && u.byteLength === u.buffer.byteLength) return u.buffer as ArrayBuffer;
+  return u.slice().buffer as ArrayBuffer;
+}
+
+/* --- resumen de una columna de dosis, para la vista previa y el balance --- */
+
+export type ResumenColumna = {
+  columna: string;
+  valores: (number | null)[];
+  distintos: number[];
+  vacios: number;
+  negativos: number;
+  noNumericos: number;
+  minimo: number | null;
+  maximo: number | null;
+};
+
+export function resumirColumna(l: Lectura, columna: string): ResumenColumna {
+  const valores: (number | null)[] = [];
+  let vacios = 0;
+  let negativos = 0;
+  let noNumericos = 0;
+  const distintos = new Set<number>();
+
+  for (const fila of l.dbf.filas) {
+    const v = fila[columna];
+    if (v === null || v === undefined) {
+      vacios++;
+      valores.push(null);
+    } else if (typeof v === 'number') {
+      if (v < 0) negativos++;
+      distintos.add(v);
+      valores.push(v);
+    } else {
+      noNumericos++;
+      valores.push(null);
+    }
+  }
+
+  const lista = [...distintos].sort((a, b) => a - b);
+  return {
+    columna,
+    valores,
+    distintos: lista,
+    vacios,
+    negativos,
+    noNumericos,
+    minimo: lista[0] ?? null,
+    maximo: lista.at(-1) ?? null,
+  };
+}
+
+/** Hectáreas por cada valor de dosis. Es la base del balance de producto (A01). */
+export function hectareasPorDosis(l: Lectura, r: ResumenColumna): { dosis: number; hectareas: number }[] {
+  const mapa = new Map<number, number>();
+  for (let i = 0; i < r.valores.length; i++) {
+    const v = r.valores[i];
+    if (v === null || v === undefined) continue;
+    mapa.set(v, (mapa.get(v) ?? 0) + (l.hectareasPorRegistro[i] ?? 0));
+  }
+  return [...mapa.entries()]
+    .map(([dosis, hectareas]) => ({ dosis, hectareas }))
+    .sort((a, b) => a.dosis - b.dosis);
+}

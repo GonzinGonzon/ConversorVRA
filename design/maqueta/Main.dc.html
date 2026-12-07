@@ -1,0 +1,1298 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>App de prescripciones</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+sc-for,sc-if{display:contents}
+.ap{-webkit-text-size-adjust:100%}
+.ap *{box-sizing:border-box}
+.ap button,.ap textarea{font-family:inherit;font-size:inherit;margin:0}
+.ap button{cursor:pointer;color:inherit}
+.ap h1,.ap h2,.ap p{margin:0}
+.ap :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.ap .ic{width:20px;height:20px;flex:none;display:block}
+.ap .plain{background:none;border:0;padding:0;text-align:inherit}
+.ap .bp,.ap .bs,.ap .bg{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:4px;font-weight:700;font-size:17px;line-height:1.1;transition:opacity .12s,transform .12s,background .12s}
+.ap .bp{background:var(--ink);color:var(--inkT);border:2px solid var(--ink)}
+.ap .bs{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.ap .bg{background:transparent;color:var(--ink);border:1.5px solid var(--edge);min-height:44px;padding:0 14px;font-weight:600;font-size:16px}
+.ap .bp:hover{opacity:.86}
+.ap .bs:hover,.ap .bg:hover{background:var(--panel)}
+.ap .bp:active,.ap .bs:active{transform:translateY(1px)}
+.ap .bs[aria-pressed="true"]{background:var(--ink);color:var(--inkT)}
+.ap [aria-disabled="true"]{opacity:.4;cursor:not-allowed}
+.ap .chip{min-height:44px;min-width:44px;padding:0 16px;border:1.5px solid var(--edge);border-radius:4px;background:transparent;font-weight:600;font-size:16px;transition:background .12s}
+.ap .chip:hover{background:var(--panel)}
+.ap .chip[aria-pressed="true"]{background:var(--ink);color:var(--inkT);border-color:var(--ink)}
+.ap .seg{border:0;border-radius:0;min-width:44px;padding:0 10px}
+.ap .railbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 12px;background:transparent;border:0;border-radius:4px;text-align:left;font-weight:600;font-size:17px;color:var(--ink)}
+.ap .railbtn:hover{background:var(--line)}
+.ap .railbtn[aria-current="step"]{background:var(--ink);color:var(--inkT)}
+.ap .path{display:flex;align-items:center;gap:16px;width:100%;padding:18px 20px;background:transparent;border:0;border-top:2px solid var(--ink);text-align:left;color:var(--ink);transition:background .12s}
+.ap .path:hover{background:var(--panel)}
+.ap .path.main{background:var(--ink);color:var(--inkT)}
+.ap .path.main:hover{opacity:.9}
+.ap .opt{display:flex;flex-direction:column;gap:10px;width:100%;padding:16px 18px;background:transparent;border:1.5px solid var(--edge);border-radius:4px;text-align:left;color:var(--ink)}
+.ap .opt:hover{background:var(--panel)}
+.ap .opt[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.ap .lab{font-weight:700;font-size:15px;color:var(--ink2);margin-bottom:8px}
+.ap .lab2{display:block;font-size:13px;color:var(--ink2)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.ap .pass{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.6s cubic-bezier(.45,0,.2,1) .3s forwards}
+@media (prefers-reduced-motion:reduce){.ap .pass{animation:none;stroke-dashoffset:0}.ap *{transition:none!important}}
+</style>
+</helmet>
+<div class="ap" style="{{rootStyle}}">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-conf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5l4 4L14 8M10 15.5l1.5 1.5L21.5 7"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></symbol>
+<symbol id="i-disc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14M5 15h14M9 20L15 4"/></symbol>
+<symbol id="i-old" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4.5l3 2"/></symbol>
+<symbol id="i-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17zM6.5 6.5l11 11"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L21 20H3zM12 10v4.5M12 17.2v.1"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17zM12 11v5.5M12 7.7v.1"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17zM8 12.3l3 3 5-5.6"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zM12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5zM12 6v13.5"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10a4.3 4.3 0 018-2.2 4.3 4.3 0 018 2.2C19.5 15.4 12 20 12 20z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3"/></symbol>
+</defs></svg>
+
+<header style="{{hdrStyle}}">
+  <button class="plain" onClick="{{goHome}}" aria-label="{{t.home}}" style="display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink)">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7h15M2 14h15M2 21h15" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" fill="none"/><path d="M18 4l8 10-8 10z" fill="currentColor"/></svg>
+    <span style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:{{brandSize}};line-height:1">{{t.brand}}</span>
+  </button>
+  <div style="flex:1"></div>
+  <div role="group" aria-label="{{t.langLabel}}" style="display:flex;border:1.5px solid var(--edge);border-radius:4px;overflow:hidden">
+    <sc-for list="{{langs}}" as="l" hint-placeholder-count="3">
+      <button class="chip seg" aria-pressed="{{l.on}}" aria-label="{{l.label}}" onClick="{{l.pick}}">{{l.code}}</button>
+    </sc-for>
+  </div>
+  <button class="bg" onClick="{{toggleTheme}}" aria-label="{{t.themeToggle}}">
+    <svg class="ic" aria-hidden="true"><use href="{{themeIcon}}"></use></svg>
+    <sc-if value="{{isDesk}}" hint-placeholder-val="{{ true }}"><span>{{themeLabel}}</span></sc-if>
+  </button>
+  <sc-if value="{{isDesk}}" hint-placeholder-val="{{ true }}">
+    <button class="bg" onClick="{{toggleGuide}}" aria-expanded="{{guideOpen}}"><svg class="ic" aria-hidden="true"><use href="#i-book"></use></svg><span>{{t.guide}}</span></button>
+    <button class="bg" onClick="{{goSupport}}"><svg class="ic" aria-hidden="true"><use href="#i-heart"></use></svg><span>{{t.support}}</span></button>
+  </sc-if>
+</header>
+
+<sc-if value="{{isMob}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:none;display:flex;align-items:center;gap:8px;padding:6px 20px;border-bottom:1.5px solid var(--line)">
+    <div style="flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{stepLabel}}</div>
+    <button class="bg" style="padding:0 10px" onClick="{{toggleGuide}}" aria-expanded="{{guideOpen}}"><svg class="ic" aria-hidden="true"><use href="#i-book"></use></svg><span>{{t.guide}}</span></button>
+    <button class="bg" style="padding:0 10px" onClick="{{goSupport}}" aria-label="{{t.support}}"><svg class="ic" aria-hidden="true"><use href="#i-heart"></use></svg></button>
+  </div>
+</sc-if>
+
+<sc-if value="{{expertOn}}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="flex:none;background:var(--ink);color:var(--inkT);padding:4px {{padX}};display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:700;font-size:14px;min-height:30px">
+    <span style="width:9px;height:9px;border-radius:50%;background:var(--inkT);flex:none"></span>
+    <span>{{t.expertOn}}</span>
+    <span style="font-weight:400;opacity:.85">{{t.expertHint}}</span>
+  </div>
+</sc-if>
+
+<div style="flex:none;padding:12px {{padX}} 10px;display:flex;align-items:center;gap:16px">
+  <div role="progressbar" aria-label="{{t.progress}}" aria-valuemin="0" aria-valuemax="7" aria-valuenow="{{stepIdx}}" style="position:relative;flex:1;height:22px">
+    <div style="position:absolute;left:0;right:0;top:3px;height:2px;background:var(--line)"></div>
+    <div style="position:absolute;left:0;right:0;top:10px;height:2px;background:var(--line)"></div>
+    <div style="position:absolute;left:0;right:0;top:17px;height:2px;background:var(--line)"></div>
+    <div style="position:absolute;left:0;top:0;bottom:0;width:{{pct}}%;overflow:hidden;transition:width .5s cubic-bezier(.2,.7,.2,1)">
+      <div style="position:absolute;left:0;right:0;top:3px;height:2px;background:var(--ink)"></div>
+      <div style="position:absolute;left:0;right:0;top:10px;height:2px;background:var(--ink)"></div>
+      <div style="position:absolute;left:0;right:0;top:17px;height:2px;background:var(--ink)"></div>
+    </div>
+    <div style="position:absolute;top:0;left:{{pct}}%;width:14px;height:22px;margin-left:-12px;transition:left .5s cubic-bezier(.2,.7,.2,1);color:var(--ink)">
+      <svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><path d="M1 1l12 10L1 21z" fill="currentColor"/></svg>
+    </div>
+  </div>
+  <sc-if value="{{isDesk}}" hint-placeholder-val="{{ true }}">
+    <div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600;font-size:22px;white-space:nowrap">{{stepLabel}}</div>
+  </sc-if>
+</div>
+
+<div style="flex:1;min-height:0;display:flex;position:relative">
+
+  <sc-if value="{{isDesk}}" hint-placeholder-val="{{ true }}">
+    <aside style="width:264px;flex:none;background:var(--panel);border-right:2px solid var(--ink);padding:18px 14px;display:flex;flex-direction:column;gap:4px;overflow:hidden">
+      <nav aria-label="{{t.progress}}" style="display:flex;flex-direction:column;gap:4px">
+        <sc-for list="{{rail}}" as="r" hint-placeholder-count="7">
+          <button class="railbtn" aria-current="{{r.cur}}" aria-disabled="{{r.dis}}" onClick="{{r.go}}">
+            <span style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:24px;width:26px;text-align:center;line-height:1">{{r.num}}</span>
+            <span style="flex:1">{{r.name}}</span>
+            <sc-if value="{{r.done}}" hint-placeholder-val="{{ false }}"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></sc-if>
+          </button>
+        </sc-for>
+      </nav>
+      <div style="flex:1"></div>
+      <button class="bs" style="width:100%;justify-content:space-between" aria-pressed="{{expertOn}}" onClick="{{toggleExpert}}">
+        <span>{{t.expert}}</span>
+        <sc-if value="{{expertOn}}" hint-placeholder-val="{{ false }}"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></sc-if>
+      </button>
+      <div style="border-top:1.5px solid var(--line);padding-top:14px;margin-top:12px">
+        <div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:22px;line-height:1.1">{{t.cr1}}</div>
+        <div style="color:var(--ink2);font-size:14px;margin-top:2px">{{t.cr2}}</div>
+      </div>
+    </aside>
+  </sc-if>
+
+  <main style="flex:1;min-width:0;display:flex;flex-direction:column;min-height:0">
+
+    <sc-if value="{{showRibbon}}" hint-placeholder-val="{{ false }}">
+      <div style="flex:none;background:var(--yel);color:var(--yelT);display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:8px {{padX}};font-weight:600">
+        <svg class="ic" aria-hidden="true"><use href="#i-warn"></use></svg>
+        <span style="flex:1 1 240px">{{t.ribbonDoc}}</span>
+        <button class="plain" style="text-decoration:underline;font-weight:700;min-height:44px;color:var(--yelT)" onClick="{{openGuide}}">{{t.ribbonLink}}</button>
+      </div>
+    </sc-if>
+
+    <div style="flex:1;min-height:0;overflow-y:auto;padding:{{padY}} {{padX}}">
+
+      <sc-if value="{{scHome}}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-wrap:wrap;gap:{{homeGap}};align-items:flex-start">
+          <div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:18px">
+            <h1 style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:{{h1Size}};line-height:1.02">{{t.homeTitle}}</h1>
+            <p style="font-size:18px;color:var(--ink2);max-width:46ch">{{t.homeLead}}</p>
+            <div style="margin-top:6px;border-bottom:2px solid var(--ink)">
+              <sc-for list="{{paths}}" as="p" hint-placeholder-count="3">
+                <button class="{{p.cls}}" onClick="{{p.go}}">
+                  <span style="flex:1;min-width:0">
+                    <span style="display:block;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:28px;line-height:1.1">{{p.title}}</span>
+                    <span style="display:block;font-size:15px;opacity:.85">{{p.desc}}</span>
+                  </span>
+                  <svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:14px">
+            <svg viewBox="0 0 560 300" role="img" aria-label="{{t.heroAlt}}" style="width:100%;height:auto;display:block">
+              <polygon points="52,54 522,50 524,252 50,254" style="fill:none;stroke:var(--ink);stroke-width:3"/>
+              <ellipse cx="150" cy="96" rx="34" ry="14" style="fill:var(--ink);opacity:.2"/>
+              <ellipse cx="330" cy="152" rx="44" ry="16" style="fill:var(--ink);opacity:.2"/>
+              <ellipse cx="440" cy="124" rx="26" ry="12" style="fill:var(--ink);opacity:.2"/>
+              <ellipse cx="220" cy="208" rx="40" ry="14" style="fill:var(--ink);opacity:.2"/>
+              <ellipse cx="400" cy="236" rx="30" ry="12" style="fill:var(--ink);opacity:.2"/>
+              <ellipse cx="110" cy="180" rx="22" ry="10" style="fill:var(--ink);opacity:.2"/>
+              <path class="pass" pathLength="1" d="M62 68 H508 a14 14 0 0 1 0 28 H70 a14 14 0 0 0 0 28 H508 a14 14 0 0 1 0 28 H70 a14 14 0 0 0 0 28 H508 a14 14 0 0 1 0 28 H70 a14 14 0 0 0 0 28 H508" style="fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round"/>
+            </svg>
+            <div style="display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:15px">
+              <svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg>
+              <span>{{t.privacy}}</span>
+            </div>
+          </div>
+          <div style="flex:1 1 100%;border:2px solid var(--ink)">
+            <div style="background:var(--ink);color:var(--inkT);padding:6px 16px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:20px">Espinal</div>
+            <div style="padding:18px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+              <div style="flex:1 1 320px;min-width:0">
+                <div style="font-weight:700;font-size:20px">{{t.espT}}</div>
+                <div style="color:var(--ink2)">{{t.espD}}</div>
+              </div>
+              <button class="bs">{{t.espCta}}</button>
+            </div>
+          </div>
+          <div style="flex:1 1 100%;color:var(--ink2);font-size:14px">{{t.mockNote}}</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showHead}}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:24px">
+          <div>
+            <h1 style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:{{h1Size}};line-height:1.02;margin-bottom:10px">{{scTitle}}</h1>
+            <p style="font-size:18px;color:var(--ink2);max-width:60ch">{{scLead}}</p>
+          </div>
+
+          <sc-if value="{{scEquipo}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:22px">
+              <div>
+                <div class="lab">{{t.eTypeLab}}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px">
+                  <sc-for list="{{types}}" as="ty" hint-placeholder-count="3">
+                    <button class="chip" aria-pressed="{{ty.on}}" onClick="{{ty.pick}}">{{ty.label}}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <sc-if value="{{isPlane}}" hint-placeholder-val="{{ false }}">
+                <div style="border:2px dashed var(--edge);padding:28px 24px;display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+                  <div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:28px;line-height:1.1">{{t.planeT}}</div>
+                  <div style="color:var(--ink2);max-width:52ch">{{t.planeD}}</div>
+                  <button class="bs">{{t.planeCta}}</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{notPlane}}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+                  <div style="flex:1 1 340px;min-width:0">
+                    <div class="lab">{{t.eModelLab}}</div>
+                    <div style="display:flex;flex-direction:column;gap:10px">
+                      <sc-for list="{{eqRows}}" as="e" hint-placeholder-count="3">
+                        <button class="opt" aria-pressed="{{e.on}}" onClick="{{e.pick}}">
+                          <span style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%">
+                            <span style="flex:1 1 auto;font-weight:700;font-size:18px">{{e.name}}</span>
+                            <span style="display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--ink);border-radius:4px;padding:2px 10px;font-weight:600;font-size:14px">
+                              <svg class="ic" style="width:16px;height:16px" aria-hidden="true"><use href="{{e.icon}}"></use></svg>
+                              <span>{{e.mark}}</span>
+                            </span>
+                          </span>
+                        </button>
+                      </sc-for>
+                    </div>
+                  </div>
+                  <div style="flex:1 1 320px;min-width:0;border:2px solid var(--ink)">
+                    <div style="background:var(--ink);color:var(--inkT);padding:6px 16px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:20px">{{selName}}</div>
+                    <sc-for list="{{specRows}}" as="r" hint-placeholder-count="4">
+                      <div style="padding:10px 16px;border-top:1.5px solid var(--line)">
+                        <span class="lab2">{{r.k}}</span>
+                        <span style="font-weight:600">{{r.v}}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{scArchivo}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:22px">
+              <sc-if value="{{noFile}}" hint-placeholder-val="{{ true }}">
+                <div style="border:2px dashed var(--edge);padding:40px 24px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">
+                  <svg class="ic" style="width:40px;height:40px" aria-hidden="true"><use href="#i-up"></use></svg>
+                  <div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:30px;line-height:1.1">{{t.dropT}}</div>
+                  <div style="color:var(--ink2)">{{t.dropD}}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">
+                    <button class="bp" onClick="{{pickFile}}">{{t.choose}}</button>
+                    <button class="bs" onClick="{{pickFile}}">{{t.sample}}</button>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{hasFile}}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+                  <div style="flex:1 1 380px;min-width:0">
+                    <div role="img" aria-label="{{t.prevNote}}" style="position:relative;height:{{prevH}};border:2px solid var(--ink);background-color:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:32px 32px;overflow:hidden">
+                      <sc-for list="{{blobs}}" as="b" hint-placeholder-count="12"><div style="{{b.style}}"></div></sc-for>
+                    </div>
+                    <div style="font-size:14px;color:var(--ink2);margin-top:8px">{{t.prevNote}}</div>
+                    <div style="font-weight:700;font-size:15px;color:var(--ink2);margin-top:14px">{{t.legendT}}</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:6px">
+                      <sc-for list="{{doses}}" as="d" hint-placeholder-count="3">
+                        <div style="display:flex;align-items:center;gap:8px">
+                          <span style="{{d.sw}}"></span>
+                          <span style="font-weight:700">{{d.v}}</span>
+                          <span style="color:var(--ink2)">{{d.ha}}</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                  <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:14px">
+                    <div style="border:2px solid var(--ink)">
+                      <div style="background:var(--grn);color:var(--grnT);display:flex;align-items:center;gap:8px;padding:8px 14px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:22px;line-height:1.1">
+                        <svg class="ic" aria-hidden="true"><use href="#i-ok"></use></svg>
+                        <span>{{t.readT}}</span>
+                      </div>
+                      <div style="padding:10px 16px;font-weight:700">{{fileName}}</div>
+                      <sc-for list="{{fileRows}}" as="r" hint-placeholder-count="5">
+                        <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 16px;border-top:1.5px solid var(--line)">
+                          <span style="color:var(--ink2)">{{r.k}}</span>
+                          <span style="font-weight:600;text-align:right">{{r.v}}</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                    <button class="bs" style="align-self:flex-start" onClick="{{clearFile}}">{{t.changeFile}}</button>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{scDatos}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+              <div style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:22px">
+                <div>
+                  <div class="lab">{{t.fCol}}</div>
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+                    <span style="padding:10px 16px;border:2px solid var(--ink);font-weight:700">dosis</span>
+                    <span style="color:var(--ink2);font-size:15px">{{t.colNote}}</span>
+                  </div>
+                </div>
+                <div>
+                  <div class="lab">{{t.fUnit}}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:10px">
+                    <sc-for list="{{units}}" as="u" hint-placeholder-count="3"><button class="chip" aria-pressed="{{u.on}}" onClick="{{u.pick}}">{{u.label}}</button></sc-for>
+                  </div>
+                </div>
+                <div>
+                  <div class="lab">{{t.fKind}}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:10px">
+                    <sc-for list="{{kinds}}" as="k" hint-placeholder-count="2"><button class="chip" aria-pressed="{{k.on}}" onClick="{{k.pick}}">{{k.label}}</button></sc-for>
+                  </div>
+                </div>
+                <div>
+                  <div class="lab">{{t.fZone}}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:10px">
+                    <sc-for list="{{zones}}" as="z" hint-placeholder-count="3"><button class="chip" aria-pressed="{{z.on}}" onClick="{{z.pick}}">{{z.label}}</button></sc-for>
+                  </div>
+                </div>
+                <div>
+                  <div class="lab">{{t.fExp}}</div>
+                  <div style="display:flex;align-items:center;border:2px solid var(--ink);width:fit-content;max-width:100%">
+                    <button class="chip" style="border:0;border-radius:0;min-height:48px" aria-label="{{t.decr}}" onClick="{{dec}}"><svg class="ic" aria-hidden="true"><use href="#i-minus"></use></svg></button>
+                    <div style="min-width:130px;text-align:center;font-weight:700;font-size:20px;padding:0 12px">{{expStr}}</div>
+                    <button class="chip" style="border:0;border-radius:0;min-height:48px" aria-label="{{t.incr}}" onClick="{{inc}}"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div style="flex:1 1 300px;min-width:0;border:2px solid var(--ink)">
+                <div style="background:var(--ink);color:var(--inkT);padding:6px 16px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:20px">{{t.bT}}</div>
+                <sc-for list="{{balRows}}" as="r" hint-placeholder-count="5">
+                  <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1.5px solid var(--line)">
+                    <span style="color:var(--ink2)">{{r.k}}</span>
+                    <span style="font-weight:700;text-align:right">{{r.v}}</span>
+                  </div>
+                </sc-for>
+                <div role="status" style="{{balBandStyle}}">
+                  <svg class="ic" aria-hidden="true"><use href="{{balIcon}}"></use></svg>
+                  <span>{{balMsg}}</span>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{scRevision}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:18px">
+              <div style="display:flex;flex-wrap:wrap;gap:8px 18px">
+                <sc-for list="{{counts}}" as="c" hint-placeholder-count="4">
+                  <div style="display:flex;align-items:center;gap:8px;font-weight:700">
+                    <span style="{{c.sw}}"></span>
+                    <span>{{c.text}}</span>
+                  </div>
+                </sc-for>
+              </div>
+              <div role="list" style="border:2px solid var(--ink)">
+                <sc-for list="{{findings}}" as="f" hint-placeholder-count="5">
+                  <div role="listitem" style="{{f.rowStyle}}">
+                    <div style="{{f.bandStyle}}">
+                      <svg class="ic" aria-hidden="true"><use href="{{f.icon}}"></use></svg>
+                      <span style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:22px;line-height:1.1">{{f.lvText}}</span>
+                    </div>
+                    <div style="flex:1;min-width:0;padding:16px 20px;display:flex;flex-direction:column;gap:8px">
+                      <div style="font-weight:700;font-size:18px;line-height:1.3">{{f.title}}</div>
+                      <div style="color:var(--ink2)">{{f.desc}}</div>
+                      <sc-if value="{{f.hasBtns}}" hint-placeholder-val="{{ false }}">
+                        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px">
+                          <sc-if value="{{f.hasAct}}" hint-placeholder-val="{{ false }}"><button class="bs" style="min-height:44px;font-size:16px" onClick="{{f.act}}">{{f.actLabel}}</button></sc-if>
+                          <sc-if value="{{f.hasAck}}" hint-placeholder-val="{{ false }}"><button class="bs" style="min-height:44px;font-size:16px" aria-pressed="{{f.acked}}" onClick="{{f.ack}}">{{f.ackLabel}}</button></sc-if>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{scRepar}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:18px">
+              <sc-if value="{{noRepairNeeded}}" hint-placeholder-val="{{ false }}">
+                <div style="border:2px solid var(--ink)">
+                  <div style="background:var(--grn);color:var(--grnT);display:flex;align-items:center;gap:8px;padding:8px 14px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:22px;line-height:1.1"><svg class="ic" aria-hidden="true"><use href="#i-ok"></use></svg><span>{{t.lvO}}</span></div>
+                  <div style="padding:16px 20px">
+                    <div style="font-weight:700;font-size:18px">{{t.pEmptyT}}</div>
+                    <div style="color:var(--ink2)">{{t.pEmptyD}}</div>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{showOptions}}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <sc-for list="{{options}}" as="o" hint-placeholder-count="2">
+                    <button class="opt" aria-pressed="{{o.on}}" onClick="{{o.pick}}">
+                      <span style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%">
+                        <span style="flex:1 1 auto;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:26px;line-height:1.1">{{o.title}}</span>
+                        <span style="{{o.tagStyle}}">{{o.tag}}</span>
+                      </span>
+                      <span style="display:block;color:var(--ink2)">{{o.desc}}</span>
+                      <span style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%">
+                        <span><span class="lab2">{{t.cPoly}}</span><span style="display:block;font-weight:700">{{o.poly}}</span></span>
+                        <span><span class="lab2">{{t.cHa}}</span><span style="display:block;font-weight:700">{{o.ha}}</span></span>
+                        <span><span class="lab2">{{t.cProd}}</span><span style="display:block;font-weight:700">{{o.prod}}</span></span>
+                      </span>
+                      <sc-if value="{{o.hasNote}}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:14px;color:var(--ink2)">{{o.note}}</span></sc-if>
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{showSkipBox}}" hint-placeholder-val="{{ false }}">
+                <textarea rows="3" aria-label="{{t.skipPh}}" placeholder="{{t.skipPh}}" style="width:100%;border:1.5px solid var(--edge);border-radius:4px;padding:12px;background:var(--bg);color:var(--ink);line-height:1.4"></textarea>
+              </sc-if>
+              <sc-if value="{{showApply}}" hint-placeholder-val="{{ false }}">
+                <div style="border:2px solid var(--ink);padding:16px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+                  <div style="flex:1 1 260px;min-width:0">
+                    <div style="font-weight:700">{{t.costT}}</div>
+                    <div>{{costText}}</div>
+                  </div>
+                  <button class="bp" onClick="{{applyRepair}}">{{t.apply}}</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{repaired}}" hint-placeholder-val="{{ false }}">
+                <div style="border:2px solid var(--ink)">
+                  <div style="background:var(--grn);color:var(--grnT);display:flex;align-items:center;gap:8px;padding:8px 14px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:22px;line-height:1.1"><svg class="ic" aria-hidden="true"><use href="#i-ok"></use></svg><span>{{t.applied}}</span></div>
+                  <div style="padding:16px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+                    <div style="flex:1 1 260px;min-width:0">
+                      <div style="font-weight:700;font-size:18px">{{repairTitle}}</div>
+                      <div style="color:var(--ink2)">{{costText}}</div>
+                    </div>
+                    <button class="bs" onClick="{{undoRepair}}">{{t.undo}}</button>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{scExport}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+              <div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:22px">
+                <div style="border:2px solid var(--ink)">
+                  <div style="background:var(--ink);color:var(--inkT);padding:6px 16px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:20px">{{t.gateT}}</div>
+                  <sc-for list="{{gate}}" as="g" hint-placeholder-count="2">
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1.5px solid var(--line)">
+                      <svg class="ic" aria-hidden="true"><use href="{{g.icon}}"></use></svg>
+                      <span style="flex:1">{{g.label}}</span>
+                      <span style="font-weight:700">{{g.state}}</span>
+                    </div>
+                  </sc-for>
+                </div>
+                <div>
+                  <div class="lab">{{t.destT}}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:10px">
+                    <sc-for list="{{dests}}" as="d" hint-placeholder-count="4"><button class="chip" aria-pressed="{{d.on}}" onClick="{{d.pick}}">{{d.label}}</button></sc-for>
+                  </div>
+                  <div style="font-size:14px;color:var(--ink2);margin-top:8px">{{t.destNote}}</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+                  <button class="bp" aria-disabled="{{exportDis}}" onClick="{{doExport}}"><svg class="ic" aria-hidden="true"><use href="#i-up"></use></svg><span>{{t.exportBtn}}</span></button>
+                  <sc-if value="{{exportDis}}" hint-placeholder-val="{{ false }}"><span style="color:var(--ink2);font-size:14px">{{t.gateT}}</span></sc-if>
+                </div>
+                <sc-if value="{{exported}}" hint-placeholder-val="{{ false }}">
+                  <div style="border:2px solid var(--ink)">
+                    <div style="background:var(--grn);color:var(--grnT);display:flex;align-items:center;gap:8px;padding:8px 14px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:22px;line-height:1.1"><svg class="ic" aria-hidden="true"><use href="#i-ok"></use></svg><span>{{t.doneT}}</span></div>
+                    <div style="padding:12px 16px 4px;color:var(--ink2)">{{t.doneD}}</div>
+                    <sc-for list="{{files}}" as="f" hint-placeholder-count="7">
+                      <div style="padding:8px 16px;border-top:1.5px solid var(--line);font-weight:600">{{f.name}}</div>
+                    </sc-for>
+                    <div style="padding:10px 16px;border-top:1.5px solid var(--line);display:flex;justify-content:space-between;gap:12px"><span style="color:var(--ink2)">{{t.hashLab}}</span><span style="font-weight:700">a3f9…c21e</span></div>
+                  </div>
+                </sc-if>
+              </div>
+              <div style="flex:1 1 320px;min-width:0;border:2px solid var(--ink)">
+                <div style="background:var(--ink);color:var(--inkT);padding:6px 16px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:20px">{{t.testT}}</div>
+                <div style="padding:14px 16px 6px">{{t.testD}}</div>
+                <sc-for list="{{checks}}" as="c" hint-placeholder-count="5">
+                  <div style="display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1.5px solid var(--line)">
+                    <span style="width:22px;height:22px;border:2px solid var(--ink);flex:none"></span>
+                    <span>{{c.text}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{scCierre}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:22px">
+              <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+                <div style="flex:1 1 340px;min-width:0;border:2px solid var(--ink)">
+                  <div style="background:var(--grn);color:var(--grnT);display:flex;align-items:center;gap:8px;padding:8px 14px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:22px;line-height:1.1"><svg class="ic" aria-hidden="true"><use href="#i-ok"></use></svg><span>{{t.lvO}}</span></div>
+                  <sc-for list="{{sumRows}}" as="r" hint-placeholder-count="5">
+                    <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1.5px solid var(--line)">
+                      <span style="color:var(--ink2)">{{r.k}}</span>
+                      <span style="font-weight:700;text-align:right">{{r.v}}</span>
+                    </div>
+                  </sc-for>
+                  <div style="padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px">
+                    <button class="bp"><svg class="ic" aria-hidden="true"><use href="#i-doc"></use></svg><span>{{t.pdf}}</span></button>
+                    <button class="bs">{{t.json}}</button>
+                  </div>
+                </div>
+                <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:16px">
+                  <div style="border:2px solid var(--ink);padding:16px 20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+                    <div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:26px;line-height:1.1">{{t.vT}}</div>
+                    <div style="color:var(--ink2)">{{t.vD}}</div>
+                    <button class="bs">{{t.vCta}}</button>
+                  </div>
+                  <div style="border:2px solid var(--ink)">
+                    <div style="background:var(--ink);color:var(--inkT);padding:6px 16px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:20px">Espinal</div>
+                    <div style="padding:16px 20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+                      <div style="font-weight:700;font-size:18px">{{t.eT2}}</div>
+                      <div style="color:var(--ink2)">{{t.eD2}}</div>
+                      <button class="bs">{{t.eCta2}}</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;border-top:1.5px solid var(--line);padding-top:16px">
+                <div style="flex:1 1 320px;min-width:0">
+                  <div style="font-weight:700">{{t.supT2}}</div>
+                  <div style="color:var(--ink2)">{{t.supD2}}</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px">
+                  <button class="bs" onClick="{{goSupport}}">{{t.supCta2}}</button>
+                  <button class="bp" onClick="{{again}}">{{t.again}}</button>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{scSupport}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:24px">
+              <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+                <div style="flex:1 1 320px;min-width:0;border:2px solid var(--ink)">
+                  <div style="background:var(--ink);color:var(--inkT);padding:6px 16px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:20px">{{t.uPaysT}}</div>
+                  <sc-for list="{{pays}}" as="p" hint-placeholder-count="3"><div style="padding:10px 16px;border-bottom:1.5px solid var(--line)">{{p.text}}</div></sc-for>
+                </div>
+                <div style="flex:1 1 320px;min-width:0;border:2px solid var(--ink)">
+                  <div style="background:var(--ink);color:var(--inkT);padding:6px 16px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:20px">{{t.uGetT}}</div>
+                  <sc-for list="{{gets}}" as="p" hint-placeholder-count="5">
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1.5px solid var(--line)">
+                      <svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>
+                      <span>{{p.text}}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+              <div>
+                <div class="lab">{{t.uWayT}}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:16px">
+                  <div style="flex:1 1 300px;min-width:0;border:2px solid var(--ink);padding:16px 20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+                    <div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:26px;line-height:1.1">{{t.uCafT}}</div>
+                    <div style="color:var(--ink2)">{{t.uCafD}}</div>
+                    <button class="bp">{{t.uCafT}}</button>
+                  </div>
+                  <div style="flex:1 1 300px;min-width:0;border:2px solid var(--ink);padding:16px 20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+                    <div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:26px;line-height:1.1">{{t.uMpT}}</div>
+                    <div style="color:var(--ink2)">{{t.uMpD}}</div>
+                    <button class="bp">{{t.uMpT}}</button>
+                  </div>
+                </div>
+                <div style="font-size:14px;color:var(--ink2);margin-top:10px">{{t.uAbroad}}</div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+                <div style="flex:1 1 320px;min-width:0">
+                  <div class="lab">{{t.uFreeT}}</div>
+                  <sc-for list="{{free}}" as="p" hint-placeholder-count="2"><div style="padding:8px 0;border-bottom:1.5px solid var(--line)">{{p.text}}</div></sc-for>
+                </div>
+                <div style="flex:1 1 320px;min-width:0;border:2px solid var(--ink)">
+                  <div style="background:var(--ink);color:var(--inkT);padding:6px 16px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:20px">Espinal</div>
+                  <div style="padding:14px 16px;color:var(--ink2)">{{t.uEsp}}</div>
+                </div>
+              </div>
+              <button class="bs" style="align-self:flex-start" onClick="{{closeSupport}}"><svg class="ic" aria-hidden="true"><use href="#i-back"></use></svg><span>{{t.uBack}}</span></button>
+            </div>
+          </sc-if>
+
+        </div>
+      </sc-if>
+
+    </div>
+
+    <sc-if value="{{showActions}}" hint-placeholder-val="{{ false }}">
+      <div style="flex:none;border-top:2px solid var(--ink);background:var(--bg);padding:12px {{padX}};display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px">
+        <button class="bs" onClick="{{backGo}}"><svg class="ic" aria-hidden="true"><use href="#i-back"></use></svg><span>{{t.back}}</span></button>
+        <div style="flex:1 1 140px;min-width:0;color:var(--ink2);font-size:14px">{{hintText}}</div>
+        <button class="bp" aria-disabled="{{nextDis}}" onClick="{{nextGo}}"><span>{{nextLabel}}</span><svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button>
+      </div>
+    </sc-if>
+
+  </main>
+
+  <aside aria-label="{{t.gT}}" style="{{guideStyle}}">
+    <div style="flex:none;display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:2px solid var(--ink)">
+      <svg class="ic" aria-hidden="true"><use href="#i-book"></use></svg>
+      <div style="flex:1;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:26px;line-height:1.1">{{t.gT}}</div>
+      <button class="bg" onClick="{{toggleGuide}}" aria-label="{{t.gClose}}"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button>
+    </div>
+    <div style="flex:1;min-height:0;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:22px">
+      <div>
+        <div style="font-weight:700;margin-bottom:6px">{{stepLabel}}</div>
+        <p style="line-height:1.55">{{gText}}</p>
+      </div>
+      <div>
+        <div class="lab">{{t.gColors}}</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <sc-for list="{{levels}}" as="l" hint-placeholder-count="4">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="{{l.sw}}"><svg class="ic" aria-hidden="true"><use href="{{l.icon}}"></use></svg></span>
+              <span><span style="font-weight:700">{{l.n}}</span> <span style="color:var(--ink2)">{{l.d}}</span></span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div>
+        <div class="lab">{{t.gMarks}}</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <sc-for list="{{markList}}" as="m" hint-placeholder-count="5">
+            <div style="display:flex;align-items:flex-start;gap:12px">
+              <svg class="ic" style="margin-top:2px" aria-hidden="true"><use href="{{m.icon}}"></use></svg>
+              <span><span style="font-weight:700">{{m.n}}</span> <span style="color:var(--ink2)">{{m.d}}</span></span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div>
+        <div class="lab">{{t.gGloss}}</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <sc-for list="{{gloss}}" as="g" hint-placeholder-count="4">
+            <div><div style="font-weight:700">{{g.t}}</div><div style="color:var(--ink2)">{{g.d}}</div></div>
+          </sc-for>
+        </div>
+      </div>
+      <sc-if value="{{isMob}}" hint-placeholder-val="{{ false }}">
+        <button class="bs" style="width:100%;justify-content:space-between" aria-pressed="{{expertOn}}" onClick="{{toggleExpert}}">
+          <span>{{t.expert}}</span>
+          <sc-if value="{{expertOn}}" hint-placeholder-val="{{ false }}"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></sc-if>
+        </button>
+      </sc-if>
+      <sc-if value="{{isMob}}" hint-placeholder-val="{{ false }}">
+        <div style="border-top:1.5px solid var(--line);padding-top:14px">
+          <div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:22px;line-height:1.1">{{t.cr1}}</div>
+          <div style="color:var(--ink2);font-size:14px;margin-top:2px">{{t.cr2}}</div>
+        </div>
+      </sc-if>
+    </div>
+  </aside>
+
+</div>
+
+<sc-if value="{{expertOn}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;top:0;right:0;bottom:0;left:0;border:5px solid var(--ink);pointer-events:none;z-index:60"></div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["desktop","mobile"],"default":"desktop","section":"Layout"},"$preview":{"width":1360,"height":860}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.initial();
+  }
+
+  initial() {
+    return {
+      lang: 'es', dark: false, screen: 'home', reached: 0, ret: 'home', guide: false, expert: false,
+      type: 'maquina', equip: 'cuffia', file: false, unit: 'L/ha', kind: 'mezcla', outz: 'undef', exp: 470,
+      optSel: null, repair: null, ackZone: false, ackBal: false, dest: 'usb', exported: false
+    };
+  }
+
+  goto(name) {
+    const SC = ['home', 'equipo', 'archivo', 'datos', 'revision', 'reparaciones', 'exportar', 'cierre'];
+    const i = SC.indexOf(name);
+    const mob = (this.props.mode ?? 'desktop') === 'mobile';
+    this.setState({ screen: name, reached: Math.max(this.state.reached, i), guide: mob ? false : this.state.guide });
+  }
+
+  dict() {
+    return {
+      es: {
+        brand: "[Nombre]", langLabel: "Idioma", themeToggle: "Cambiar entre tema claro y oscuro", toLight: "Claro", toDark: "Oscuro",
+        guide: "Guía", support: "Aportes", expert: "Modo experto", expertOn: "Registrando decisiones",
+        expertHint: "Cada decisión queda en la bitácora, con su justificación.",
+        back: "Atrás", step: "Paso", of: "de", progress: "Avance del flujo", home: "Inicio",
+        n1: "Equipo", n2: "Archivo", n3: "Datos", n4: "Revisión", n5: "Reparaciones", n6: "Exportar", n7: "Cierre",
+        x1: "Elegir el archivo", x2: "Definir los datos", x3: "Revisar el archivo", x4: "Ir a reparaciones", x5: "Ir a exportar", x6: "Ver el cierre",
+        h1: "Elegí un equipo para seguir.", h2: "Cargá un archivo para seguir.", h5: "Resolvé el bloqueo para seguir.", h6: "Exportá los archivos para seguir.",
+        pendN: "Faltan {n} advertencias por confirmar.", pend1: "Falta 1 advertencia por confirmar.", allAck: "Todo confirmado.",
+        homeTitle: "Revisá la prescripción antes de llevarla al monitor",
+        homeLead: "Cargás el mapa, elegís tu equipo y te avisamos qué corregir antes de que llegue a la máquina.",
+        p1t: "Preparar el archivo para mi equipo", p1d: "Elegís máquina, dron o avión y salís con el archivo listo.",
+        p2t: "Revisar un archivo que me mandaron", p2d: "Te mostramos qué le falta o qué puede fallar en el monitor.",
+        p3t: "Probar con un ejemplo", p3d: "Un lote de muestra para recorrer el flujo sin cargar datos tuyos.",
+        privacy: "Todo se procesa en tu dispositivo. Sin cuenta y sin historial.",
+        heroAlt: "Pasadas de una máquina sobre un lote",
+        espT: "¿Todavía no tenés la prescripción?",
+        espD: "Espinal mapea el lote con dron, procesa las imágenes y te entrega la prescripción lista para esta herramienta.",
+        espCta: "Pedir presupuesto",
+        mockNote: "Maqueta navegable. Los datos y los estados de verificación son de ejemplo.",
+        eTitle: "¿Con qué equipo vas a aplicar?", eLead: "Con el modelo sabemos qué archivo pide y qué puede fallar.",
+        tMachine: "Máquina", tDrone: "Dron", tPlane: "Avión", eTypeLab: "Tipo de equipo", eModelLab: "Modelo",
+        sOut: "Archivo de salida", sWhere: "Dónde va", sReq: "Requisito previo", sMark: "Verificación",
+        planeT: "Todavía no hay perfiles de avión", planeD: "Pasanos un archivo de ejemplo de tu guiado aéreo y lo sumamos.", planeCta: "Enviar un ejemplo",
+        mDoc: "Documentado", mVer: "Verificado", mConf: "Confirmado", mDisc: "Discrepante", mOld: "Desactualizado",
+        mDocD: "Hay fuentes, falta la prueba parado.", mVerD: "Se probó en un monitor real.", mConfD: "Dos pruebas independientes.",
+        mDiscD: "Las fuentes se contradicen.", mOldD: "Hay firmware más nuevo que el probado.",
+        ribbonDoc: "Este equipo está documentado, pero no verificado. Probá parado antes de aplicar.", ribbonLink: "Ver la guía",
+        reqCuffia: "Hasta 50 polígonos por prescripción", reqTrimble: "Desbloqueo de dosis variable en el monitor",
+        reqMuller: "Licencia ISOBUS-TC activa", reqAgras: "App y firmware al día", reqTopx: "App 8.8.4 o superior, firmware 15.05.12 o superior",
+        whereUsb: "Pendrive (carpeta por confirmar)", whereSd: "Tarjeta microSD",
+        aTitle: "Cargá la prescripción", aLead: "Aceptamos shapefile: un .shp con sus .shx, .dbf y .prj.",
+        dropT: "Soltá los archivos acá", dropD: "o elegilos desde tu dispositivo", choose: "Elegir archivos", sample: "Usar el lote de ejemplo",
+        readT: "Archivo leído", fFormat: "Formato", fCrs: "Sistema de coordenadas", fPoly: "Polígonos", fDoses: "Dosis distintas",
+        fArea: "Superficie tratada", fLot: "Lote", changeFile: "Cambiar archivo", prevNote: "Vista simplificada, sin mapa de fondo.", legendT: "Dosis",
+        dTitle: "¿Qué dice la columna de dosis?", dLead: "Confirmá columna y unidad. Un error acá cambia todos los totales.",
+        fCol: "Columna de dosis", colNote: "Numérica, sin vacíos, 3 valores distintos.", fUnit: "Unidad", fKind: "La columna indica",
+        kMix: "Mezcla (caldo)", kProd: "Producto", fZone: "Dosis fuera de zona", zUndef: "Sin definir", zZero: "Cero", zMin: "Mínima",
+        fExp: "Total que pensás aplicar", bT: "Balance de producto", bArea: "Superficie tratada", bAvg: "Dosis media",
+        bTotMix: "Total de mezcla", bTotProd: "Total de producto", bExp: "Esperado", bDiff: "Diferencia",
+        bOk: "Dentro del margen de 10%.", bWarn: "Supera el margen de 10%. Revisá la unidad o el total esperado.", decr: "Restar 10", incr: "Sumar 10",
+        rTitle: "Esto encontramos", rLead: "Resolvé los bloqueos y confirmá cada advertencia.",
+        lvB: "Bloquea", lvW: "Advierte", lvI: "Informa", lvO: "Listo",
+        fP04T: "Hay más polígonos de los que acepta el equipo", fP04D: "El mapa tiene {n} y el equipo acepta {max}. En Reparaciones ves qué cuesta cada opción.",
+        fP04oT: "Cantidad de polígonos resuelta", fP04oD: "Aplicaste: {opt}.",
+        fP04sT: "Bloqueo salteado en modo experto", fP04sD: "Queda registrado y se muestra arriba de todo en el informe.",
+        fZT: "Falta la dosis fuera de zona", fZD: "Si no la definís, el monitor usa su valor por defecto.",
+        fZoT: "Dosis fuera de zona definida", fZoD: "Valor elegido: {v}.",
+        fBT: "El total no coincide con lo esperado", fBD: "Calculamos {tot} y esperabas {exp}: {diff} de diferencia.",
+        fBoT: "El total coincide con lo esperado", fBoD: "Diferencia de {diff}, dentro del margen.",
+        fAT: "Superficie tratada", fAD: "{ha} ha de {lot} ha ({pct}).",
+        fCT: "Coordenadas y geometrías en orden", fCD: "WGS84, sin geometrías inválidas.",
+        fEqT: "Equipo sin verificar", fEqD: "Probá parado con el mapa de prueba antes de aplicar.",
+        ack: "Entendido", acked: "Confirmada", goData: "Definir en Datos", goDataB: "Revisar en Datos", seeRep: "Ver reparaciones",
+        pTitle: "Reparaciones", pLead: "Ningún cambio de superficie o dosis se aplica solo. Elegí una opción y mirá lo que cuesta.",
+        pEmptyT: "No hay nada para reparar", pEmptyD: "El archivo ya cumple lo que pide este equipo.",
+        cPoly: "Polígonos", cHa: "Hectáreas", cProd: "Producto", objs: "objetos", parts: "partes",
+        oAT: "Agrupar por dosis (multiparte)", oAtag: "Técnica", oAD: "Une los manchones de la misma dosis en un solo objeto. No cambia hectáreas ni producto.",
+        oAN: "Este equipo no verificó multiparte. Confirmá y probá parado.",
+        oBT: "Unir manchones cercanos", oBtag: "Cambia superficie", oBD: "Junta los manchones que están a menos de 3 m. Suma superficie y producto.",
+        oCT: "Seguir sin resolver", oCtag: "Modo experto", oCD: "El bloqueo queda saltado y se registra con tu justificación.",
+        skipPh: "Escribí por qué seguís sin resolverlo", apply: "Aplicar esta opción", applied: "Aplicada", undo: "Deshacer",
+        costT: "Costo de la opción", costNone: "Sin cambios en hectáreas ni producto.", costSkip: "Sin cambios. Queda registrado en la bitácora.",
+        xTitle: "Exportar", xLead: "Elegí a dónde lo llevás. Siempre se generan el mapa de prueba y el informe.",
+        gateT: "Antes de exportar", gate1: "Bloqueos resueltos", gate2: "Advertencias confirmadas", miss: "Pendiente",
+        destT: "Destino", dUsb: "Pendrive", dSd: "Tarjeta microSD", dShare: "Compartir", dDl: "Descargar",
+        destNote: "Si tu navegador no puede escribir en el pendrive, descargamos un .zip.",
+        testT: "Probá parado", testD: "Antes de aplicar, cargá el mapa de prueba en el monitor y revisá cinco cosas.",
+        c1: "Lee el archivo", c2: "Columna y unidad correctas", c3: "Valores iguales a los esperados", c4: "Corta en cero y fuera de zona", c5: "Acepta multiparte",
+        exportBtn: "Exportar archivos", doneT: "Archivos generados", doneD: "Quedaron listos para llevar.", hashLab: "Huella",
+        zTitle: "Listo para llevar", zLead: "Descargá el informe y guardalo junto con el trabajo.",
+        sumEq: "Equipo", sumPoly: "Polígonos", sumHa: "Superficie", sumProd: "Producto", sumDec: "Decisiones registradas",
+        pdf: "Descargar informe (PDF)", json: "Descargar informe (JSON)",
+        vT: "¿Lo probaste en el monitor?", vD: "Contanos cómo te fue. Con dos pruebas independientes el equipo pasa a Confirmado.", vCta: "Registrar verificación",
+        eT2: "¿Querés que lo probemos por vos?", eD2: "Espinal puede hacer la prueba parado en tu equipo y dejar la verificación documentada.", eCta2: "Consultar a Espinal",
+        supT2: "Esta herramienta es gratis.", supD2: "Si te sirvió, podés aportar para que sigamos probando equipos.", supCta2: "Ver aportes", again: "Empezar otro archivo",
+        uTitle: "Aportes", uLead: "La herramienta es gratis. Los aportes pagan pruebas en máquinas reales y el mantenimiento de los perfiles.",
+        uPaysT: "A qué va lo que aportás", uPay1: "Probar monitores parado", uPay2: "Actualizar perfiles cuando cambia un firmware", uPay3: "Hosting y dominio",
+        uGetT: "Qué recibís si aportás todos los meses", uGet1: "Prioridad para verificar tu monitor", uGet2: "Voto sobre el próximo monitor a verificar",
+        uGet3: "Grupo privado de usuarios", uGet4: "Informe mensual de cambios en los perfiles", uGet5: "Capacitación grupal",
+        uWayT: "Cómo aportar", uCafT: "Aportar por Cafecito", uCafD: "Un aporte único, en pesos.",
+        uMpT: "Suscripción mensual con Mercado Pago", uMpD: "Elegís el monto y lo cambiás cuando quieras.",
+        uAbroad: "Si aportás desde el exterior, escribinos y buscamos la forma.",
+        uFreeT: "Otras formas de ayudar", uFree1: "Compartí la herramienta con quien la use", uFree2: "Mandanos una verificación de tu monitor",
+        uEsp: "La mantiene Espinal, un servicio de relevamientos y prescripciones con dron.", uBack: "Volver",
+        gT: "Guía", gClose: "Cerrar la guía",
+        g0: "Elegí un camino. Nada de lo que cargues sale de tu dispositivo.",
+        g1: "Cada equipo pide un archivo distinto. Si está documentado pero no verificado, tomá el resultado como borrador hasta probar parado.",
+        g2: "Cargá el .shp con sus .shx, .dbf y .prj. Sin .prj no adivinamos el sistema de coordenadas.",
+        g3: "Confirmá si la columna indica litros de mezcla o de producto. El total depende de eso.",
+        g4: "Rojo frena el paso, amarillo pide que lo confirmes, azul informa y verde confirma.",
+        g5: "Los cambios técnicos no tocan hectáreas ni dosis. Los demás te muestran el costo antes de aplicarse.",
+        g6: "El mapa de prueba lleva tres dosis (cero, media y alta), un multipolígono y una zona fuera de la prescripción.",
+        g7: "El informe lista las huellas de los archivos, el perfil usado y cada decisión registrada.",
+        gColors: "Qué significan los colores", lvBD: "Frena el paso hasta que lo resuelvas.", lvWD: "Se confirma con Entendido.", lvID: "Solo informa.", lvOD: "Todo en orden.",
+        gMarks: "Marcas de verificación", gGloss: "Glosario",
+        gl1T: "Sistema de coordenadas", gl1D: "La referencia que ubica el mapa en el terreno. Pedimos WGS84.",
+        gl2T: "Multiparte", gl2D: "Un solo objeto formado por varios manchones separados.",
+        gl3T: "Dosis fuera de zona", gl3D: "Lo que aplica la máquina donde el mapa no tiene dato.",
+        gl4T: "Balance de producto", gl4D: "Hectáreas por dosis, sumadas, para saber cuánto producto vas a usar.",
+        cr1: "Una herramienta de Espinal", cr2: "Relevamientos y prescripciones con dron."
+      },
+      en: {
+        brand: "[Name]", langLabel: "Language", themeToggle: "Switch between light and dark theme", toLight: "Light", toDark: "Dark",
+        guide: "Guide", support: "Support", expert: "Expert mode", expertOn: "Recording decisions",
+        expertHint: "Every decision goes into the log with its justification.",
+        back: "Back", step: "Step", of: "of", progress: "Workflow progress", home: "Home",
+        n1: "Equipment", n2: "File", n3: "Data", n4: "Review", n5: "Repairs", n6: "Export", n7: "Done",
+        x1: "Choose the file", x2: "Set the data", x3: "Review the file", x4: "Go to repairs", x5: "Go to export", x6: "See the wrap-up",
+        h1: "Choose equipment to continue.", h2: "Load a file to continue.", h5: "Resolve the blocker to continue.", h6: "Export the files to continue.",
+        pendN: "{n} warnings still need confirming.", pend1: "1 warning still needs confirming.", allAck: "Everything confirmed.",
+        homeTitle: "Check the prescription before it reaches the monitor",
+        homeLead: "Load the map, pick your equipment, and we tell you what to fix before it gets to the machine.",
+        p1t: "Prepare the file for my equipment", p1d: "Pick a machine, drone or plane and leave with a ready file.",
+        p2t: "Check a file someone sent me", p2d: "We show what is missing or what could fail on the monitor.",
+        p3t: "Try it with a sample", p3d: "A sample field to walk through the flow without loading your data.",
+        privacy: "Everything is processed on your device. No account, no history.",
+        heroAlt: "Machine passes over a field",
+        espT: "Don't have the prescription yet?",
+        espD: "Espinal maps the field with a drone, processes the images and hands you a prescription ready for this tool.",
+        espCta: "Request a quote",
+        mockNote: "Clickable mockup. Data and verification states are examples.",
+        eTitle: "What equipment will you apply with?", eLead: "The model tells us which file it needs and what can fail.",
+        tMachine: "Machine", tDrone: "Drone", tPlane: "Plane", eTypeLab: "Equipment type", eModelLab: "Model",
+        sOut: "Output file", sWhere: "Where it goes", sReq: "Prerequisite", sMark: "Verification",
+        planeT: "No plane profiles yet", planeD: "Send us a sample file from your aerial guidance system and we will add it.", planeCta: "Send a sample",
+        mDoc: "Documented", mVer: "Verified", mConf: "Confirmed", mDisc: "Disputed", mOld: "Outdated",
+        mDocD: "Sources exist; a test at the monitor is still missing.", mVerD: "Tested on a real monitor.", mConfD: "Two independent tests.",
+        mDiscD: "Sources contradict each other.", mOldD: "Newer firmware than the one tested.",
+        ribbonDoc: "This equipment is documented but not verified. Test it parked before you apply.", ribbonLink: "See the guide",
+        reqCuffia: "Up to 50 polygons per prescription", reqTrimble: "Variable rate unlock on the monitor",
+        reqMuller: "ISOBUS-TC license active", reqAgras: "App and firmware up to date", reqTopx: "App 8.8.4 or newer, firmware 15.05.12 or newer",
+        whereUsb: "USB drive (folder to be confirmed)", whereSd: "microSD card",
+        aTitle: "Load the prescription", aLead: "We accept shapefiles: a .shp with its .shx, .dbf and .prj.",
+        dropT: "Drop the files here", dropD: "or choose them from your device", choose: "Choose files", sample: "Use the sample field",
+        readT: "File read", fFormat: "Format", fCrs: "Coordinate system", fPoly: "Polygons", fDoses: "Different rates",
+        fArea: "Treated area", fLot: "Field", changeFile: "Change file", prevNote: "Simplified view, no background map.", legendT: "Rates",
+        dTitle: "What does the rate column say?", dLead: "Confirm the column and unit. A mistake here changes every total.",
+        fCol: "Rate column", colNote: "Numeric, no blanks, 3 different values.", fUnit: "Unit", fKind: "The column states",
+        kMix: "Mix (spray volume)", kProd: "Product", fZone: "Rate outside the zone", zUndef: "Not set", zZero: "Zero", zMin: "Minimum",
+        fExp: "Total you plan to apply", bT: "Product balance", bArea: "Treated area", bAvg: "Average rate",
+        bTotMix: "Total mix", bTotProd: "Total product", bExp: "Expected", bDiff: "Difference",
+        bOk: "Within the 10% margin.", bWarn: "Beyond the 10% margin. Check the unit or the expected total.", decr: "Subtract 10", incr: "Add 10",
+        rTitle: "Here is what we found", rLead: "Resolve the blockers and confirm each warning.",
+        lvB: "Blocks", lvW: "Warns", lvI: "Informs", lvO: "Ready",
+        fP04T: "There are more polygons than the equipment accepts", fP04D: "The map has {n} and the equipment accepts {max}. Repairs shows what each option costs.",
+        fP04oT: "Polygon count resolved", fP04oD: "You applied: {opt}.",
+        fP04sT: "Blocker skipped in expert mode", fP04sD: "It is logged and shown at the top of the report.",
+        fZT: "Rate outside the zone is missing", fZD: "If you do not set it, the monitor uses its default value.",
+        fZoT: "Rate outside the zone is set", fZoD: "Chosen value: {v}.",
+        fBT: "The total does not match what you expected", fBD: "We calculated {tot} and you expected {exp}: {diff} difference.",
+        fBoT: "The total matches what you expected", fBoD: "Difference of {diff}, within the margin.",
+        fAT: "Treated area", fAD: "{ha} ha of {lot} ha ({pct}).",
+        fCT: "Coordinates and geometries are in order", fCD: "WGS84, no invalid geometries.",
+        fEqT: "Equipment not verified", fEqD: "Test it parked with the test map before you apply.",
+        ack: "Got it", acked: "Confirmed", goData: "Set it in Data", goDataB: "Review in Data", seeRep: "See repairs",
+        pTitle: "Repairs", pLead: "No change to area or rate is applied on its own. Pick an option and see what it costs.",
+        pEmptyT: "Nothing to repair", pEmptyD: "The file already meets what this equipment asks for.",
+        cPoly: "Polygons", cHa: "Hectares", cProd: "Product", objs: "objects", parts: "parts",
+        oAT: "Group by rate (multipart)", oAtag: "Technical", oAD: "Joins patches with the same rate into a single object. Hectares and product do not change.",
+        oAN: "This equipment has not verified multipart. Confirm and test it parked.",
+        oBT: "Join nearby patches", oBtag: "Changes area", oBD: "Merges patches closer than 3 m. Adds area and product.",
+        oCT: "Continue without resolving", oCtag: "Expert mode", oCD: "The blocker is skipped and logged with your justification.",
+        skipPh: "Write why you are continuing without resolving it", apply: "Apply this option", applied: "Applied", undo: "Undo",
+        costT: "Cost of this option", costNone: "No change in hectares or product.", costSkip: "No change. It is recorded in the log.",
+        xTitle: "Export", xLead: "Choose where you take it. The test map and the report are always generated.",
+        gateT: "Before exporting", gate1: "Blockers resolved", gate2: "Warnings confirmed", miss: "Pending",
+        destT: "Destination", dUsb: "USB drive", dSd: "microSD card", dShare: "Share", dDl: "Download",
+        destNote: "If your browser cannot write to the USB drive, we download a .zip.",
+        testT: "Test it parked", testD: "Before applying, load the test map on the monitor and check five things.",
+        c1: "It reads the file", c2: "Column and unit are right", c3: "Values match what you expect", c4: "It cuts off at zero and outside the zone", c5: "It accepts multipart",
+        exportBtn: "Export files", doneT: "Files generated", doneD: "They are ready to take with you.", hashLab: "Fingerprint",
+        zTitle: "Ready to take", zLead: "Download the report and keep it with the job.",
+        sumEq: "Equipment", sumPoly: "Polygons", sumHa: "Area", sumProd: "Product", sumDec: "Decisions logged",
+        pdf: "Download report (PDF)", json: "Download report (JSON)",
+        vT: "Did you test it on the monitor?", vD: "Tell us how it went. With two independent tests the equipment becomes Confirmed.", vCta: "Log a verification",
+        eT2: "Want us to test it for you?", eD2: "Espinal can run the parked test on your equipment and leave the verification documented.", eCta2: "Ask Espinal",
+        supT2: "This tool is free.", supD2: "If it helped, you can chip in so we keep testing equipment.", supCta2: "See support options", again: "Start another file",
+        uTitle: "Support", uLead: "The tool is free. Contributions pay for tests on real machines and for keeping the profiles current.",
+        uPaysT: "Where your contribution goes", uPay1: "Testing monitors parked", uPay2: "Updating profiles when firmware changes", uPay3: "Hosting and domain",
+        uGetT: "What you get if you contribute every month", uGet1: "Priority to verify your monitor", uGet2: "A vote on the next monitor to verify",
+        uGet3: "A private group of users", uGet4: "A monthly report of profile changes", uGet5: "Group training",
+        uWayT: "How to contribute", uCafT: "Contribute through Cafecito", uCafD: "A one-time contribution, in pesos.",
+        uMpT: "Monthly subscription with Mercado Pago", uMpD: "You pick the amount and can change it any time.",
+        uAbroad: "If you contribute from abroad, write to us and we will find a way.",
+        uFreeT: "Other ways to help", uFree1: "Share the tool with someone who uses it", uFree2: "Send us a verification from your monitor",
+        uEsp: "Maintained by Espinal, a drone surveying and prescription service.", uBack: "Back",
+        gT: "Guide", gClose: "Close the guide",
+        g0: "Pick a path. Nothing you load leaves your device.",
+        g1: "Each equipment asks for a different file. If it is documented but not verified, treat the result as a draft until you test it parked.",
+        g2: "Load the .shp with its .shx, .dbf and .prj. Without a .prj we do not guess the coordinate system.",
+        g3: "Confirm whether the column states liters of mix or of product. The total depends on it.",
+        g4: "Red stops the step, yellow asks you to confirm, blue informs and green confirms.",
+        g5: "Technical changes do not touch hectares or rates. Any others show their cost before they apply.",
+        g6: "The test map has three rates (zero, medium and high), a multipolygon and a zone outside the prescription.",
+        g7: "The report lists file fingerprints, the profile used and every logged decision.",
+        gColors: "What the colors mean", lvBD: "Stops the step until you resolve it.", lvWD: "Confirm it with Got it.", lvID: "Only informs.", lvOD: "All in order.",
+        gMarks: "Verification marks", gGloss: "Glossary",
+        gl1T: "Coordinate system", gl1D: "The reference that places the map on the ground. We ask for WGS84.",
+        gl2T: "Multipart", gl2D: "A single object made of several separate patches.",
+        gl3T: "Rate outside the zone", gl3D: "What the machine applies where the map has no data.",
+        gl4T: "Product balance", gl4D: "Hectares per rate, added up, to know how much product you will use.",
+        cr1: "A tool by Espinal", cr2: "Drone surveying and prescriptions."
+      },
+      pt: {
+        brand: "[Nome]", langLabel: "Idioma", themeToggle: "Alternar entre tema claro e escuro", toLight: "Claro", toDark: "Escuro",
+        guide: "Guia", support: "Apoio", expert: "Modo especialista", expertOn: "Registrando decisões",
+        expertHint: "Cada decisão fica no registro, com a sua justificativa.",
+        back: "Voltar", step: "Etapa", of: "de", progress: "Andamento do fluxo", home: "Início",
+        n1: "Equipamento", n2: "Arquivo", n3: "Dados", n4: "Revisão", n5: "Correções", n6: "Exportar", n7: "Conclusão",
+        x1: "Escolher o arquivo", x2: "Definir os dados", x3: "Revisar o arquivo", x4: "Ir para as correções", x5: "Ir para exportar", x6: "Ver a conclusão",
+        h1: "Escolha um equipamento para continuar.", h2: "Carregue um arquivo para continuar.", h5: "Resolva o bloqueio para continuar.", h6: "Exporte os arquivos para continuar.",
+        pendN: "Faltam {n} avisos para confirmar.", pend1: "Falta 1 aviso para confirmar.", allAck: "Tudo confirmado.",
+        homeTitle: "Revise a prescrição antes de levá-la ao monitor",
+        homeLead: "Você carrega o mapa, escolhe o equipamento e avisamos o que corrigir antes que ele chegue à máquina.",
+        p1t: "Preparar o arquivo para o meu equipamento", p1d: "Escolha máquina, drone ou avião e saia com o arquivo pronto.",
+        p2t: "Revisar um arquivo que me enviaram", p2d: "Mostramos o que falta ou o que pode falhar no monitor.",
+        p3t: "Testar com um exemplo", p3d: "Um talhão de amostra para percorrer o fluxo sem carregar dados seus.",
+        privacy: "Tudo é processado no seu dispositivo. Sem conta e sem histórico.",
+        heroAlt: "Passadas de uma máquina sobre um talhão",
+        espT: "Ainda não tem a prescrição?",
+        espD: "A Espinal mapeia o talhão com drone, processa as imagens e entrega a prescrição pronta para esta ferramenta.",
+        espCta: "Pedir orçamento",
+        mockNote: "Protótipo navegável. Os dados e os estados de verificação são exemplos.",
+        eTitle: "Com qual equipamento você vai aplicar?", eLead: "Com o modelo sabemos qual arquivo ele pede e o que pode falhar.",
+        tMachine: "Máquina", tDrone: "Drone", tPlane: "Avião", eTypeLab: "Tipo de equipamento", eModelLab: "Modelo",
+        sOut: "Arquivo de saída", sWhere: "Para onde vai", sReq: "Pré-requisito", sMark: "Verificação",
+        planeT: "Ainda não há perfis de avião", planeD: "Envie um arquivo de exemplo do seu guiamento aéreo e nós o adicionamos.", planeCta: "Enviar um exemplo",
+        mDoc: "Documentado", mVer: "Verificado", mConf: "Confirmado", mDisc: "Divergente", mOld: "Desatualizado",
+        mDocD: "Há fontes; falta o teste com o equipamento parado.", mVerD: "Testado em um monitor real.", mConfD: "Dois testes independentes.",
+        mDiscD: "As fontes se contradizem.", mOldD: "Há firmware mais novo que o testado.",
+        ribbonDoc: "Este equipamento está documentado, mas não verificado. Teste-o parado antes de aplicar.", ribbonLink: "Ver o guia",
+        reqCuffia: "Até 50 polígonos por prescrição", reqTrimble: "Desbloqueio de taxa variável no monitor",
+        reqMuller: "Licença ISOBUS-TC ativa", reqAgras: "App e firmware atualizados", reqTopx: "App 8.8.4 ou superior, firmware 15.05.12 ou superior",
+        whereUsb: "Pendrive (pasta a confirmar)", whereSd: "Cartão microSD",
+        aTitle: "Carregue a prescrição", aLead: "Aceitamos shapefile: um .shp com seus .shx, .dbf e .prj.",
+        dropT: "Solte os arquivos aqui", dropD: "ou escolha-os no seu dispositivo", choose: "Escolher arquivos", sample: "Usar o talhão de exemplo",
+        readT: "Arquivo lido", fFormat: "Formato", fCrs: "Sistema de coordenadas", fPoly: "Polígonos", fDoses: "Taxas diferentes",
+        fArea: "Área tratada", fLot: "Talhão", changeFile: "Trocar arquivo", prevNote: "Visualização simplificada, sem mapa de fundo.", legendT: "Taxas",
+        dTitle: "O que diz a coluna de taxa?", dLead: "Confirme a coluna e a unidade. Um erro aqui muda todos os totais.",
+        fCol: "Coluna de taxa", colNote: "Numérica, sem vazios, 3 valores diferentes.", fUnit: "Unidade", fKind: "A coluna indica",
+        kMix: "Calda (mistura)", kProd: "Produto", fZone: "Taxa fora da zona", zUndef: "Sem definir", zZero: "Zero", zMin: "Mínima",
+        fExp: "Total que você pretende aplicar", bT: "Balanço de produto", bArea: "Área tratada", bAvg: "Taxa média",
+        bTotMix: "Total de calda", bTotProd: "Total de produto", bExp: "Esperado", bDiff: "Diferença",
+        bOk: "Dentro da margem de 10%.", bWarn: "Acima da margem de 10%. Confira a unidade ou o total esperado.", decr: "Subtrair 10", incr: "Somar 10",
+        rTitle: "Isto é o que encontramos", rLead: "Resolva os bloqueios e confirme cada aviso.",
+        lvB: "Bloqueia", lvW: "Avisa", lvI: "Informa", lvO: "Pronto",
+        fP04T: "Há mais polígonos do que o equipamento aceita", fP04D: "O mapa tem {n} e o equipamento aceita {max}. Em Correções você vê o custo de cada opção.",
+        fP04oT: "Quantidade de polígonos resolvida", fP04oD: "Você aplicou: {opt}.",
+        fP04sT: "Bloqueio ignorado no modo especialista", fP04sD: "Fica registrado e aparece no topo do relatório.",
+        fZT: "Falta a taxa fora da zona", fZD: "Se você não definir, o monitor usa o valor padrão dele.",
+        fZoT: "Taxa fora da zona definida", fZoD: "Valor escolhido: {v}.",
+        fBT: "O total não bate com o esperado", fBD: "Calculamos {tot} e você esperava {exp}: {diff} de diferença.",
+        fBoT: "O total bate com o esperado", fBoD: "Diferença de {diff}, dentro da margem.",
+        fAT: "Área tratada", fAD: "{ha} ha de {lot} ha ({pct}).",
+        fCT: "Coordenadas e geometrias em ordem", fCD: "WGS84, sem geometrias inválidas.",
+        fEqT: "Equipamento não verificado", fEqD: "Teste-o parado com o mapa de teste antes de aplicar.",
+        ack: "Entendi", acked: "Confirmado", goData: "Definir em Dados", goDataB: "Revisar em Dados", seeRep: "Ver correções",
+        pTitle: "Correções", pLead: "Nenhuma mudança de área ou taxa é aplicada sozinha. Escolha uma opção e veja o custo.",
+        pEmptyT: "Nada para corrigir", pEmptyD: "O arquivo já cumpre o que este equipamento pede.",
+        cPoly: "Polígonos", cHa: "Hectares", cProd: "Produto", objs: "objetos", parts: "partes",
+        oAT: "Agrupar por taxa (multiparte)", oAtag: "Técnica", oAD: "Une as manchas da mesma taxa em um único objeto. Não muda hectares nem produto.",
+        oAN: "Este equipamento não verificou multiparte. Confirme e teste parado.",
+        oBT: "Unir manchas próximas", oBtag: "Muda a área", oBD: "Junta manchas a menos de 3 m. Soma área e produto.",
+        oCT: "Seguir sem resolver", oCtag: "Modo especialista", oCD: "O bloqueio é ignorado e registrado com a sua justificativa.",
+        skipPh: "Escreva por que você segue sem resolver", apply: "Aplicar esta opção", applied: "Aplicada", undo: "Desfazer",
+        costT: "Custo da opção", costNone: "Sem mudança em hectares nem em produto.", costSkip: "Sem mudança. Fica registrado no registro.",
+        xTitle: "Exportar", xLead: "Escolha para onde vai levar. O mapa de teste e o relatório são sempre gerados.",
+        gateT: "Antes de exportar", gate1: "Bloqueios resolvidos", gate2: "Avisos confirmados", miss: "Pendente",
+        destT: "Destino", dUsb: "Pendrive", dSd: "Cartão microSD", dShare: "Compartilhar", dDl: "Baixar",
+        destNote: "Se o seu navegador não puder gravar no pendrive, baixamos um .zip.",
+        testT: "Teste parado", testD: "Antes de aplicar, carregue o mapa de teste no monitor e confira cinco coisas.",
+        c1: "Lê o arquivo", c2: "Coluna e unidade corretas", c3: "Valores iguais aos esperados", c4: "Corta em zero e fora da zona", c5: "Aceita multiparte",
+        exportBtn: "Exportar arquivos", doneT: "Arquivos gerados", doneD: "Estão prontos para levar.", hashLab: "Impressão digital",
+        zTitle: "Pronto para levar", zLead: "Baixe o relatório e guarde junto com o trabalho.",
+        sumEq: "Equipamento", sumPoly: "Polígonos", sumHa: "Área", sumProd: "Produto", sumDec: "Decisões registradas",
+        pdf: "Baixar relatório (PDF)", json: "Baixar relatório (JSON)",
+        vT: "Você testou no monitor?", vD: "Conte como foi. Com dois testes independentes o equipamento passa a Confirmado.", vCta: "Registrar verificação",
+        eT2: "Quer que a gente teste para você?", eD2: "A Espinal pode fazer o teste parado no seu equipamento e deixar a verificação documentada.", eCta2: "Consultar a Espinal",
+        supT2: "Esta ferramenta é gratuita.", supD2: "Se ajudou, você pode contribuir para continuarmos testando equipamentos.", supCta2: "Ver formas de apoio", again: "Começar outro arquivo",
+        uTitle: "Apoio", uLead: "A ferramenta é gratuita. As contribuições pagam testes em máquinas reais e a manutenção dos perfis.",
+        uPaysT: "Para onde vai a sua contribuição", uPay1: "Testar monitores parados", uPay2: "Atualizar perfis quando o firmware muda", uPay3: "Hospedagem e domínio",
+        uGetT: "O que você recebe se contribuir todo mês", uGet1: "Prioridade para verificar o seu monitor", uGet2: "Voto no próximo monitor a verificar",
+        uGet3: "Grupo privado de usuários", uGet4: "Relatório mensal de mudanças nos perfis", uGet5: "Capacitação em grupo",
+        uWayT: "Como contribuir", uCafT: "Contribuir pelo Cafecito", uCafD: "Uma contribuição única, em pesos.",
+        uMpT: "Assinatura mensal pelo Mercado Pago", uMpD: "Você escolhe o valor e pode mudá-lo quando quiser.",
+        uAbroad: "Se você contribui do exterior, escreva para nós e encontramos uma forma.",
+        uFreeT: "Outras formas de ajudar", uFree1: "Compartilhe a ferramenta com quem a usa", uFree2: "Envie uma verificação do seu monitor",
+        uEsp: "Mantida pela Espinal, um serviço de levantamentos e prescrições com drone.", uBack: "Voltar",
+        gT: "Guia", gClose: "Fechar o guia",
+        g0: "Escolha um caminho. Nada do que você carrega sai do seu dispositivo.",
+        g1: "Cada equipamento pede um arquivo diferente. Se está documentado mas não verificado, trate o resultado como rascunho até testar parado.",
+        g2: "Carregue o .shp com seus .shx, .dbf e .prj. Sem .prj não adivinhamos o sistema de coordenadas.",
+        g3: "Confirme se a coluna indica litros de calda ou de produto. O total depende disso.",
+        g4: "Vermelho interrompe a etapa, amarelo pede confirmação, azul informa e verde confirma.",
+        g5: "Mudanças técnicas não mexem em hectares nem em taxas. As demais mostram o custo antes de serem aplicadas.",
+        g6: "O mapa de teste leva três taxas (zero, média e alta), um multipolígono e uma zona fora da prescrição.",
+        g7: "O relatório lista as impressões digitais dos arquivos, o perfil usado e cada decisão registrada.",
+        gColors: "O que significam as cores", lvBD: "Interrompe a etapa até você resolver.", lvWD: "Confirme com Entendi.", lvID: "Apenas informa.", lvOD: "Tudo em ordem.",
+        gMarks: "Marcas de verificação", gGloss: "Glossário",
+        gl1T: "Sistema de coordenadas", gl1D: "A referência que localiza o mapa no terreno. Pedimos WGS84.",
+        gl2T: "Multiparte", gl2D: "Um único objeto formado por várias manchas separadas.",
+        gl3T: "Taxa fora da zona", gl3D: "O que a máquina aplica onde o mapa não tem dado.",
+        gl4T: "Balanço de produto", gl4D: "Hectares por taxa, somados, para saber quanto produto você vai usar.",
+        cr1: "Uma ferramenta da Espinal", cr2: "Levantamentos e prescrições com drone."
+      }
+    };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const mode = this.props.mode ?? 'desktop';
+    const isDesk = mode !== 'mobile';
+    const D = this.dict();
+    const t = Object.assign({}, D.es, D[s.lang]);
+    const loc = { es: 'es-AR', en: 'en-US', pt: 'pt-BR' }[s.lang];
+    const nf = (x, d) => new Intl.NumberFormat(loc, { minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
+    const fill = (str, o) => str.replace(/\{(\w+)\}/g, (m, k) => (o[k] !== undefined ? o[k] : m));
+    const SC = ['home', 'equipo', 'archivo', 'datos', 'revision', 'reparaciones', 'exportar', 'cierre'];
+    const cur = s.screen === 'aportes' ? s.ret : s.screen;
+    const stepIdx = Math.max(SC.indexOf(cur), 0);
+    const go = (name) => () => this.goto(name);
+
+    const tok = s.dark
+      ? '--bg:#0F1317;--panel:#171C21;--ink:#F3F5F6;--inkT:#0F1317;--ink2:#B4BBC2;--line:#303840;--edge:#7B848C;--red:#FF5A6A;--redT:#000000;--yel:#FFD100;--yelT:#000000;--blu:#58A6FF;--bluT:#000000;--grn:#2FD67F;--grnT:#000000;--focus:#58A6FF'
+      : '--bg:#FFFFFF;--panel:#F3F4F5;--ink:#000000;--inkT:#FFFFFF;--ink2:#464B51;--line:#C9CDD2;--edge:#6B7178;--red:#C8102E;--redT:#FFFFFF;--yel:#FFD100;--yelT:#000000;--blu:#0057B8;--bluT:#FFFFFF;--grn:#00A859;--grnT:#000000;--focus:#0057B8';
+    const W = isDesk ? 1360 : 390;
+    const H = isDesk ? 860 : 844;
+    const padX = isDesk ? '44px' : '20px';
+    const padY = isDesk ? '34px' : '22px';
+    const rootStyle = tok + ';width:' + W + 'px;height:' + H + 'px;position:relative;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:\'Atkinson Hyperlegible Next\',\'Atkinson Hyperlegible\',system-ui,sans-serif;font-size:16px;line-height:1.5';
+    const hdrStyle = 'flex:none;display:flex;align-items:center;gap:' + (isDesk ? 12 : 8) + 'px;padding:0 ' + padX + ';height:' + (isDesk ? 66 : 58) + 'px;border-bottom:2px solid var(--ink);background:var(--bg)';
+
+    // ----- equipamiento -----
+    const MK = {
+      doc: { n: t.mDoc, d: t.mDocD, icon: '#i-doc' },
+      ver: { n: t.mVer, d: t.mVerD, icon: '#i-check' },
+      conf: { n: t.mConf, d: t.mConfD, icon: '#i-conf' },
+      disc: { n: t.mDisc, d: t.mDiscD, icon: '#i-disc' },
+      old: { n: t.mOld, d: t.mOldD, icon: '#i-old' }
+    };
+    const EQ = [
+      { id: 'trimble', type: 'maquina', name: 'Trimble FMX / TMX-2050', mark: 'doc', out: 'Shapefile', where: 'AgGPS/Prescriptions', req: t.reqTrimble, limit: 0 },
+      { id: 'cuffia', type: 'maquina', name: 'Abelardo Cuffia AG9500', mark: 'doc', out: 'Shapefile', where: t.whereUsb, req: t.reqCuffia, limit: 50 },
+      { id: 'muller', type: 'maquina', name: 'Müller Touch 800', mark: 'doc', out: 'Shapefile', where: 'SHP', req: t.reqMuller, limit: 0 },
+      { id: 'agras', type: 'dron', name: 'DJI Agras T100', mark: 'ver', out: 'Shapefile (WGS84)', where: t.whereSd, req: t.reqAgras, limit: 0 },
+      { id: 'topxgun', type: 'dron', name: 'TopXGun', mark: 'doc', out: 'Shapefile + GeoTIFF', where: 'TopXGun', req: t.reqTopx, limit: 0 }
+    ];
+    const eq = EQ.find((e) => e.id === s.equip) || null;
+    const isPlane = s.type === 'avion';
+    const types = [['maquina', t.tMachine], ['dron', t.tDrone], ['avion', t.tPlane]].map((a) => ({
+      label: a[1], on: s.type === a[0],
+      pick: () => this.setState({ type: a[0], equip: (EQ.find((e) => e.type === a[0]) || {}).id || null, repair: null, optSel: null, exported: false })
+    }));
+    const eqRows = EQ.filter((e) => e.type === s.type).map((e) => ({
+      name: e.name, on: s.equip === e.id, mark: MK[e.mark].n, icon: MK[e.mark].icon,
+      pick: () => this.setState({ equip: e.id, repair: null, optSel: null, exported: false })
+    }));
+    const specRows = eq ? [
+      { k: t.sOut, v: eq.out }, { k: t.sWhere, v: eq.where }, { k: t.sReq, v: eq.req },
+      { k: t.sMark, v: MK[eq.mark].n + '. ' + MK[eq.mark].d }
+    ] : [];
+
+    // ----- archivo y datos -----
+    const fileName = 'lote_ejemplo.shp';
+    const blobs = [];
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const ops = [0.25, 0.5, 0.85];
+    for (let i = 0; i < 46; i++) {
+      const x = 6 + rnd() * 80, y = 8 + rnd() * 76, w = 4 + rnd() * 8, h = 4 + rnd() * 8;
+      const r = () => Math.round(40 + rnd() * 30);
+      blobs.push({ style: 'position:absolute;left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%;width:' + w.toFixed(1) + '%;height:' + h.toFixed(1) + '%;border-radius:' + r() + '% ' + r() + '% ' + r() + '% ' + r() + '%;background:var(--ink);opacity:' + ops[i % 3] });
+    }
+    const unitLabel = s.unit;
+    const DOSES = [{ v: 6, ha: 22.0, op: 0.25 }, { v: 9, ha: 24.6, op: 0.5 }, { v: 12, ha: 14.8, op: 0.85 }];
+    const doses = DOSES.map((d) => ({
+      sw: 'width:18px;height:18px;border:1.5px solid var(--ink);background:var(--ink);opacity:' + d.op,
+      v: d.v + ' ' + unitLabel, ha: nf(d.ha, 1) + ' ha'
+    }));
+    const rep = s.repair;
+    const haTreated = 61.4 + (rep === 'B' ? 4.9 : 0);
+    const baseTot = 531.0 + (rep === 'B' ? 42.7 : 0);
+    const f = s.unit === 'mL/ha' ? 0.001 : 1;
+    const prodUnit = s.unit === 'kg/ha' ? 'kg' : 'L';
+    const total = baseTot * f;
+    const diff = (total - s.exp) / s.exp * 100;
+    const balWarn = Math.abs(diff) > 10;
+    const totalStr = nf(total, total < 10 ? 2 : 1) + ' ' + prodUnit;
+    const expStr = nf(s.exp, 1) + ' ' + prodUnit;
+    const diffStr = (diff > 0 ? '+' : '') + nf(diff, 1) + '%';
+    const fileRows = [
+      { k: t.fFormat, v: 'Shapefile' }, { k: t.fCrs, v: 'WGS84 (EPSG:4326)' }, { k: t.fPoly, v: '312' },
+      { k: t.fDoses, v: '3' }, { k: t.fArea, v: nf(61.4, 1) + ' ha' }, { k: t.fLot, v: '170 ha' }
+    ];
+    const units = ['L/ha', 'mL/ha', 'kg/ha'].map((u) => ({ label: u, on: s.unit === u, pick: () => this.setState({ unit: u }) }));
+    const kinds = [['mezcla', t.kMix], ['producto', t.kProd]].map((k) => ({ label: k[1], on: s.kind === k[0], pick: () => this.setState({ kind: k[0] }) }));
+    const zones = [['undef', t.zUndef], ['zero', t.zZero], ['min', t.zMin]].map((z) => ({ label: z[1], on: s.outz === z[0], pick: () => this.setState({ outz: z[0] }) }));
+    const balRows = [
+      { k: t.bArea, v: nf(haTreated, 1) + ' ha' },
+      { k: t.bAvg, v: nf(531.0 / 61.4, 2) + ' ' + unitLabel },
+      { k: s.kind === 'mezcla' ? t.bTotMix : t.bTotProd, v: totalStr },
+      { k: t.bExp, v: expStr },
+      { k: t.bDiff, v: diffStr }
+    ];
+    const balBandStyle = 'display:flex;align-items:center;gap:10px;padding:12px 14px;font-weight:600;background:' + (balWarn ? 'var(--yel);color:var(--yelT)' : 'var(--grn);color:var(--grnT)');
+
+    // ----- hallazgos -----
+    const LV = {
+      block: { n: t.lvB, bg: 'var(--red)', fg: 'var(--redT)', icon: '#i-block', d: t.lvBD, o: 0 },
+      warn: { n: t.lvW, bg: 'var(--yel)', fg: 'var(--yelT)', icon: '#i-warn', d: t.lvWD, o: 1 },
+      info: { n: t.lvI, bg: 'var(--blu)', fg: 'var(--bluT)', icon: '#i-info', d: t.lvID, o: 2 },
+      ok: { n: t.lvO, bg: 'var(--grn)', fg: 'var(--grnT)', icon: '#i-ok', d: t.lvOD, o: 3 }
+    };
+    const hasLimit = !!(eq && eq.limit);
+    const F = [];
+    if (hasLimit) {
+      if (!rep) F.push({ lvl: 'block', title: t.fP04T, desc: fill(t.fP04D, { n: 312, max: eq.limit }), actLabel: t.seeRep, act: go('reparaciones') });
+      else if (rep === 'skip') F.push({ lvl: 'warn', title: t.fP04sT, desc: t.fP04sD });
+      else F.push({ lvl: 'ok', title: t.fP04oT, desc: fill(t.fP04oD, { opt: rep === 'A' ? t.oAT : t.oBT }) });
+    }
+    const zoneWarn = s.outz === 'undef';
+    if (zoneWarn) F.push({ lvl: 'warn', title: t.fZT, desc: t.fZD, actLabel: t.goData, act: go('datos'), ackKey: 'ackZone' });
+    else F.push({ lvl: 'ok', title: t.fZoT, desc: fill(t.fZoD, { v: s.outz === 'zero' ? t.zZero : t.zMin }) });
+    if (balWarn) F.push({ lvl: 'warn', title: t.fBT, desc: fill(t.fBD, { tot: totalStr, exp: expStr, diff: diffStr }), actLabel: t.goDataB, act: go('datos'), ackKey: 'ackBal' });
+    else F.push({ lvl: 'ok', title: t.fBoT, desc: fill(t.fBoD, { diff: diffStr }) });
+    F.push({ lvl: 'info', title: t.fAT, desc: fill(t.fAD, { ha: nf(haTreated, 1), lot: '170', pct: nf(haTreated / 170 * 100, 0) + '%' }) });
+    if (eq && eq.mark !== 'ver' && eq.mark !== 'conf') F.push({ lvl: 'info', title: t.fEqT, desc: t.fEqD });
+    F.push({ lvl: 'ok', title: t.fCT, desc: t.fCD });
+    F.sort((a, b) => LV[a.lvl].o - LV[b.lvl].o);
+    const findings = F.map((x, i) => {
+      const L = LV[x.lvl];
+      const acked = x.ackKey ? !!s[x.ackKey] : false;
+      return {
+        title: x.title, desc: x.desc, icon: L.icon, lvText: L.n,
+        rowStyle: 'display:flex;flex-direction:' + (isDesk ? 'row' : 'column') + ';border-bottom:' + (i < F.length - 1 ? '1.5px solid var(--ink)' : '0'),
+        bandStyle: 'background:' + L.bg + ';color:' + L.fg + ';flex:none;display:flex;align-items:center;justify-content:center;gap:' + (isDesk ? 6 : 8) + 'px;' + (isDesk ? 'flex-direction:column;width:132px;padding:14px 8px;text-align:center' : 'flex-direction:row;padding:8px 16px'),
+        hasAct: !!x.act, act: x.act, actLabel: x.actLabel,
+        hasAck: !!x.ackKey, acked: acked, ackLabel: acked ? t.acked : t.ack,
+        ack: () => this.setState({ [x.ackKey]: !this.state[x.ackKey] }),
+        hasBtns: !!(x.act || x.ackKey)
+      };
+    });
+    const counts = ['block', 'warn', 'info', 'ok'].map((k) => ({ k: k, n: F.filter((x) => x.lvl === k).length }))
+      .filter((c) => c.n > 0)
+      .map((c) => ({ sw: 'width:16px;height:16px;flex:none;background:' + LV[c.k].bg, text: LV[c.k].n + ' ' + c.n }));
+    const pendN = F.filter((x) => x.ackKey && !s[x.ackKey]).length;
+    const blockOpen = hasLimit && !rep;
+
+    // ----- reparaciones -----
+    const mk = (id, title, tag, tagStyle, desc, note, poly, ha, prod) => ({
+      title: title, tag: tag, tagStyle: tagStyle, desc: desc, note: note || '', hasNote: !!note,
+      poly: poly, ha: ha, prod: prod, on: s.optSel === id, pick: () => this.setState({ optSel: id })
+    });
+    const tagBase = 'padding:2px 10px;font-weight:700;font-size:14px;border-radius:2px;';
+    const optA = mk('A', t.oAT, t.oAtag, tagBase + 'border:1.5px solid var(--ink)', t.oAD, t.oAN,
+      '312 → 3 ' + t.objs + ' (312 ' + t.parts + ')', nf(61.4, 1) + ' → ' + nf(61.4, 1), nf(531, 1) + ' → ' + nf(531, 1) + ' L');
+    const optB = mk('B', t.oBT, t.oBtag, tagBase + 'background:var(--yel);color:var(--yelT)', t.oBD, '',
+      '312 → 47', nf(61.4, 1) + ' → ' + nf(66.3, 1), nf(531, 1) + ' → ' + nf(573.7, 1) + ' L');
+    const optC = mk('skip', t.oCT, t.oCtag, tagBase + 'background:var(--ink);color:var(--inkT)', t.oCD, '',
+      '312', nf(61.4, 1), nf(531, 1) + ' L');
+    const options = s.expert ? [optA, optB, optC] : [optA, optB];
+    const costOf = (id) => (id === 'B' ? '+' + nf(4.9, 1) + ' ha, +' + nf(42.7, 1) + ' L' : id === 'skip' ? t.costSkip : t.costNone);
+    const repairTitle = rep === 'A' ? t.oAT : rep === 'B' ? t.oBT : rep === 'skip' ? t.oCT : '';
+
+    // ----- exportar -----
+    const gate = [
+      { ok: !blockOpen, label: t.gate1 },
+      { ok: pendN === 0, label: t.gate2 }
+    ].map((g) => ({ icon: g.ok ? '#i-ok' : '#i-block', label: g.label, state: g.ok ? t.lvO : t.miss, ok: g.ok }));
+    const canExport = gate.every((g) => g.ok);
+    const dests = [['usb', t.dUsb], ['sd', t.dSd], ['share', t.dShare], ['dl', t.dDl]].map((d) => ({ label: d[1], on: s.dest === d[0], pick: () => this.setState({ dest: d[0] }) }));
+    const checks = [t.c1, t.c2, t.c3, t.c4, t.c5].map((x) => ({ text: x }));
+    const files = ['lote_ejemplo.shp', 'lote_ejemplo.shx', 'lote_ejemplo.dbf', 'lote_ejemplo.prj', 'mapa_de_prueba.zip', 'informe.pdf', 'informe.json'].map((n) => ({ name: n }));
+
+    // ----- cierre -----
+    const decisions = (rep ? 1 : 0) + (zoneWarn && s.ackZone ? 1 : 0) + (balWarn && s.ackBal ? 1 : 0);
+    const polyEnd = rep === 'A' ? '3 ' + t.objs : rep === 'B' ? '47' : '312';
+    const sumRows = [
+      { k: t.sumEq, v: eq ? eq.name : '-' }, { k: t.sumPoly, v: polyEnd }, { k: t.sumHa, v: nf(haTreated, 1) + ' ha' },
+      { k: t.sumProd, v: totalStr }, { k: t.sumDec, v: String(decisions) }
+    ];
+
+    // ----- navegación -----
+    const names = [t.n1, t.n2, t.n3, t.n4, t.n5, t.n6, t.n7];
+    const rail = names.map((nm, i) => {
+      const idx = i + 1;
+      const isCur = idx === stepIdx;
+      const en = idx <= s.reached;
+      return { num: String(idx), name: nm, cur: isCur ? 'step' : 'false', dis: !en, done: idx < s.reached && !isCur, go: () => { if (en && !isCur) this.goto(SC[idx]); } };
+    });
+    const stepLabel = stepIdx === 0 ? t.home : t.step + ' ' + stepIdx + ' ' + t.of + ' 7: ' + names[stepIdx - 1];
+    const pct = Math.round(stepIdx / 7 * 100);
+    const view = s.screen;
+    const T2 = {
+      equipo: [t.eTitle, t.eLead], archivo: [t.aTitle, t.aLead], datos: [t.dTitle, t.dLead], revision: [t.rTitle, t.rLead],
+      reparaciones: [t.pTitle, t.pLead], exportar: [t.xTitle, t.xLead], cierre: [t.zTitle, t.zLead], aportes: [t.uTitle, t.uLead]
+    };
+    const head = T2[view] || ['', ''];
+    const nextDisMap = { equipo: !eq, archivo: !s.file, datos: false, revision: pendN > 0, reparaciones: blockOpen, exportar: !s.exported };
+    const nextDis = !!nextDisMap[cur];
+    const hintMap = { equipo: t.h1, archivo: t.h2, revision: pendN === 1 ? t.pend1 : pendN > 1 ? fill(t.pendN, { n: pendN }) : t.allAck, reparaciones: t.h5, exportar: t.h6 };
+    const hintText = nextDis ? (hintMap[cur] || '') : (cur === 'revision' ? t.allAck : '');
+    const nextLabels = [t.x1, t.x2, t.x3, t.x4, t.x5, t.x6];
+    const showActions = ['equipo', 'archivo', 'datos', 'revision', 'reparaciones', 'exportar'].indexOf(view) >= 0;
+
+    // ----- guía -----
+    const gOpen = s.guide;
+    const guideStyle = isDesk
+      ? 'position:absolute;top:0;right:0;bottom:0;width:380px;background:var(--panel);border-left:2px solid var(--ink);display:flex;flex-direction:column;z-index:40;transform:translateX(' + (gOpen ? '0' : '100%') + ');visibility:' + (gOpen ? 'visible' : 'hidden') + ';transition:transform .22s cubic-bezier(.2,.7,.2,1),visibility 0s linear ' + (gOpen ? '0s' : '.22s')
+      : 'position:absolute;left:0;right:0;bottom:0;height:66%;background:var(--panel);border-top:2px solid var(--ink);display:flex;flex-direction:column;z-index:40;transform:translateY(' + (gOpen ? '0' : '100%') + ');visibility:' + (gOpen ? 'visible' : 'hidden') + ';transition:transform .22s cubic-bezier(.2,.7,.2,1),visibility 0s linear ' + (gOpen ? '0s' : '.22s');
+    const levels = ['block', 'warn', 'info', 'ok'].map((k) => ({
+      sw: 'width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;background:' + LV[k].bg + ';color:' + LV[k].fg,
+      icon: LV[k].icon, n: LV[k].n, d: LV[k].d
+    }));
+    const markList = ['doc', 'ver', 'conf', 'disc', 'old'].map((k) => ({ icon: MK[k].icon, n: MK[k].n, d: MK[k].d }));
+    const gloss = [[t.gl1T, t.gl1D], [t.gl2T, t.gl2D], [t.gl3T, t.gl3D], [t.gl4T, t.gl4D]].map((g) => ({ t: g[0], d: g[1] }));
+
+    // ----- aportes -----
+    const pays = [t.uPay1, t.uPay2, t.uPay3].map((x) => ({ text: x }));
+    const gets = [t.uGet1, t.uGet2, t.uGet3, t.uGet4, t.uGet5].map((x) => ({ text: x }));
+    const free = [t.uFree1, t.uFree2].map((x) => ({ text: x }));
+
+    const langs = ['es', 'en', 'pt'].map((c) => ({
+      code: c.toUpperCase(), on: s.lang === c, label: { es: 'Español', en: 'English', pt: 'Português' }[c],
+      pick: () => this.setState({ lang: c })
+    }));
+    const paths = [
+      { cls: 'path main', title: t.p1t, desc: t.p1d, go: go('equipo') },
+      { cls: 'path', title: t.p2t, desc: t.p2d, go: go('equipo') },
+      { cls: 'path', title: t.p3t, desc: t.p3d, go: () => { this.setState({ file: true }); this.goto('equipo'); } }
+    ];
+
+    return {
+      t, rootStyle, hdrStyle, isDesk, isMob: !isDesk, padX, padY,
+      brandSize: isDesk ? '30px' : '26px', h1Size: isDesk ? '56px' : '38px', homeGap: isDesk ? '36px' : '24px',
+      langs, themeIcon: s.dark ? '#i-sun' : '#i-moon', themeLabel: s.dark ? t.toLight : t.toDark,
+      toggleTheme: () => this.setState({ dark: !this.state.dark }),
+      goHome: () => this.setState({ screen: 'home', guide: false }),
+      goSupport: () => this.setState({ screen: 'aportes', ret: cur, guide: false }),
+      closeSupport: () => this.setState({ screen: this.state.ret }),
+      toggleGuide: () => this.setState({ guide: !this.state.guide }),
+      openGuide: () => this.setState({ guide: true }),
+      guideOpen: gOpen, guideStyle,
+      stepIdx, stepLabel, pct,
+      expertOn: s.expert,
+      toggleExpert: () => {
+        const st = this.state;
+        const off = st.expert;
+        this.setState({ expert: !off, optSel: off && st.optSel === 'skip' ? null : st.optSel, repair: off && st.repair === 'skip' ? null : st.repair });
+      },
+      rail,
+      showRibbon: !!eq && eq.mark !== 'ver' && eq.mark !== 'conf' && ['equipo', 'archivo', 'datos', 'revision', 'reparaciones', 'exportar'].indexOf(view) >= 0,
+      scHome: view === 'home', showHead: view !== 'home', scTitle: head[0], scLead: head[1],
+      scEquipo: view === 'equipo', scArchivo: view === 'archivo', scDatos: view === 'datos', scRevision: view === 'revision',
+      scRepar: view === 'reparaciones', scExport: view === 'exportar', scCierre: view === 'cierre', scSupport: view === 'aportes',
+      paths,
+      types, isPlane, notPlane: !isPlane, eqRows, selName: eq ? eq.name : '', specRows,
+      noFile: !s.file, hasFile: s.file, pickFile: () => this.setState({ file: true }), clearFile: () => this.setState({ file: false }),
+      prevH: isDesk ? '300px' : '220px', blobs, doses, fileName, fileRows,
+      units, kinds, zones, expStr, balRows, balBandStyle, balIcon: balWarn ? '#i-warn' : '#i-ok', balMsg: balWarn ? t.bWarn : t.bOk,
+      dec: () => this.setState({ exp: Math.max(10, this.state.exp - 10) }),
+      inc: () => this.setState({ exp: this.state.exp + 10 }),
+      counts, findings,
+      noRepairNeeded: !hasLimit,
+      showOptions: hasLimit && !rep, options,
+      showSkipBox: hasLimit && !rep && s.optSel === 'skip',
+      showApply: hasLimit && !rep && !!s.optSel,
+      costText: costOf(rep || s.optSel),
+      applyRepair: () => this.setState({ repair: this.state.optSel }),
+      repaired: hasLimit && !!rep, repairTitle,
+      undoRepair: () => this.setState({ repair: null, optSel: null, exported: false }),
+      gate, dests, checks, files, exported: s.exported, exportDis: !canExport,
+      doExport: () => { if (canExport) this.setState({ exported: true }); },
+      sumRows,
+      again: () => this.setState(Object.assign(this.initial(), { lang: this.state.lang, dark: this.state.dark, expert: this.state.expert })),
+      pays, gets, free,
+      showActions, nextDis, hintText, nextLabel: nextLabels[Math.max(stepIdx - 1, 0)] || '',
+      backGo: go(SC[Math.max(stepIdx - 1, 0)]),
+      nextGo: () => { if (!nextDis && stepIdx < 7) this.goto(SC[stepIdx + 1]); },
+      gText: t['g' + stepIdx], levels, markList, gloss
+    };
+  }
+}
+</script>
+</body>
+</html>

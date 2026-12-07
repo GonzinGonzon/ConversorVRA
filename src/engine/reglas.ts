@@ -1,0 +1,796 @@
+/* Las 15 reglas ★ de docs/01-direccion-v0.2.md §5.
+
+   Cada regla es una función del contexto a hallazgos. Una regla que necesita un
+   dato que el perfil no declara **no pasa en silencio**: devuelve `noSePuede`, y el
+   motor junta todas y las informa. Dar por buena una regla que no se pudo correr
+   sería mentir sobre lo que se revisó. */
+
+import { nada, noSePuede, soloHallazgos, type Contexto, type Regla } from './contexto';
+import { delProducto } from './mapa';
+import { ES_NUMERICO } from '../io/dbf';
+import { revisarGeometria } from '../io/geometria';
+import { clasificarDatum } from '../io/datums';
+import { baseDe, factorDelTotal, sePuedeConvertir } from '../config/unidades';
+
+/* ---------- G01: archivo completo y legible ---------- */
+/* Si llegamos acá, el .shp, el .shx y el .dbf están: sin ellos la lectura ni
+   arranca. Lo que falta revisar es el .prj, que hace falta cuando el perfil pide
+   un sistema de coordenadas concreto. */
+const G01: Regla = {
+  id: 'G01',
+  que: 'el conjunto de archivos está completo',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    const tienePrj = Boolean(c.lectura.conjunto.partes.prj);
+    if (tienePrj) return nada;
+    const declarado = c.lectura.crs.clase === 'declarado';
+    const loPide = c.perfil?.geometria.crs !== undefined;
+    if (!loPide && !declarado) return nada; // G02 se ocupa igual
+    return soloHallazgos({
+      id: 'G01',
+      sev: declarado ? 'advierte' : 'bloquea',
+      titulo: 'rG01T',
+      detalle: declarado ? 'rG01decD' : 'rG01D',
+      vars: { v: c.lectura.conjunto.base },
+      seConfirma: declarado,
+      resolverEn: 'archivo',
+      resolverCon: 'changeFile',
+    });
+  },
+};
+
+/* ---------- G02: sistema de coordenadas ---------- */
+const G02: Regla = {
+  id: 'G02',
+  que: 'el sistema de coordenadas es WGS84, y nunca se adivina',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    const l = c.lectura;
+    if (l.crs.clase === 'sin-prj') {
+      return soloHallazgos({
+        id: 'G02',
+        sev: 'bloquea',
+        titulo: 'crsFaltaT',
+        detalle: 'crsFaltaD',
+        seConfirma: false,
+        resolverEn: 'archivo',
+        resolverCon: 'crsDeclarar',
+      });
+    }
+    if (!l.esWgs84) {
+      /* No alcanza con saber que no es WGS84: hay que saber si reproyectar va a
+         servir de algo. `proj4` cambia el datum solo si el WKT trae los
+         parámetros (ADR 0003), y sin ellos devuelve el punto donde estaba. */
+      const wkt = 'wkt' in l.crs ? l.crs.wkt : '';
+      const d = clasificarDatum(wkt);
+
+      if (d.clase === 'alineado') {
+        /* Medido, no deducido: un punto en POSGAR y el mismo punto en WGS84 caen
+           en el mismo lugar. El archivo se puede usar, y la app lo dice. */
+        return soloHallazgos({
+          id: 'G02',
+          sev: 'informa',
+          titulo: 'crsAlineadoT',
+          detalle: 'crsAlineadoD',
+          vars: { v: l.crsTexto, d: d.nombre },
+          seConfirma: false,
+        });
+      }
+
+      if (d.clase === 'corrido') {
+        /* Acá estaría el daño: la reparación correría, diría que reproyectó, y no
+           movería nada. Se bloquea y se manda a reproyectar afuera. */
+        return soloHallazgos({
+          id: 'G02',
+          sev: 'bloquea',
+          titulo: 'crsSinParamsT',
+          detalle: 'crsSinParamsD',
+          vars: { v: l.crsTexto, d: d.nombre, m: d.metros },
+          seConfirma: false,
+          resolverEn: 'archivo',
+          resolverCon: 'changeFile',
+        });
+      }
+
+      if (d.clase === 'desconocido') {
+        return soloHallazgos({
+          id: 'G02',
+          sev: 'bloquea',
+          titulo: 'crsDatumDesconocidoT',
+          detalle: 'crsDatumDesconocidoD',
+          vars: { v: l.crsTexto },
+          seConfirma: false,
+          resolverEn: 'archivo',
+          resolverCon: 'changeFile',
+        });
+      }
+
+      return soloHallazgos({
+        id: 'G02',
+        sev: 'bloquea',
+        titulo: 'crsNoT',
+        detalle: 'crsNoD',
+        vars: { v: l.crsTexto },
+        seConfirma: false,
+        resolverEn: 'reparaciones',
+        resolverCon: 'seeRep',
+      });
+    }
+    return nada;
+  },
+};
+
+/* ---------- G03: coordenadas dentro del área de trabajo ---------- */
+/* El área es Sudamérica continental desde que Gon la amplió (D-111, cierra P-24):
+   `CONFIG.areaDeTrabajo`. Sigue atrapando los ejes invertidos de un lote argentino,
+   que caen muy lejos de ese recuadro. */
+const G03: Regla = {
+  id: 'G03',
+  que: 'las coordenadas caen dentro del área de trabajo',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    if (c.lectura.area.entraSiSeIntercambian) {
+      return soloHallazgos({
+        id: 'G03',
+        sev: 'bloquea',
+        titulo: 'ejesT',
+        detalle: 'ejesD',
+        seConfirma: false,
+        resolverEn: 'reparaciones',
+        resolverCon: 'seeRep',
+      });
+    }
+    if (!c.lectura.area.dentro && c.lectura.caja) {
+      return soloHallazgos({
+        id: 'G03',
+        sev: 'advierte',
+        titulo: 'areaFueraT',
+        detalle: 'areaFueraD',
+        seConfirma: true,
+      });
+    }
+    return nada;
+  },
+};
+
+/* ---------- G04: geometrías válidas ---------- */
+const G04: Regla = {
+  id: 'G04',
+  que: 'las geometrías son válidas y no se cruzan a sí mismas',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    /* Mira el mapa DE TRABAJO y no la lectura: si mirara la lectura, una reparación
+       aplicada no se vería y G04 seguiría bloqueando con el archivo ya arreglado. */
+    const p = revisarGeometria(c.mapa.registros);
+    if (p.length === 0) return nada;
+    /* Un contorno cruzado o sin cerrar se arregla acá mismo. Una coordenada que no
+       es un número, o un registro sin anillos, no: eso es volver a exportar. */
+    const reparable = p.every(
+      (x) => x.clase === 'autointerseccion' || x.clase === 'anillo-abierto',
+    );
+    return soloHallazgos({
+      id: 'G04',
+      sev: 'bloquea',
+      titulo: 'arcGeoT',
+      detalle: reparable ? 'arcGeoRepD' : 'arcGeoD',
+      vars: { n: new Set(p.map((x) => x.registro)).size, tot: c.mapa.registros.length },
+      registros: [...new Set(p.map((x) => x.registro))],
+      seConfirma: false,
+      resolverEn: reparable ? 'reparaciones' : 'archivo',
+      resolverCon: reparable ? 'seeRep' : 'changeFile',
+    });
+  },
+};
+
+/* ---------- G05: columna de dosis numérica, sin vacíos ni negativos ---------- */
+const G05: Regla = {
+  id: 'G05',
+  porProducto: true,
+  que: 'la columna de dosis es numérica, sin vacíos ni negativos',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    if (!c.columna) {
+      return soloHallazgos({
+        id: 'G05',
+        sev: 'bloquea',
+        titulo: 'rG05faltaT',
+        detalle: 'rG05faltaD',
+        seConfirma: false,
+        resolverEn: 'datos',
+        resolverCon: 'goData',
+      });
+    }
+    const campo = c.lectura.dbf.campos.find((x) => x.nombre === c.columna);
+    if (!campo) return nada;
+    if (!ES_NUMERICO(campo.tipo)) {
+      return soloHallazgos({
+        id: 'G05',
+        sev: 'bloquea',
+        titulo: 'rG05tipoT',
+        detalle: 'rG05tipoD',
+        vars: { v: c.columna, tipo: campo.tipo },
+        seConfirma: false,
+        resolverEn: 'datos',
+        resolverCon: 'goData',
+      });
+    }
+    const r = c.resumen;
+    if (!r) return nada;
+    const malos = r.vacios + r.negativos + r.noNumericos;
+    if (malos === 0) return nada;
+    return soloHallazgos({
+      id: 'G05',
+      sev: 'bloquea',
+      titulo: 'rG05T',
+      detalle: 'rG05D',
+      vars: {
+        v: c.columna,
+        n: r.vacios,
+        max: r.negativos,
+        tot: r.noNumericos,
+      },
+      seConfirma: false,
+      resolverEn: 'datos',
+      resolverCon: 'goData',
+    });
+  },
+};
+
+/* ---------- G06: solo polígonos ---------- */
+const G06: Regla = {
+  id: 'G06',
+  que: 'no hay puntos ni líneas mezclados con los polígonos',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    const t = c.lectura.tiposNoPoligono;
+    if (t.length === 0) return nada;
+    return soloHallazgos({
+      id: 'G06',
+      sev: 'bloquea',
+      titulo: 'arcTipoT',
+      detalle: 'arcTipoD',
+      vars: {
+        n: t.reduce((a, b) => a + b.cuantos, 0),
+        tot: c.lectura.shp.registros.length,
+        tipo: t.map((x) => x.nombre).join(', '),
+      },
+      seConfirma: false,
+      resolverEn: 'archivo',
+      resolverCon: 'changeFile',
+    });
+  },
+};
+
+/* ---------- P01: dónde va el archivo ---------- */
+/* La app genera la carpeta al exportar (M5), así que acá no puede fallar: lo único
+   útil es decir dónde va, o avisar que el perfil no lo declara. */
+const P01: Regla = {
+  id: 'P01',
+  que: 'la estructura de carpetas que pide el equipo',
+  aplicaA: 'prescripcion',
+  pideDelPerfil: ['salida.carpeta'],
+  evaluar: (c) => {
+    if (!c.perfil) return nada;
+    if (!c.perfil.salida.carpeta) return noSePuede('P01', 'salida.carpeta');
+    return soloHallazgos({
+      id: 'P01',
+      sev: 'informa',
+      titulo: 'rP01T',
+      detalle: 'rP01D',
+      vars: { v: c.perfil.salida.carpeta },
+      seConfirma: false,
+    });
+  },
+};
+
+/* ---------- P02: largo del nombre del archivo ---------- */
+const P02: Regla = {
+  id: 'P02',
+  que: 'el nombre del archivo entra en el límite del equipo',
+  aplicaA: 'prescripcion',
+  pideDelPerfil: ['salida.largoNombre'],
+  evaluar: (c) => {
+    if (!c.perfil) return nada;
+    const limite = c.perfil.salida.largoNombre;
+    if (limite === undefined) return noSePuede('P02', 'salida.largoNombre');
+    const nombre = c.lectura.conjunto.base;
+    if (nombre.length <= limite) return nada;
+    return soloHallazgos({
+      id: 'P02',
+      sev: 'bloquea',
+      titulo: 'rP02T',
+      detalle: 'rP02D',
+      vars: { v: nombre, n: nombre.length, max: limite },
+      seConfirma: false,
+      resolverEn: 'reparaciones',
+      resolverCon: 'seeRep',
+    });
+  },
+};
+
+/* ---------- P03: nombres de columna del .dbf ---------- */
+/* El límite de 10 caracteres es del formato, no del equipo: vale siempre. Lo que
+   depende del perfil es el nombre que el equipo espera. */
+const P03: Regla = {
+  id: 'P03',
+  que: 'los nombres de columna entran en el .dbf y la de dosis se llama como espera el equipo',
+  aplicaA: 'prescripcion',
+  pideDelPerfil: ['atributos.columnaDosis'],
+  evaluar: (c) => {
+    const largos = c.lectura.dbf.campos.filter((x) => x.nombre.length > 10);
+    if (largos.length > 0) {
+      return soloHallazgos({
+        id: 'P03',
+        sev: 'bloquea',
+        titulo: 'rP03largoT',
+        detalle: 'rP03largoD',
+        vars: { v: largos.map((x) => x.nombre).join(', '), n: largos.length },
+        seConfirma: false,
+        resolverEn: 'reparaciones',
+        resolverCon: 'seeRep',
+      });
+    }
+    if (!c.perfil) return nada;
+    const esperada = c.perfil.atributos.columnaDosis;
+    if (esperada === undefined) return noSePuede('P03', 'atributos.columnaDosis');
+    if (!c.columna || c.columna === esperada) return nada;
+    /* Hay terminales que te dejan elegir la columna al importar y se desentienden
+       del resto: ahí un nombre distinto no impide nada, y bloquear sería frenar un
+       archivo que iba a andar (Gon, 01-12-2026). Que la estructura no coincida
+       exactamente no quiere decir que no funcione. El perfil lo declara; sin el
+       dato se mantiene el bloqueo, que es lo conservador. */
+    if (c.perfil.atributos.eligeColumna === true) {
+      return soloHallazgos({
+        id: 'P03',
+        sev: 'informa',
+        titulo: 'rP03eligeT',
+        detalle: 'rP03eligeD',
+        vars: { v: c.columna, max: esperada },
+        seConfirma: false,
+      });
+    }
+    return soloHallazgos({
+      id: 'P03',
+      sev: 'bloquea',
+      titulo: 'rP03nombreT',
+      detalle: 'rP03nombreD',
+      vars: { v: c.columna, max: esperada },
+      seConfirma: false,
+      resolverEn: 'reparaciones',
+      resolverCon: 'seeRep',
+    });
+  },
+};
+
+/* ---------- P04: límite de polígonos, partes o vértices ---------- */
+const P04: Regla = {
+  id: 'P04',
+  que: 'el mapa entra en el límite de polígonos del equipo',
+  aplicaA: 'prescripcion',
+  pideDelPerfil: ['geometria.limite'],
+  evaluar: (c) => {
+    if (!c.perfil) return nada;
+    const limite = c.perfil.geometria.limite;
+    if (!limite) return noSePuede('P04', 'geometria.limite');
+
+    if (c.salteados.has('P04')) {
+      return soloHallazgos({
+        id: 'P04',
+        sev: 'advierte',
+        titulo: 'fP04sT',
+        detalle: 'fP04sD',
+        seConfirma: false,
+      });
+    }
+
+    const cuantos = contarSegun(c, limite.unidad);
+    if (cuantos <= limite.valor) {
+      return soloHallazgos({
+        id: 'P04',
+        sev: 'listo',
+        titulo: 'fP04oT',
+        detalle: 'fP04oD',
+        vars: { opt: cuantos },
+        seConfirma: false,
+      });
+    }
+    return soloHallazgos({
+      id: 'P04',
+      sev: 'bloquea',
+      titulo: 'fP04T',
+      detalle: 'fP04D',
+      vars: { n: cuantos, max: limite.valor },
+      seConfirma: false,
+      resolverEn: 'reparaciones',
+      resolverCon: 'seeRep',
+    });
+  },
+};
+
+/** Algunos equipos cuentan objetos, otros partes y otros vértices (docs/01 §4).
+    Se cuenta sobre el mapa de trabajo: después de agrupar en multiparte, los
+    objetos bajan pero las partes no, y hay equipos que miran una u otra. */
+function contarSegun(c: Contexto, unidad: 'objetos' | 'partes' | 'vertices'): number {
+  if (unidad === 'objetos') return c.cifras.objetos;
+  if (unidad === 'partes') return c.cifras.partes;
+  return c.cifras.vertices;
+}
+
+/* ---------- P05: política de cero y fuera de zona ---------- */
+const P05: Regla = {
+  id: 'P05',
+  que: 'qué hace el equipo con la dosis cero y fuera de zona',
+  aplicaA: 'prescripcion',
+  pideDelPerfil: ['ceroYFueraDeZona'],
+  evaluar: (c) => {
+    if (!c.perfil) return nada;
+    const pol = c.perfil.ceroYFueraDeZona;
+    if (pol.aceptaCero === undefined && pol.cortaFueraDeZona === undefined) {
+      return noSePuede('P05', 'ceroYFueraDeZona');
+    }
+    // un cero en CUALQUIER producto: el equipo lo va a leer igual
+    const hayCero = c.cifras.porProducto.some((x) => x.repartoDosis.has(0));
+    if (hayCero && pol.aceptaCero === false) {
+      return soloHallazgos({
+        id: 'P05',
+        sev: 'advierte',
+        titulo: 'rP05T',
+        detalle: 'rP05D',
+        seConfirma: true,
+      });
+    }
+    return nada;
+  },
+};
+
+/* ---------- P06: firmware, licencias y desbloqueos ---------- */
+/* La app no puede comprobarlo: lo muestra como lista para que la persona lo revise
+   antes de ir al campo (docs/01 §5). */
+const P06: Regla = {
+  id: 'P06',
+  que: 'los requisitos previos del equipo',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    if (!c.perfil) return nada;
+    const req = c.perfil.requisitosExternos ?? [];
+    if (req.length === 0) return nada;
+    return soloHallazgos({
+      id: 'P06',
+      sev: 'advierte',
+      titulo: 'rP06T',
+      detalle: 'rP06D',
+      vars: { v: req.join(' · ') },
+      seConfirma: true,
+    });
+  },
+};
+
+/* ---------- P09: unidad de la dosis ---------- */
+/* «Bloquea si falta» (docs/01 §5): sin unidad, los totales no significan nada. */
+const P09: Regla = {
+  id: 'P09',
+  porProducto: true,
+  que: 'la unidad de la dosis está fijada y coincide con la que pide el equipo',
+  aplicaA: 'prescripcion',
+  pideDelPerfil: ['atributos.unidad'],
+  evaluar: (c) => {
+    if (!c.unidad) {
+      return soloHallazgos({
+        id: 'P09',
+        sev: 'bloquea',
+        titulo: 'rP09faltaT',
+        detalle: 'rP09faltaD',
+        seConfirma: false,
+        resolverEn: 'datos',
+        resolverCon: 'goData',
+      });
+    }
+    /* Que FALTE la unidad se revisa para todos los productos: sin unidad, los
+       totales no significan nada, venga de donde venga la columna. Compararla
+       contra la que pide el equipo, en cambio, es cosa del perfil, que declara un
+       solo canal: queda sin evaluar para el segundo producto hasta P-43. */
+    if (c.indiceProducto > 0) return noSePuede('P09', 'atributos.unidad');
+    const esperada = c.perfil?.atributos.unidad;
+    if (!c.perfil) return nada;
+    if (esperada === undefined) return noSePuede('P09', 'atributos.unidad');
+    if (esperada === c.unidad) return nada;
+
+    /* Que no coincida no quiere decir que haya que volver a empezar: si las dos
+       unidades miden lo mismo, la app puede convertir la columna y el bloqueo se
+       resuelve en Reparaciones (M9, bloque 2). Sigue bloqueando: la conversión
+       cambia la dosis y no se aplica sola (regla 3). */
+    const puede = sePuedeConvertir(c.unidad, esperada, c.distanciaSurco);
+
+    if (puede.se) {
+      return soloHallazgos({
+        id: 'P09',
+        sev: 'bloquea',
+        titulo: 'rP09convT',
+        detalle: 'rP09convD',
+        vars: { v: c.unidad, max: esperada },
+        seConfirma: false,
+        resolverEn: 'reparaciones',
+        resolverCon: 'seeRep',
+      });
+    }
+
+    if (puede.porque === 'falta-surco') {
+      /* Se puede convertir, pero falta el dato con el que se hace la cuenta. Lo
+         declara el productor y la app no lo deduce de ningún lado (D-134). */
+      return soloHallazgos({
+        id: 'P09',
+        sev: 'bloquea',
+        titulo: 'rP09sinSurcoT',
+        detalle: 'rP09sinSurcoD',
+        vars: { v: c.unidad, max: esperada },
+        seConfirma: false,
+        resolverEn: 'datos',
+        resolverCon: 'goData',
+      });
+    }
+
+    if (puede.porque === 'otra-magnitud') {
+      return soloHallazgos({
+        id: 'P09',
+        sev: 'bloquea',
+        titulo: 'rP09otraMagT',
+        detalle: 'rP09otraMagD',
+        vars: { v: c.unidad, max: esperada },
+        seConfirma: false,
+        resolverEn: 'datos',
+        resolverCon: 'goData',
+      });
+    }
+
+    /* `desconocida`: una de las dos unidades no está en la lista. No se dice que
+       midan cosas distintas, porque eso no se sabe: se dice lo que hay. */
+    return soloHallazgos({
+      id: 'P09',
+      sev: 'bloquea',
+      titulo: 'rP09T',
+      detalle: 'rP09D',
+      vars: { v: c.unidad, max: esperada },
+      seConfirma: false,
+      resolverEn: 'datos',
+      resolverCon: 'goData',
+    });
+  },
+};
+
+/* ---------- M04: dosis dentro del mínimo y máximo del equipo ---------- */
+const M04: Regla = {
+  id: 'M04',
+  porProducto: true,
+  que: 'las dosis entran en el rango del equipo',
+  aplicaA: 'prescripcion',
+  pideDelPerfil: ['atributos.rango'],
+  evaluar: (c) => {
+    if (!c.perfil || !c.resumen) return nada;
+    /* El rango que declara el perfil es el de UN canal: hoy `atributos` es uno
+       solo. Aplicárselo al fertilizante porque es el de la sembradora sería
+       inventar un dato de monitor (regla 6). Queda sin evaluar hasta P-43. */
+    if (c.indiceProducto > 0) return noSePuede('M04', 'atributos.rango');
+    const { minimo, maximo } = c.perfil.atributos;
+    if (minimo === undefined && maximo === undefined) return noSePuede('M04', 'atributos.rango');
+    const estaFuera = (v: number): boolean =>
+      (minimo !== undefined && v < minimo) || (maximo !== undefined && v > maximo);
+    const reparto = delProducto(c.cifras, c.indiceProducto).repartoDosis;
+    const fuera = [...reparto.keys()].sort((a, b) => a - b).filter(estaFuera);
+    if (fuera.length === 0) return nada;
+    // qué polígonos tienen esas dosis, para poder marcarlos en el mapa
+    const registros = c.mapa.registros
+      .filter((_, i) => {
+        const d = (c.mapa.dosis[i] ?? [])[c.indiceProducto];
+        return d !== null && d !== undefined && estaFuera(d);
+      })
+      .map((r) => r.numero);
+    return soloHallazgos({
+      id: 'M04',
+      sev: 'advierte',
+      titulo: 'rM04T',
+      detalle: 'rM04D',
+      vars: {
+        n: fuera.length,
+        v: fuera.join(', '),
+        max: `${minimo ?? '—'}–${maximo ?? '—'} ${c.unidad}`,
+      },
+      registros,
+      seConfirma: true,
+      resolverEn: 'reparaciones',
+      resolverCon: 'seeRep',
+    });
+  },
+};
+
+/* ---------- M05: dosis fuera de zona informada ---------- */
+const M05: Regla = {
+  id: 'M05',
+  porProducto: true,
+  que: 'la dosis fuera de zona está declarada',
+  aplicaA: 'prescripcion',
+  evaluar: (c) =>
+    c.fueraDeZona === null
+      ? soloHallazgos({
+          id: 'M05',
+          sev: 'advierte',
+          titulo: 'fZT',
+          detalle: 'fZD',
+          seConfirma: true,
+          resolverEn: 'datos',
+          resolverCon: 'goData',
+        })
+      : soloHallazgos({
+          id: 'M05',
+          sev: 'listo',
+          titulo: 'fZoT',
+          detalle: 'fZoD',
+          vars: { v: `${c.fueraDeZona} ${c.unidad}` },
+          seConfirma: false,
+        }),
+};
+
+/* ---------- A01: balance de producto ---------- */
+/* La pregunta mezcla o producto va antes: cambia qué significa el total. Sin total
+   esperado, la regla solo informa el calculado, no juzga (docs/01 §5). */
+const A01: Regla = {
+  id: 'A01',
+  porProducto: true,
+  que: 'el producto que sale de la cuenta coincide con el que esperás aplicar',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    if (!c.resumen) return nada;
+    const calculado = totalDeProducto(c);
+    /* Dosis por metro de surco sin distanciamiento declarado: el total no sale, y
+       un número inventado acá se multiplicaría por las hectáreas del lote. */
+    if (calculado === null) {
+      return soloHallazgos({
+        id: 'A01',
+        sev: 'informa',
+        titulo: 'rA01sinSurcoT',
+        detalle: 'rA01sinSurcoD',
+        vars: { v: c.unidad },
+        seConfirma: false,
+        resolverEn: 'datos',
+        resolverCon: 'goDataB',
+      });
+    }
+    if (c.totalEsperado === null) {
+      return soloHallazgos({
+        id: 'A01',
+        sev: 'informa',
+        titulo: 'rA01infoT',
+        detalle: 'rA01infoD',
+        vars: { tot: Math.round(calculado), v: baseDe(c.unidad) },
+        seConfirma: false,
+        resolverEn: 'datos',
+        resolverCon: 'goDataB',
+      });
+    }
+    const dif = Math.abs(calculado - c.totalEsperado);
+    const fuera = dif / c.totalEsperado > c.umbralBalance;
+    return soloHallazgos(
+      fuera
+        ? {
+            id: 'A01',
+            sev: 'advierte',
+            titulo: 'fBT',
+            detalle: 'fBD',
+            vars: { tot: Math.round(calculado), exp: c.totalEsperado, diff: Math.round(dif) },
+            seConfirma: true,
+            resolverEn: 'datos',
+            resolverCon: 'goDataB',
+          }
+        : {
+            id: 'A01',
+            sev: 'listo',
+            titulo: 'fBoT',
+            detalle: 'fBoD',
+            vars: { diff: Math.round(dif) },
+            seConfirma: false,
+          },
+    );
+  },
+};
+
+/* ---------- estado de verificación del equipo ----------
+   No es una regla de docs/01 §5: es el sello del perfil, que docs/01 §8 pide mostrar
+   y docs/02 pone también como cinta permanente. Va en la lista de hallazgos porque
+   es lo que más conviene que la persona no pase por alto: un archivo impecable para
+   un equipo que nadie probó sigue necesitando la prueba parado. */
+const VERIFICACION: Regla = {
+  id: 'verificacion',
+  que: 'el equipo fue probado parado en un monitor real',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    if (!c.perfil) return nada;
+    const estado = c.perfil.verificacion.estado;
+    if (estado === 'verificado' || estado === 'confirmado') return nada;
+    return soloHallazgos({
+      id: 'verificacion',
+      sev: 'advierte',
+      titulo: 'fEqT',
+      detalle: 'fEqD',
+      seConfirma: true,
+    });
+  },
+};
+
+/* ---------- A06: un producto que queda en cero ---------- */
+/* Salió de probar los archivos reales de Gon: las cuatro prescripciones del
+   Cuffia traen la columna `Ferti` en 0 en todo el lote, y la app informaba
+   «0 kg» sin decir nada más. Es verdad y se queda corto: si eso sale al equipo,
+   va un producto en cero y nadie lo notó (P-44, aprobado por Gon).
+
+   Informa, no advierte: una columna en cero puede ser exactamente lo que se
+   quiso, y la herramienta no decide eso (regla 8). Solo habla cuando TODOS los
+   valores son cero; los ceros sueltos los mira P05 contra el perfil. */
+const A06: Regla = {
+  id: 'A06',
+  porProducto: true,
+  que: 'la columna de dosis no es cero en todo el lote',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    const reparto = delProducto(c.cifras, c.indiceProducto).repartoDosis;
+    if (reparto.size !== 1 || !reparto.has(0)) return nada;
+    const ha = reparto.get(0) ?? 0;
+    if (ha <= 0) return nada;
+    return soloHallazgos({
+      id: 'A06',
+      sev: 'informa',
+      titulo: 'rA06T',
+      detalle: 'rA06D',
+      vars: { v: c.columna, ha: ha.toFixed(2).replace('.', ',') },
+      seConfirma: false,
+      resolverEn: 'datos',
+      resolverCon: 'goData',
+    });
+  },
+};
+
+/** Litros o kilos totales. Sale del mapa de trabajo, así que una reparación
+    aplicada se ve en el balance. */
+export function totalDeProducto(c: Contexto): number | null {
+  const factor = factorDelTotal(c.unidad, c.distanciaSurco);
+  return factor === null ? null : delProducto(c.cifras, c.indiceProducto).producto * factor;
+}
+
+/** Las 15 con ★ de docs/01 §5, más G06, que la lectura ya permite evaluar gratis. */
+export const REGLAS: readonly Regla[] = [
+  G01,
+  G02,
+  G03,
+  G04,
+  G05,
+  G06,
+  P01,
+  P02,
+  P03,
+  P04,
+  P05,
+  P06,
+  P09,
+  M04,
+  M05,
+  A01,
+  A06,
+  VERIFICACION,
+];
+
+/** Las que `docs/01` marca con ★ para v0.1. G06 y `verificacion` no llevan ★. */
+export const CON_ESTRELLA = [
+  'G01',
+  'G02',
+  'G03',
+  'G04',
+  'G05',
+  'P01',
+  'P02',
+  'P03',
+  'P04',
+  'P05',
+  'P06',
+  'P09',
+  'M04',
+  'M05',
+  'A01',
+] as const;

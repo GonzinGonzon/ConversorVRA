@@ -1,0 +1,77 @@
+/* tokens.css — fuente única de los colores de la interfaz (v0.2).
+   Claro por defecto. El oscuro se activa con <html data-theme="dark"> y NO sigue la preferencia del sistema:
+   la decisión de Gon es "claro por defecto, oscuro como opción", con selector visible.
+   Contrastes calculados (WCAG 2.x) en docs/02-ux-diseno-y-voz.md. Texto sobre relleno: usar el token con sufijo T. */
+
+:root {
+  /* estructura */
+  --bg: #FFFFFF;
+  --panel: #F3F4F5;
+  --ink: #000000;        /* texto, botón primario, pasadas */
+  --inkT: #FFFFFF;       /* texto sobre --ink */
+  --ink2: #464B51;       /* texto de apoyo */
+  --line: #C9CDD2;       /* líneas finas, pasadas de fondo */
+  --edge: #6B7178;       /* borde de controles (4,9:1 sobre blanco) */
+  --focus: #0057B8;
+
+  /* severidad de hallazgos (familia semáforo): solo para Bloquea / Advierte / Informa / Listo */
+  --red: #C8102E;  --redT: #FFFFFF;
+  --yel: #FFD100;  --yelT: #000000;
+  --blu: #0057B8;  --bluT: #FFFFFF;
+  --grn: #00A859;  --grnT: #000000;
+
+  /* sellos de verificación (familia sello): solo para marcas de verificación de perfiles */
+  --seal-doc: #464B51;   /* Documentado */
+  --seal-ver: #00676F;   /* Verificado */
+  --seal-conf: #00484F;  /* Confirmado por la comunidad */
+  --seal-disc: #7A2BBF;  /* Discrepante */
+  --seal-old: #8A4B00;   /* Desactualizado */
+  --seal-fillT: #FFFFFF; /* texto sobre sello relleno (Confirmado) */
+
+  /* Vista previa de dosis: rampa secuencial de 3 clases, ColorBrewer **YlGn** (P-13,
+     decidido por Gon: «gama estandarizada en la industria»).
+
+     Es la que usan las láminas de Espinal para densidad de siembra —ambiente bajo,
+     medio y alto— y la que pide el manual de marca para cobertura y vigor. Secuencial
+     para una magnitud, segura para daltonismo, y nunca arcoíris. Antes era YlGnBu, que
+     terminaba en azul: el azul está reservado al agua.
+
+     Cada polígono lleva borde --dose-edge de 1 px: la clase más clara casi no se
+     distingue del fondo blanco. */
+  --dose-1: #F7FCB9;
+  --dose-2: #ADDD8E;
+  --dose-3: #31A354;
+  --dose-edge: #000000;
+
+  /* marca de Espinal: reemplazar por el color dominante del logo cuando esté el archivo (assets/espinal/) */
+  --espinal: var(--ink);
+}
+
+:root[data-theme="dark"] {
+  --bg: #0F1317;
+  --panel: #171C21;
+  --ink: #F3F5F6;
+  --inkT: #0F1317;
+  --ink2: #B4BBC2;
+  --line: #303840;
+  --edge: #7B848C;
+  --focus: #58A6FF;
+
+  --red: #FF5A6A;  --redT: #000000;
+  --yel: #FFD100;  --yelT: #000000;
+  --blu: #58A6FF;  --bluT: #000000;
+  --grn: #2FD67F;  --grnT: #000000;
+
+  --seal-doc: #B4BBC2;
+  --seal-ver: #4FD1C5;
+  --seal-conf: #7FE3D8;
+  --seal-disc: #C792EA;
+  --seal-old: #F2A33A;
+  --seal-fillT: #000000;
+
+  --dose-edge: #F3F5F6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

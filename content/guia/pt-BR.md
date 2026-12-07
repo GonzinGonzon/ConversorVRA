@@ -1,0 +1,211 @@
+---
+lang: pt-BR
+tipo: guía completa
+version: 0.2
+nota: Os ids de seção (entre chaves) são iguais nos três idiomas. Não mudar. Primeira tradução; revisão por falante nativo pendente.
+---
+
+## Como funciona {#como-funciona}
+
+Você carrega o mapa e escolhe o equipamento. O app confere o arquivo contra o que esse equipamento pede e mostra o que precisa ser corrigido.
+
+Se uma mudança altera hectares ou taxas, você vê o custo antes de aplicá-la. Nada disso acontece sozinho.
+
+No final você leva três coisas: o arquivo para o equipamento, um mapa de teste e um relatório.
+
+1. Equipamento: escolha máquina, drone ou avião, e o modelo.
+2. Arquivo: carregue a prescrição.
+3. Dados: confirme a coluna, a unidade e o que a taxa representa.
+4. Revisão: leia o que encontramos.
+5. Correções: aceite ou rejeite cada proposta.
+6. Exportar: escolha para onde vai levar.
+7. Conclusão: baixe o relatório.
+
+## O que você precisa {#que-necesitas}
+
+- Uma prescrição em shapefile: os arquivos .shp, .shx, .dbf e .prj, ou um .zip que os contenha.
+- O modelo do equipamento com o qual você vai aplicar.
+- Um pendrive, um cartão microSD ou o celular, para levar o arquivo.
+- A unidade da taxa, e se são litros de calda ou de produto.
+
+- Opcional: o limite do talhão, em shapefile, KML ou GeoJSON.
+
+## Como carregar o arquivo {#cargar-el-archivo}
+
+Há várias formas. Use a que ficar mais à mão.
+
+- **Escolher arquivos.** Toque em «Escolher arquivos» e marque os quatro de uma vez. No celular, mantenha o primeiro pressionado e toque nos outros.
+- **Arrastar e soltar.** No computador, arraste os arquivos ou a pasta para a caixa.
+- **Enviar um .zip.** Se o mapa chegou compactado, carregue o .zip como está. Nós o abrimos no seu dispositivo.
+- **Pelo celular.** O seletor do sistema mostra seus downloads, seu Drive e os arquivos que chegaram por e-mail ou WhatsApp.
+- **De um pendrive ou cartão microSD.** Conecte e escolha os arquivos de lá. Se o celular não detectar, copie os arquivos para Downloads e carregue de lá.
+- **Testar com um exemplo.** «Usar o talhão de exemplo» carrega um mapa de amostra para você percorrer o fluxo sem dados seus.
+
+**Se faltar algo.** Sem o .shp, o .shx ou o .dbf não dá para ler o mapa. Sem o .prj não adivinhamos o sistema de coordenadas: peça o arquivo a quem fez o mapa ou informe qual é. O que você informar fica registrado no relatório.
+
+Por enquanto aceitamos shapefile. Os arquivos não saem do seu dispositivo.
+
+## Limite do talhão (opcional) {#limite-del-lote}
+
+O limite do talhão é o contorno da área onde você vai aplicar. Carregá-lo é opcional. Sem ele, o resto da revisão funciona igual.
+
+**O que verifica**
+
+- Se o limite e a prescrição estão no mesmo lugar. Se não coincidem, pode ser outro talhão, um sistema de coordenadas declarado errado ou eixos invertidos.
+- Se não há taxa fora do talhão.
+- Se não há taxa sobre exclusões: lagoas, casas, matas, linhas de energia.
+- Quantos hectares você trata sobre os hectares do talhão.
+
+**Formatos que aceitamos**
+
+- **Shapefile:** o .shp e o .prj, soltos ou dentro de um .zip. O .shx e o .dbf não são necessários para a revisão.
+- **KML:** um .kml ou um .kmz. As coordenadas são lidas como longitude e latitude (WGS84).
+- **GeoJSON:** um .geojson ou um .json. É lido como longitude e latitude (WGS84); se o arquivo declarar outro sistema, respeitamos.
+
+A prescrição, por enquanto, só é aceita em shapefile.
+
+**Como carregar**
+
+- Na etapa Arquivo, na caixa «Limite do talhão (opcional)». Servem as mesmas formas da prescrição: escolher arquivos, arrastar e soltar ou enviar um .zip.
+- Se você esqueceu, adiciona depois em Revisão, com «Adicionar o limite».
+- Os arquivos não saem do seu dispositivo. Se um KML trouxer vínculos para imagens ou outros arquivos da internet, não os baixamos.
+
+**O que lemos do arquivo.** Só os polígonos. Pontos, linhas e vínculos são ignorados, e avisamos quantos eram.
+
+**Se você desenhou uma rota em vez de um polígono.** Oferecemos transformá-la em polígono e mostramos a área resultante. Você confirma.
+
+**Polígonos dentro de outros.** Se o arquivo traz um polígono dentro de outro, perguntamos se é uma exclusão (por exemplo, uma lagoa) ou um talhão separado. Se traz vários talhões, você escolhe os que correspondem a este trabalho. O que você responder fica registrado.
+
+**Se o limite tem problemas.** Um limite com erros não bloqueia a prescrição. Você pode corrigi-lo e carregar de novo, ou seguir sem limite. Se seguir sem ele, fica anotado no registro e no topo do relatório.
+
+**Se a prescrição sai do talhão.** Mostramos quantos hectares e quanto produto ficam de fora. Recortar no limite ou remover a taxa sobre uma exclusão muda hectares e taxas: você vê o antes e o depois com o custo e confirma. Nada é aplicado sozinho.
+
+**O que fica no relatório.** Se você carregou, o resumo e os resultados. Se não, o relatório diz «Não carregado» e lista as verificações que não foram feitas.
+
+**O que não faz.** Não desenha limites por você. Não verifica distâncias de segurança nem normas: só vê as exclusões que você carregou.
+
+## Os dados da prescrição {#datos}
+
+- **Coluna de taxa.** A que tem a quantidade por hectare. Precisa ser numérica, sem vazios nem negativos.
+- **Unidade.** L/ha, mL/ha ou kg/ha. Um erro aqui muda todos os totais.
+- **Calda ou produto.** Se a taxa são litros de calda (como em muitos drones) ou de produto. O total depende disso.
+- **Taxa fora da zona.** O que o equipamento aplica onde o mapa não tem dado.
+- **Total esperado.** É opcional. Se você informar, avisamos quando o cálculo diferir em mais de 10%. O limite pode ser mudado.
+
+Exemplo com números inventados, talhão de 500 ha: zona A, 80 ha a 3 L/ha são 240 L. Zona B, 120 ha a 1,5 L/ha são 180 L. Total: 200 ha tratados e 420 L.
+
+## Cores e marcas {#colores-y-marcas}
+
+**Faixas de estado.** Cada achado leva uma faixa, um ícone e um texto. A cor nunca vai sozinha.
+
+- Vermelho, Bloqueia: não dá para seguir até resolver.
+- Amarelo, Avisa: dá para seguir, mas é preciso confirmar com «Entendi».
+- Azul, Informa: só para você saber.
+- Verde, Pronto: está em ordem.
+
+As cores lembram as dos rótulos de agroquímicos porque são as que você já conhece. Aqui elas não falam de toxicidade.
+
+**Selos de verificação.** Ficam junto ao nome do equipamento e têm forma de selo, para não serem confundidos com as faixas.
+
+- Documentado: há fontes, falta o teste parado.
+- Verificado: foi testado em um monitor real.
+- Confirmado: dois testes de pessoas e máquinas diferentes.
+- Divergente: as fontes se contradizem. Mostramos as duas versões.
+- Desatualizado: há firmware mais novo que o testado, ou o teste é antigo.
+
+## Correções {#reparaciones}
+
+- **Técnicas.** Mudam o arquivo, mas não a área nem a taxa: reprojetar, renomear, encurtar nomes. Aplicam-se sozinhas e ficam no relatório.
+- **Com custo.** Mudam hectares, produto ou taxa: simplificar o contorno, reduzir as classes de dose, recortar ao limite do talhão. Nunca se aplicam sozinhas. Você vê o antes e o depois, e confirma.
+
+Qualquer correção pode ser desfeita antes de exportar.
+
+## Modo especialista {#modo-experto}
+
+É para quem sabe o que faz e precisa sair do caminho normal. Ativa-se pelo menu e desativa-se quando quiser. Ao recarregar a página ele volta a ficar desligado.
+
+**O que permite.**
+- Seguir mesmo com um bloqueio.
+- Mudar limites, como os 10% do balanço de produto.
+
+**O que muda.** Aparece uma moldura preta e o aviso «Registrando decisões». Cada decisão pede uma justificativa escrita, e você indica um responsável (fica salvo apenas no relatório).
+
+**O que nunca muda.** O registro não é desligado. As impressões digitais dos arquivos são sempre calculadas. A caixa «Teste parado» continua na exportação.
+
+**Se você não o usar, isso também fica documentado.** O relatório diz «Modo especialista: não usado». E registra do mesmo jeito o que você decidiu: avisos confirmados, correções aplicadas, rejeitadas ou desfeitas.
+
+Se você pulou um bloqueio, o relatório mostra isso no topo de tudo.
+
+## Levar ao equipamento {#llevarlo-al-equipo}
+
+- **Pendrive.** Use um que o seu monitor leia; confira no manual o formato que ele pede (muitos pedem FAT32). O app cria a pasta e os nomes que esse equipamento pede. Ejete pelo sistema antes de retirar.
+- **MicroSD.** É o caso dos drones. É salvo na pasta que o perfil indica.
+- **Compartilhar.** No celular abre-se o menu de compartilhar, para enviar por e-mail ou para outro app.
+- **Baixar.** Baixa um .zip com tudo. Dependendo do navegador, o app pode gravar direto no pendrive; se não, baixe e copie.
+
+## Teste parado {#proba-parado}
+
+Antes de aplicar, com o equipamento parado, carregue o mapa de teste no monitor e confirme cinco coisas:
+
+1. Lê o arquivo.
+2. A coluna e a unidade são as corretas.
+3. Os valores que mostra são os esperados.
+4. Corta em zero e fora da zona.
+5. Aceita multiparte.
+
+Esta lista pode ser impressa.
+
+## Erros frequentes {#errores-frecuentes}
+
+- **O monitor não vê o arquivo.** Confira a pasta, o nome e se os quatro arquivos estão juntos.
+- **O total dá milhares de litros.** Quase sempre é a unidade: a coluna estava em mL/ha e foi lida como L/ha.
+- **O mapa tem mais polígonos do que o monitor aceita.** Por exemplo, o Cuffia AG9500 aceita 50. Em Correções você vê o custo de cada opção.
+- **O monitor aplica onde não deveria.** Falta definir a taxa fora da zona.
+- **Alguns monitores não cortam a seção onde você espera.** É mais um motivo para testar parado.
+
+- **O limite e a prescrição não coincidem.** Quase sempre é um sistema de coordenadas declarado errado, eixos invertidos ou um limite de outro talhão.
+- **O mapa fica deslocado cerca de 100 m.** Pode ser o datum: um arquivo em Campo Inchauspe lido como WGS84. Peça o arquivo em WGS84 ou POSGAR 2007.
+- **Há taxa sobre uma lagoa ou uma casa.** Carregue o limite com as exclusões e confira o aviso antes de aplicar.
+- **O KML ou o GeoJSON não carrega.** Confira se tem polígonos (não só pontos ou linhas) e se as coordenadas estão em graus.
+
+## Privacidade {#privacidad}
+
+Tudo é processado no seu dispositivo. Não há contas, nem análise de uso, nem histórico. A única coisa lembrada é o idioma e o tema, e fica salva somente neste dispositivo. O relatório fica com você.
+
+## O que não faz {#limites}
+
+Não define taxas, não aconselha e não calibra a máquina. Não substitui o seu agrônomo nem o teste parado. Um equipamento com selo «Documentado» não foi testado: trate o resultado como rascunho até verificá-lo.
+
+Não verifica distâncias de segurança nem normas de aplicação. Só vê as exclusões que você carregou.
+
+## Verifique o seu monitor {#verificar-monitor}
+
+Se você testou, isso nos ajuda mais do que qualquer contribuição.
+
+1. Faça o teste parado com o mapa de teste.
+2. Tire uma foto ou uma captura da tela do monitor.
+3. Anote a versão do firmware ou do app, e a data.
+4. Envie com o modelo do repositório.
+
+Não mostre nomes de talhões nem de clientes nas fotos. Com duas verificações independentes, o equipamento passa a Confirmado.
+
+## Perguntas frequentes {#preguntas}
+
+**Tem custo?** Não. Ele se sustenta com contribuições voluntárias.
+
+**Funciona sem internet?** Sim. Instale pelo navegador e ele fica disponível sem conexão.
+
+**Vocês guardam os meus mapas?** Não. Eles não saem do seu dispositivo.
+
+**O meu monitor não está na lista?** Ainda não. Escreva para nós e o adicionamos.
+
+## Glossário {#glosario}
+
+- **Shapefile.** Formato de mapa formado por vários arquivos (.shp, .shx, .dbf, .prj) que viajam juntos.
+- **Sistema de coordenadas.** A referência que localiza o mapa no terreno. Pedimos WGS84.
+- **Multiparte.** Um único objeto formado por várias manchas separadas.
+- **Taxa fora da zona.** O que o equipamento aplica onde o mapa não tem dado.
+- **Balanço de produto.** Hectares por taxa, somados, para saber quanto você vai usar.
+- **Incremento.** O menor degrau de taxa que o monitor consegue aplicar.
+- **Vértice.** Cada ponto que forma a borda de um polígono.
+- **Impressão digital.** Um código que identifica um arquivo. Se o arquivo muda, a impressão digital muda.

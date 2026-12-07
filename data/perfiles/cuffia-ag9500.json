@@ -1,0 +1,45 @@
+{
+  "id": "cuffia-ag9500",
+  "version": "0.4.1",
+  "marca": "Abelardo Cuffia",
+  "modelos": [
+    "AG9500"
+  ],
+  "tipo": "monitor",
+  "salida": {
+    "etiqueta": "AG9500",
+    "formatos": [
+      "shapefile"
+    ],
+    "medio": [
+      "usb"
+    ]
+  },
+  "geometria": {
+    "limite": {
+      "unidad": "objetos",
+      "valor": 50
+    }
+  },
+  "atributos": {
+    "unidad": "sem/m"
+  },
+  "ceroYFueraDeZona": {},
+  "fuentes": [
+    {
+      "tipo": "prueba-propia",
+      "nombre": "Gon (Espinal)",
+      "fecha": "2026-11-30",
+      "nota": "El monitor lee la prescripción exportada: es la primera de las cinco pruebas. Falta la versión de firmware o software con la que se probó para que el perfil pueda pasar a «Verificado»."
+    },
+    {
+      "tipo": "prueba-propia",
+      "nombre": "Gon (Espinal), que opera el equipo",
+      "fecha": "2026-12-01",
+      "nota": "Verificado por Gon: el AG9500 lee la densidad en sem/m, que es por metro de surco, así que el archivo depende del distanciamiento y lo declara la persona (D-134). Y el límite de 50 polígonos por prescripción se mantiene con esta fuente, después de que saliera la anterior (D-149)."
+    }
+  ],
+  "verificacion": {
+    "estado": "documentado"
+  }
+}

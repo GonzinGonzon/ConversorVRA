@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es-AR" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Sin descripcion ni og: tags todavia: el nombre del proyecto esta pendiente (P-01). -->
+    <title>Conversor de prescripciones</title>
+    <!-- Instalable y sin conexion. El nombre del manifiesto tambien espera a P-01. -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icono-192.png" sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href="./icono-192.png" />
+    <!-- El contenido lo actualiza `aplicarTema`: el tema lo elige la persona y no
+         el sistema, asi que una media query no alcanza. -->
+    <meta name="theme-color" content="#FFFFFF" />
+    <!-- La politica de seguridad de contenido se inyecta en el build (vite.config.ts)
+         y vive en public/_headers para produccion. -->
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      Esta herramienta procesa el archivo en tu dispositivo con JavaScript. Sin
+      JavaScript no puede leer la prescripcion.
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

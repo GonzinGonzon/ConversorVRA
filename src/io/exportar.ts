@@ -1,0 +1,336 @@
+/* Escritura de la salida, según lo que pide cada equipo (docs/01 §5, P01 a P03).
+
+   Lo que cambia de un perfil a otro: la carpeta donde va el archivo, el largo
+   máximo del nombre, cómo se llama la columna de dosis y el factor de escala.
+   Lo que no cambia: nunca se inventa un dato que el perfil no declara. Si no dice
+   carpeta, el archivo va en la raíz y el informe lo aclara.
+
+   La salida es reproducible: misma entrada, mismo perfil y misma versión dan los
+   mismos bytes y las mismas huellas. Por eso nada de acá mira el reloj. */
+
+import { escribirShapefile, WKT_WGS84 } from './escribir';
+import { escribirMapaDePrueba, opcionesSegunPerfil } from './mapa-de-prueba';
+import { huella } from './huella';
+import type { Campo } from './dbf';
+import type { Figura } from './mapa-de-prueba';
+import type { Mapa } from '../engine/mapa';
+import type { Perfil } from '../profiles/esquema';
+import type { PoligonoLimite } from './limite/modelo';
+
+export type ArchivoDeSalida = {
+  /** Ruta completa dentro del destino, con la carpeta del perfil si la declara. */
+  ruta: string;
+  datos: Uint8Array;
+  huella: string;
+};
+
+export type Exportacion = {
+  archivos: ArchivoDeSalida[];
+  /** Nombre base que se usó, ya acortado si hizo falta. */
+  base: string;
+  /** La carpeta del perfil, o null si no la declara. */
+  carpeta: string | null;
+  /** Qué se cambió del nombre o de la columna para que el equipo lo acepte. */
+  ajustes: string[];
+  /** Las figuras del mapa de prueba, para la hoja imprimible. Falta si no se
+      escribió el mapa de prueba. */
+  figuras?: Figura[];
+  /** Nombre base del mapa de prueba, para poder encontrar su huella sin adivinar
+      el nombre desde afuera. Falta si no se escribió el mapa de prueba. */
+  basePrueba?: string;
+  /** Nombre base del límite del lote, si se escribió. */
+  baseLimite?: string;
+};
+
+/** Un nombre que cualquier equipo acepte: sin acentos, sin espacios, sin símbolos. */
+export function limpiarNombre(nombre: string): string {
+  return (
+    nombre
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^A-Za-z0-9_-]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '') || 'prescripcion'
+  );
+}
+
+/** Las partes del nombre de salida, en orden: lote, fecha y equipo.
+
+    El esquema lo definió Gon: `Lote-aammdd-monitor`, y sin lote `aammdd-monitor`
+    (D-163). Sirve para dos cosas a la vez: que en la pantalla del monitor se vea
+    de qué lote y de qué día es el archivo, y que dos equipos no escriban la misma
+    ruta cuando la misma prescripción se exporta para los dos (D-157).
+
+    El nombre del lote sale del límite, que es opcional (regla 11): puede venir de
+    los atributos del polígono (`FIELD_NAME`, `nombre`, `lote`) o, si no los trae,
+    del nombre del archivo del límite. Sin límite cargado no hay lote, y el nombre
+    arranca por la fecha. */
+export type PartesDelNombre = { lote: string; fecha: string; equipo: string };
+
+/** `aammdd` con la fecha LOCAL: el día que la persona está exportando, no el UTC,
+    que de este lado del mundo puede ser el día siguiente. */
+export function fechaCorta(d: Date): string {
+  const dd = (n: number) => String(n).padStart(2, '0');
+  return `${dd(d.getFullYear() % 100)}${dd(d.getMonth() + 1)}${dd(d.getDate())}`;
+}
+
+/** La etiqueta del equipo para el nombre. La declara el perfil; sin ella se usa la
+    marca, que siempre está. No es un dato del monitor: es una etiqueta. */
+export function etiquetaDelEquipo(perfil: Perfil | null): string {
+  if (!perfil) return '';
+  return limpiarNombre(perfil.salida.etiqueta?.trim() || perfil.marca);
+}
+
+export function nombreDeSalida(op: {
+  lote: string | null;
+  fecha: Date;
+  perfil: Perfil | null;
+  respaldo: string;
+}): { nombre: string; partes: PartesDelNombre; ajustes: string[] } {
+  const ajustes: string[] = [];
+  const partes: PartesDelNombre = {
+    lote: op.lote ? limpiarNombre(op.lote) : '',
+    fecha: fechaCorta(op.fecha),
+    equipo: etiquetaDelEquipo(op.perfil),
+  };
+
+  if (op.perfil && !op.perfil.salida.etiqueta?.trim()) {
+    ajustes.push(`El perfil no declara etiqueta corta: en el nombre va «${partes.equipo}».`);
+  }
+
+  const nombre = [partes.lote, partes.fecha, partes.equipo].filter((x) => x.length > 0).join('-');
+  /* Sin equipo elegido y sin límite, lo único que quedaría es la fecha. Ahí vale
+     más el nombre del archivo que trajo la persona que un nombre que no dice nada. */
+  if (!partes.lote && !partes.equipo) {
+    return { nombre: limpiarNombre(op.respaldo), partes, ajustes };
+  }
+  return { nombre, partes, ajustes };
+}
+
+/** Acorta el nombre dejando enteros la fecha y el equipo, que es lo que distingue
+    un archivo de otro. Si ni el sufijo entra, se corta todo. */
+export function acortarElLote(
+  armado: { nombre: string; partes: PartesDelNombre },
+  largo: number,
+): string {
+  const { lote, fecha, equipo } = armado.partes;
+  const sufijo = [fecha, equipo].filter((x) => x.length > 0).join('-');
+  if (!lote || sufijo.length + 2 > largo) return acortar(armado.nombre, largo);
+  const paraElLote = largo - sufijo.length - 1;
+  return `${acortar(lote, paraElLote)}-${sufijo}`;
+}
+
+/** Acorta sin cortar al medio de una palabra si se puede. */
+export function acortar(nombre: string, largo: number): string {
+  if (nombre.length <= largo) return nombre;
+  const corte = nombre.slice(0, largo);
+  const guion = corte.lastIndexOf('_');
+  return guion >= Math.floor(largo / 2) ? corte.slice(0, guion) : corte;
+}
+
+export type OpcionesExportar = {
+  mapa: Mapa;
+  perfil: Perfil | null;
+  /** Nombre del lote, si se sabe: sale del límite del lote, que es opcional. Es la
+      primera parte del nombre del archivo (D-163). */
+  nombreDelLote?: string | null;
+  /** El día de la exportación, para la fecha del nombre. Se pasa desde afuera y no
+      se lee el reloj acá, así que dos corridas con la misma entrada dan el mismo
+      archivo y la prueba puede fijarlo. */
+  fecha: Date;
+  /** Nombre base de la prescripción original. Es el respaldo del nombre de salida
+      cuando no hay con qué armar el nuevo. */
+  nombreOriginal: string;
+  /** Columnas de dosis que eligió la persona en el paso Datos, una por producto.
+      Casi siempre una sola; dos cuando la operación lleva siembra y fertilización
+      en el mismo archivo (D-130). Todas se escriben: si se escribiera una sola, el
+      archivo que llega al monitor perdería el otro producto. */
+  columnas: readonly string[];
+  /** Incluir el mapa de prueba junto a la prescripción. */
+  conMapaDePrueba?: boolean;
+  /** El límite del lote, si está cargado y respondido. Se escribe como archivo
+      aparte: muchos equipos lo piden así para delimitar obstáculos y zonas de no
+      aplicación (P-31, respuesta de Gon). */
+  limite?: { lotes: readonly PoligonoLimite[]; exclusiones: readonly PoligonoLimite[] };
+};
+
+export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
+  const ajustes: string[] = [];
+  const perfil = op.perfil;
+
+  // --- nombre ---
+  const armado = nombreDeSalida({
+    lote: op.nombreDelLote ?? null,
+    fecha: op.fecha,
+    perfil,
+    respaldo: op.nombreOriginal,
+  });
+  let base = armado.nombre;
+  ajustes.push(...armado.ajustes);
+
+  const largoMaximo = perfil?.salida.largoNombre;
+  if (largoMaximo !== undefined && base.length > largoMaximo) {
+    const antes = base;
+    /* Se acorta el LOTE y no el final: la fecha y el equipo son lo que distingue
+       un archivo del otro, y cortarlos devuelve el problema que este nombre vino a
+       resolver (D-163). Si ni siquiera eso entra, se corta todo y se avisa. */
+    base = acortarElLote(armado, largoMaximo);
+    ajustes.push(`El nombre se acortó de ${antes.length} a ${base.length} caracteres.`);
+  }
+
+  // --- columnas de dosis ---
+  /* El límite de 10 caracteres es del formato .dbf, no del equipo: vale siempre.
+
+     El nombre que espera el equipo se le aplica solo a la PRIMERA: el perfil
+     declara un canal (`atributos` es uno solo), y ponerle ese nombre al
+     fertilizante porque es el que espera la sembradora sería inventar un dato de
+     monitor (regla 6, P-43). La segunda conserva su nombre y el informe lo dice. */
+  const esperada = perfil?.atributos.columnaDosis;
+  const columnas = op.columnas.map((original, i) => {
+    let columna = original;
+    if (i === 0 && esperada && esperada !== columna) {
+      columna = esperada;
+      ajustes.push(`La columna de dosis se renombró a «${esperada}», que es la que espera el equipo.`);
+    }
+    if (columna.length > 10) {
+      const antes = columna;
+      columna = columna.slice(0, 10);
+      ajustes.push(`La columna «${antes}» se acortó a «${columna}»: el .dbf admite 10 caracteres.`);
+    }
+    return columna;
+  });
+  if (columnas.length > 1) {
+    ajustes.push(`El archivo lleva ${columnas.length} columnas de dosis: ${columnas.join(', ')}.`);
+  }
+
+  // --- factor de escala ---
+  const factor = perfil?.atributos.factorEscala ?? 1;
+  if (factor !== 1) ajustes.push(`Las dosis se multiplicaron por ${factor}, como pide el equipo.`);
+
+  const campos: Campo[] = [
+    { nombre: 'ID', tipo: 'N', largo: 6, decimales: 0 },
+    ...columnas.map((nombre) => ({ nombre, tipo: 'N' as const, largo: 11, decimales: 2 })),
+  ];
+
+  /* El factor de escala también es de un canal: se le aplica a la primera. */
+  const escrito = escribirShapefile(
+    op.mapa.registros.map((r, i) => {
+      const tupla = op.mapa.dosis[i] ?? [];
+      const atributos: Record<string, number | string> = { ID: i + 1 };
+      columnas.forEach((nombre, p) => {
+        atributos[nombre] = (tupla[p] ?? 0) * (p === 0 ? factor : 1);
+      });
+      return { anillos: r.anillos, atributos };
+    }),
+    campos,
+    { prj: WKT_WGS84 },
+  );
+
+  const carpeta = perfil?.salida.carpeta ?? null;
+  if (!carpeta) {
+    ajustes.push('Este equipo no declara en qué carpeta va el archivo: queda en la raíz.');
+  }
+
+  const archivos: ArchivoDeSalida[] = [];
+  const agregar = async (nombre: string, datos: Uint8Array) => {
+    archivos.push({
+      ruta: carpeta ? `${carpeta}/${nombre}` : nombre,
+      datos,
+      huella: await huella(datos),
+    });
+  };
+
+  await agregar(`${base}.shp`, escrito.shp);
+  await agregar(`${base}.shx`, escrito.shx);
+  await agregar(`${base}.dbf`, escrito.dbf);
+  if (escrito.prj) await agregar(`${base}.prj`, escrito.prj);
+
+  // --- mapa de prueba ---
+  let figuras: Figura[] | undefined;
+  let nombreDelMapaDePrueba: string | undefined;
+  if (op.conMapaDePrueba !== false) {
+    const centro = centroDe(op.mapa);
+    if (centro) {
+      const dosis = [...new Set(op.mapa.dosis.map((d) => d[0]).filter((d): d is number => d !== null && d !== undefined))];
+      const prueba = escribirMapaDePrueba(opcionesSegunPerfil(perfil, centro, dosis));
+      const basePrueba = acortar(`${base}_prueba`, largoMaximo ?? 60);
+      await agregar(`${basePrueba}.shp`, prueba.shp);
+      await agregar(`${basePrueba}.shx`, prueba.shx);
+      await agregar(`${basePrueba}.dbf`, prueba.dbf);
+      if (prueba.prj) await agregar(`${basePrueba}.prj`, prueba.prj);
+      figuras = prueba.figuras;
+      nombreDelMapaDePrueba = basePrueba;
+    }
+  }
+
+  // --- límite del lote, como archivo aparte ---
+  let nombreDelLimite: string | undefined;
+  if (op.limite && (op.limite.lotes.length > 0 || op.limite.exclusiones.length > 0)) {
+    const l = escribirLimite(op.limite);
+    const baseLimite = acortar(`${base}_limite`, largoMaximo ?? 60);
+    await agregar(`${baseLimite}.shp`, l.shp);
+    await agregar(`${baseLimite}.shx`, l.shx);
+    await agregar(`${baseLimite}.dbf`, l.dbf);
+    if (l.prj) await agregar(`${baseLimite}.prj`, l.prj);
+    nombreDelLimite = baseLimite;
+    ajustes.push(
+      `Se escribió el límite del lote aparte: ${op.limite.lotes.length} lotes y ${op.limite.exclusiones.length} exclusiones.`,
+    );
+  }
+
+  return {
+    archivos,
+    base,
+    carpeta,
+    ajustes,
+    ...(nombreDelLimite ? { baseLimite: nombreDelLimite } : {}),
+    ...(figuras ? { figuras } : {}),
+    ...(nombreDelMapaDePrueba ? { basePrueba: nombreDelMapaDePrueba } : {}),
+  };
+}
+
+/* El límite va con una columna que dice qué es cada polígono. Un equipo que lee
+   el límite para no aplicar sobre una laguna necesita distinguir el lote de la
+   exclusión, y un nombre para saber cuál es cuál (P-31).
+
+   Los huecos de un lote viajan como anillos del mismo polígono, que es como los
+   lee cualquier SIG. */
+const CAMPOS_LIMITE: Campo[] = [
+  { nombre: 'tipo', tipo: 'C', largo: 10, decimales: 0 },
+  { nombre: 'nombre', tipo: 'C', largo: 30, decimales: 0 },
+];
+
+function escribirLimite(limite: {
+  lotes: readonly PoligonoLimite[];
+  exclusiones: readonly PoligonoLimite[];
+}) {
+  const poligonos = [
+    ...limite.lotes.map((p) => ({
+      anillos: [p.exterior, ...p.huecos],
+      atributos: { tipo: 'lote', nombre: p.nombre ?? '' },
+    })),
+    ...limite.exclusiones.map((p) => ({
+      anillos: [p.exterior],
+      atributos: { tipo: 'exclusion', nombre: p.nombre ?? '' },
+    })),
+  ];
+  return escribirShapefile(poligonos, CAMPOS_LIMITE, { prj: WKT_WGS84 });
+}
+
+/** Centro de la caja del mapa, para poner el mapa de prueba cerca del lote. */
+function centroDe(m: Mapa): { lon: number; lat: number } | null {
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
+  for (const r of m.registros)
+    for (const a of r.anillos)
+      for (const [x, y] of a) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+  if (!Number.isFinite(minX)) return null;
+  return { lon: (minX + maxX) / 2, lat: (minY + maxY) / 2 };
+}

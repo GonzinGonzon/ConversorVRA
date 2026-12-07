@@ -1,0 +1,402 @@
+/* Reglas del límite del lote: G07 y L01 a L07 (docs/06 §5.2).
+
+   Dos cosas valen para todas:
+
+   - **Sin límite, quedan no evaluadas**, con el motivo, y el informe las lista en
+     «Verificaciones no realizadas» (D-46). No se dan por aprobadas.
+   - **Un problema del límite no frena la prescripción** (D-47): esos hallazgos
+     llevan `alcance: 'limite'`. La persona lo arregla o sigue sin límite, y lo que
+     elija queda en la bitácora.
+
+   Los textos salen del juego de claves del anexo (`i18n/patch-limite`), que ya
+   trae el estado «en orden» de cada regla además del problema. */
+
+import { limiteUsable, nada, noEvaluada, noSePuede, soloHallazgos, type Regla } from './contexto';
+
+/** Dos decimales con coma, que es como se escriben las hectáreas en este proyecto. */
+const ha2 = (n: number): string => n.toFixed(2).replace('.', ',');
+const pct1 = (n: number): string => `${(n * 100).toFixed(1).replace('.', ',')} %`;
+
+/* ---------- G07: la prescripción solapada consigo misma ---------- */
+/* No es del límite, pero entra con él: hasta ahora nadie miraba si dos polígonos
+   de la prescripción se pisan. Con dosis distintas, el valor en esa zona no está
+   definido y el monitor hace lo que quiere. Con la misma dosis, la superficie se
+   cuenta dos veces en el balance. */
+const G07: Regla = {
+  id: 'G07',
+  que: 'los polígonos de la prescripción no se pisan entre sí',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    if (c.solapes.length === 0) return nada;
+    // distintas en cualquiera de los productos (D-130)
+    const distintas = c.solapes.filter((s) => !s.iguales);
+    const ha = c.solapes.reduce((a, b) => a + b.ha, 0);
+
+    if (distintas.length > 0) {
+      return soloHallazgos({
+        id: 'G07',
+        sev: 'bloquea',
+        titulo: 'fG07T',
+        detalle: 'fG07D',
+        vars: { ha: ha2(ha), n: distintas.length },
+        registros: [...new Set(distintas.flatMap((s) => [s.a, s.b]))],
+        seConfirma: false,
+      });
+    }
+    return soloHallazgos({
+      id: 'G07',
+      sev: 'advierte',
+      titulo: 'fG07wT',
+      detalle: 'fG07wD',
+      vars: { ha: ha2(ha) },
+      registros: [...new Set(c.solapes.flatMap((s) => [s.a, s.b]))],
+      seConfirma: true,
+      resolverEn: 'reparaciones',
+      resolverCon: 'seeRep',
+    });
+  },
+};
+
+/* ---------- L01: anillos y huecos coherentes ---------- */
+const L01: Regla = {
+  id: 'L01',
+  que: 'los anillos del límite y sus huecos son coherentes',
+  aplicaA: 'limite',
+  requiere: ['limite'],
+  evaluar: (c) => {
+    const l = limiteUsable(c);
+    if (!l) return nada;
+    /* El lector ya clasificó por contención (L01 es su regla). Lo que no pudo
+       resolver vino en los avisos: o la superficie cambia según cómo se lea la
+       orientación, o hay un hueco que no cuelga de ningún exterior. */
+    const ambiguo = l.leido.avisos.some((a) => a.includes('la superficie del límite cambia'));
+    const sueltos = l.leido.avisos.filter((a) => a.includes('queda fuera de todo exterior')).length;
+    if (!ambiguo && sueltos === 0) return nada;
+
+    return soloHallazgos({
+      id: 'L01',
+      sev: 'bloquea',
+      alcance: 'limite',
+      titulo: 'fL01T',
+      detalle: 'fL01D',
+      vars: { n: sueltos },
+      seConfirma: false,
+      resolverEn: 'limite',
+      resolverCon: 'limFix',
+    });
+  },
+};
+
+/* ---------- L02: qué es cada polígono ---------- */
+/* Pregunta previa, no un hallazgo de algo roto: sin la respuesta no se sabe qué es
+   lote y qué es exclusión, y L04 a L07 no pueden correr. */
+const L02: Regla = {
+  id: 'L02',
+  que: 'qué polígono del límite es lote y cuál es exclusión',
+  aplicaA: 'limite',
+  requiere: ['limite'],
+  evaluar: (c) => {
+    const l = limiteUsable(c);
+    if (!l) return nada;
+    // con un solo polígono y sin huecos no hay nada que preguntar
+    const simple = l.leido.poligonos.length === 1 && (l.leido.poligonos[0]?.huecos.length ?? 0) === 0;
+    if (simple) return nada;
+
+    if (!l.respuesta) {
+      return soloHallazgos({
+        id: 'L02',
+        sev: 'advierte',
+        alcance: 'limite',
+        titulo: 'fL02T',
+        detalle: 'fL02D',
+        vars: { n: l.leido.poligonos.length },
+        seConfirma: false,
+        resolverEn: 'limite',
+        resolverCon: 'limQConfirm',
+      });
+    }
+    return soloHallazgos({
+      id: 'L02',
+      sev: 'listo',
+      titulo: 'fL02oT',
+      detalle: 'fL02oD',
+      vars: { lotes: l.lotes.length, excl: l.exclusiones.length },
+      seConfirma: false,
+    });
+  },
+};
+
+/* ---------- L03: vértices repetidos y astillas ---------- */
+const L03: Regla = {
+  id: 'L03',
+  que: 'el límite no tiene vértices repetidos ni anillos degenerados',
+  aplicaA: 'limite',
+  requiere: ['limite'],
+  evaluar: (c) => {
+    const l = limiteUsable(c);
+    if (!l) return nada;
+    let repetidos = 0;
+    let degenerados = 0;
+    for (const p of l.leido.poligonos) {
+      for (const anillo of [p.exterior, ...p.huecos]) {
+        if (anillo.length < 4) degenerados++;
+        for (let i = 1; i < anillo.length; i++) {
+          const a = anillo[i - 1] as readonly [number, number];
+          const b = anillo[i] as readonly [number, number];
+          if (a[0] === b[0] && a[1] === b[1]) repetidos++;
+        }
+      }
+    }
+    if (repetidos === 0 && degenerados === 0) return nada;
+    return soloHallazgos({
+      id: 'L03',
+      sev: 'informa',
+      alcance: 'limite',
+      titulo: 'fL03T',
+      detalle: 'fL03D',
+      vars: { n: repetidos, m: degenerados },
+      seConfirma: false,
+    });
+  },
+};
+
+/* ---------- L04: ubicación ---------- */
+/* La segunda opinión sobre el CRS: si la prescripción no cae donde está el lote,
+   algo anda mal, y puede ser el lote equivocado, el sistema de coordenadas o los
+   ejes invertidos. La app lo muestra como pista; no cambia nada sola (D-52). */
+const L04: Regla = {
+  id: 'L04',
+  que: 'la prescripción cae dentro del límite',
+  aplicaA: 'relacion',
+  requiere: ['limite'],
+  depende: ['L02'],
+  evaluar: (c) => {
+    const l = limiteUsable(c);
+    if (!l) return nada;
+    if (!l.medida) return noEvaluada('L04', 'falta-L02');
+    const { haDentro, haTratadas } = l.medida;
+    /* Sin superficie tratada no hay nada que comparar: queda sin evaluar y el
+       informe lo dice. Antes devolvia «nada», que es aprobar en silencio. */
+    if (haTratadas === 0) return noEvaluada('L04', 'sin-superficie');
+    /* Recortar y unir no dan exactamente lo mismo: con un contorno cruzado la
+       interseccion puede salir unos metros cuadrados por encima del total y el
+       porcentaje se iba a 100,1 %. Un numero asi no se puede mostrar. */
+    const proporcion = Math.min(1, haDentro / haTratadas);
+
+    if (proporcion === 0) {
+      return soloHallazgos({
+        id: 'L04',
+        sev: 'bloquea',
+        alcance: 'limite',
+        titulo: 'fL04T',
+        detalle: 'fL04D',
+        vars: { pct: pct1(0) },
+        seConfirma: false,
+        resolverEn: 'limite',
+        resolverCon: 'limFix',
+      });
+    }
+    if (proporcion < c.superposicionMinima) {
+      return soloHallazgos({
+        id: 'L04',
+        sev: 'advierte',
+        alcance: 'limite',
+        titulo: 'fL04T',
+        detalle: 'fL04D',
+        vars: { pct: pct1(proporcion) },
+        seConfirma: true,
+      });
+    }
+    return soloHallazgos({
+      id: 'L04',
+      sev: 'listo',
+      titulo: 'fL04oT',
+      detalle: 'fL04oD',
+      vars: { pct: pct1(proporcion) },
+      seConfirma: false,
+    });
+  },
+};
+
+/* ---------- L05: dosis fuera del límite ---------- */
+const L05: Regla = {
+  id: 'L05',
+  que: 'no hay dosis fuera del límite del lote',
+  aplicaA: 'relacion',
+  requiere: ['limite'],
+  depende: ['L02'],
+  evaluar: (c) => {
+    const l = limiteUsable(c);
+    if (!l) return nada;
+    if (!l.medida) return noEvaluada('L05', 'falta-L02');
+    const { haFuera, haTratadas, registrosFuera, distanciaMaximaM } = l.medida;
+
+    /* Con 0 ha tratadas no se reviso nada. Decir «toda la dosis esta dentro del
+       limite» en un archivo sin poligonos es un verde falso. */
+    if (haTratadas === 0) return noEvaluada('L05', 'sin-superficie');
+
+    if (haFuera === 0) {
+      return soloHallazgos({
+        id: 'L05',
+        sev: 'listo',
+        titulo: 'fL05oT',
+        detalle: 'fL05oD',
+        vars: { n: c.mapa.registros.length },
+        seConfirma: false,
+      });
+    }
+
+    const proporcion = haFuera / haTratadas;
+    /* La distancia al borde es lo que distingue un error de GPS de uno grueso:
+       tres metros es ruido de medición, cien metros es otro lote. */
+    const vars = {
+      ha: ha2(haFuera),
+      pct: pct1(proporcion),
+      m: Math.round(distanciaMaximaM),
+      n: registrosFuera.length,
+    };
+
+    return soloHallazgos(
+      proporcion > c.excedenteTolerado
+        ? {
+            id: 'L05',
+            sev: 'advierte',
+            titulo: 'fL05T',
+            detalle: 'fL05D',
+            vars,
+            registros: registrosFuera.map((x) => x.registro),
+            seConfirma: true,
+            resolverEn: 'reparaciones',
+            resolverCon: 'seeRep',
+          }
+        : {
+            id: 'L05',
+            sev: 'informa',
+            titulo: 'fL05iT',
+            detalle: 'fL05iD',
+            vars,
+            registros: registrosFuera.map((x) => x.registro),
+            seConfirma: false,
+          },
+    );
+  },
+};
+
+/* ---------- L06: dosis sobre exclusiones ---------- */
+/* Sin tolerancia más allá del ruido: una laguna o una casa con dosis encima no es
+   un error de redondeo. */
+const L06: Regla = {
+  id: 'L06',
+  que: 'no hay dosis sobre las exclusiones',
+  aplicaA: 'relacion',
+  requiere: ['limite'],
+  depende: ['L02'],
+  evaluar: (c) => {
+    const l = limiteUsable(c);
+    if (!l) return nada;
+    if (!l.medida) return noEvaluada('L06', 'falta-L02');
+    const { haSobreExclusiones, registrosSobreExclusion } = l.medida;
+
+    if (l.exclusiones.length === 0) return nada;
+    if (haSobreExclusiones === 0) {
+      return soloHallazgos({
+        id: 'L06',
+        sev: 'listo',
+        titulo: 'fL06oT',
+        detalle: 'fL06oD',
+        vars: { n: l.exclusiones.length },
+        seConfirma: false,
+      });
+    }
+    return soloHallazgos({
+      id: 'L06',
+      sev: 'advierte',
+      titulo: 'fL06T',
+      detalle: 'fL06D',
+      vars: { ha: ha2(haSobreExclusiones), n: registrosSobreExclusion.length },
+      registros: registrosSobreExclusion.map((x) => x.registro),
+      seConfirma: true,
+      resolverEn: 'reparaciones',
+      resolverCon: 'seeRep',
+    });
+  },
+};
+
+/* ---------- L07: superficie tratada frente al lote ---------- */
+/* Reemplaza a A02, que estaba fuera porque no había contra qué comparar (D-36,
+   D-50). **Nunca advierte**: en una aplicación por manchones el vacío es lo
+   esperado, y qué hace el equipo ahí lo dicen P05 y M05. */
+const L07: Regla = {
+  id: 'L07',
+  que: 'cuánto del lote se trata y cuánto queda sin polígono',
+  aplicaA: 'relacion',
+  requiere: ['limite'],
+  depende: ['L02'],
+  evaluar: (c) => {
+    const l = limiteUsable(c);
+    if (!l) return nada;
+    if (!l.medida) return noEvaluada('L07', 'falta-L02');
+    const { haDentro, haLote, haSinPoligono } = l.medida;
+    if (haLote === 0) return nada;
+    return soloHallazgos({
+      id: 'L07',
+      sev: 'informa',
+      titulo: 'fL07T',
+      detalle: 'fL07D',
+      vars: {
+        ha: ha2(haDentro),
+        lot: ha2(haLote),
+        pct: pct1(haDentro / haLote),
+        vac: ha2(haSinPoligono),
+      },
+      seConfirma: false,
+    });
+  },
+};
+
+/* ---------- L08: el equipo no admite huecos en el límite ---------- */
+/* Del T100: los anillos interiores daban «las líneas de perímetro del campo se
+   entrecruzan» y el control no podía planificar la ruta; con solo el exterior,
+   salió. Los obstáculos no van en el archivo, se marcan en el control (P-50,
+   aprobado por Gon).
+
+   Alcance «limite»: no frena la prescripción (D-47). La persona carga un límite
+   sin huecos o sigue sin límite, y eso queda en la bitácora (regla 11). */
+const L08: Regla = {
+  id: 'L08',
+  que: 'el límite no lleva huecos, cuando el equipo no los admite',
+  aplicaA: 'limite',
+  requiere: ['limite'],
+  depende: ['L02'],
+  pideDelPerfil: ['geometria.limiteSinHuecos'],
+  evaluar: (c) => {
+    const l = limiteUsable(c);
+    if (!l) return nada;
+    if (!c.perfil) return nada;
+    if (c.perfil.geometria.limiteSinHuecos === undefined) {
+      return noSePuede('L08', 'geometria.limiteSinHuecos');
+    }
+    if (c.perfil.geometria.limiteSinHuecos !== true) return nada;
+
+    const conHuecos = l.lotes.filter((p) => p.huecos.length > 0);
+    if (conHuecos.length === 0) return nada;
+    const huecos = conHuecos.reduce((a, p) => a + p.huecos.length, 0);
+
+    return soloHallazgos({
+      id: 'L08',
+      sev: 'bloquea',
+      alcance: 'limite',
+      titulo: 'fL08T',
+      detalle: 'fL08D',
+      vars: { n: huecos, lot: conHuecos.length },
+      seConfirma: false,
+      resolverEn: 'limite',
+      resolverCon: 'limFix',
+    });
+  },
+};
+
+export const REGLAS_LIMITE: readonly Regla[] = [G07, L01, L02, L03, L04, L05, L06, L07, L08];
+
+/** Las que `docs/06` marca con ★ para v0.1. */
+export const CON_ESTRELLA_LIMITE = ['G07', 'L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07'] as const;

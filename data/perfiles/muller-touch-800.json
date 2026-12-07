@@ -1,0 +1,27 @@
+{
+  "id": "muller-touch-800",
+  "version": "0.1.1",
+  "marca": "Müller",
+  "modelos": ["Touch 800", "Touch 1200"],
+  "tipo": "monitor",
+  "salida": {
+    "etiqueta": "Touch",
+    "formatos": ["shapefile"],
+    "carpeta": "SHP",
+    "medio": ["usb"]
+  },
+  "geometria": {},
+  "atributos": {},
+  "ceroYFueraDeZona": {},
+  "requisitosExternos": ["licencia ISOBUS-TC activa"],
+  "fuentes": [
+    {
+      "tipo": "manual",
+      "nombre": "Müller, manual de ISOBUS-TC",
+      "enlace": "https://www.dammann-technik.de/upload/me-ba-isobus-tc-touch-v2006-en.pdf"
+    }
+  ],
+  "verificacion": {
+    "estado": "documentado"
+  }
+}

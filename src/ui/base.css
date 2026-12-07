@@ -1,0 +1,1619 @@
+/* Hoja base. Los colores NO se definen aca: la fuente unica es design/tokens.css. */
+
+/* Tipografias dentro de la app (regla 2 de CLAUDE.md: ningun pedido a terceros).
+   Barlow Condensed solo en los dos pesos que usan los titulos: 600 y 700.
+   Verificacion de licencia y glifos en docs/08-tipografias.md. */
+@import '@fontsource/barlow-condensed/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+
+@import '../../design/tokens.css';
+@import './sellos.css';
+
+:root {
+  --f-titulo: 'Barlow Condensed', system-ui, sans-serif;
+  --f-texto: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+
+  /* altura minima de los controles tactiles (docs/02: 48 px o mas en celular) */
+  --tactil: 48px;
+
+  /* Escala de espaciado. Un solo juego de valores para todo: si dos cosas estan
+     separadas por un numero que no esta aca, es un error. Base 4. */
+  --e1: 4px;
+  --e2: 8px;
+  --e3: 12px;
+  --e4: 16px;
+  --e5: 24px;
+  --e6: 32px;
+  --e7: 48px;
+  --e8: 64px;
+
+  /* ancho maximo de una columna de texto, para que no se lea de pared a pared */
+  --ancho-texto: 68ch;
+
+  /* El riel: el ancho de la columna de trabajo y, sobre todo, la linea vertical
+     donde arranca TODO. La cabecera, la cinta, el cuerpo y el pie la comparten.
+     Antes las barras iban de pared a pared y el cuerpo iba centrado en 1200 px:
+     en una pantalla de 1440 la marca quedaba 112 px a la izquierda del titulo. */
+  --riel: 1200px;
+  --riel-lado: max(var(--e4), calc((100% - var(--riel)) / 2 + var(--e4)));
+
+  /* Alto maximo del mapa de vista previa. El ancho sale del lote: el marco abraza
+     el dibujo, no al reves. */
+  --mapa-alto: 420px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-texto);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--f-titulo);
+  font-weight: 700;
+  line-height: 1.15;
+  /* El margen de arriba es mayor que el de abajo a proposito: un titulo pertenece
+     a lo que sigue, no a lo que viene antes. */
+  margin: 0 0 var(--e3);
+  /* docs/02: sin etiquetas en mayusculas sobre los titulos */
+  text-transform: none;
+}
+
+h1 {
+  font-size: clamp(28px, 6vw, 38px);
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: clamp(20px, 4vw, 24px);
+}
+h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 var(--e3);
+  max-width: var(--ancho-texto);
+}
+
+/* El espacio entre bloques hermanos sale de una sola regla, no de margenes
+   sueltos por componente. */
+section + section,
+section > * + h2,
+section > * + h3 {
+  margin-top: var(--e6);
+}
+
+/* Cifras de ancho fijo. Ninguna de las dos tipografias tiene los digitos del mismo
+   ancho por defecto (verificado: docs/08-tipografias.md), asi que hay que pedirlo.
+   Va en totales, dosis y tablas, no en el texto corrido. */
+.cifra,
+td,
+th,
+output,
+input[type='number'] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Foco visible de 3 px (docs/02, token --focus) */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: var(--tactil);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--bg);
+  padding: 0 14px;
+  cursor: pointer;
+  /* Flex desde siempre y no solo al estar elegido: así la tilde entra sin que el
+     botón cambie de alto ni el texto se mueva al apretarlo. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e2);
+}
+
+button[data-primario] {
+  background: var(--ink);
+  color: var(--inkT);
+  border-color: var(--ink);
+  font-weight: 700;
+}
+
+select {
+  min-height: var(--tactil);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--bg);
+  padding: 0 10px;
+}
+
+a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+/* Banda de severidad: bloque rectangular solido, esquinas rectas (docs/02).
+   El color nunca va solo: el componente suma icono y texto. */
+.banda {
+  display: flex;
+  gap: var(--e3);
+  align-items: flex-start;
+  padding: var(--e3) var(--e4);
+  border-radius: 0;
+}
+
+/* El icono no crece: ademas de los atributos width/height del propio <svg>,
+   se fija aca para que ningun contenedor flexible lo estire (Firefox lo hacia). */
+.banda > svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  margin-top: 2px;
+}
+
+.banda strong {
+  display: block;
+  font-size: 16px;
+}
+
+.banda p,
+.banda div {
+  margin: 0;
+  max-width: none;
+}
+
+.banda[data-sev='bloquea'] {
+  background: var(--red);
+  color: var(--redT);
+}
+.banda[data-sev='advierte'] {
+  background: var(--yel);
+  color: var(--yelT);
+}
+.banda[data-sev='informa'] {
+  background: var(--blu);
+  color: var(--bluT);
+}
+.banda[data-sev='listo'] {
+  background: var(--grn);
+  color: var(--grnT);
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- pasadas (indicador de avance) --- */
+
+.pasadas {
+  display: block;
+  overflow: visible;
+}
+
+.pasadas-fondo {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.pasadas-hecha {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  /* el trazo crece al cambiar de paso: el unico movimiento de autor */
+  transition: all 220ms ease-out;
+}
+
+.pasadas-marcador {
+  fill: var(--ink);
+  transition: cx 220ms ease-out;
+}
+
+/* --- cascara --- */
+
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e3) var(--e4);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 10;
+}
+
+.cabecera-marca {
+  font-family: var(--f-titulo);
+  font-size: 22px;
+  font-weight: 700;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: auto;
+  cursor: pointer;
+}
+
+.cabecera-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+}
+
+.logo-app {
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  flex: 0 0 24px;
+}
+
+.cabecera-acciones {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+}
+
+.cuerpo {
+  flex: 1;
+  width: 100%;
+  max-width: var(--riel);
+  margin: 0 auto;
+  padding: var(--e5) var(--e4) var(--e8);
+  display: grid;
+  gap: var(--e6);
+  grid-template-columns: 1fr;
+}
+
+/* escritorio: pasos a la izquierda, trabajo al centro */
+@media (min-width: 900px) {
+  .cuerpo[data-con-pasos='si'] {
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.panel-pasos {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .panel-pasos {
+    display: block;
+    position: sticky;
+    top: 84px;
+  }
+}
+
+/* El dibujo de las pasadas se alinea con el texto de los pasos, no con el borde
+   de la columna: 3 px del filete del paso actual mas el relleno del boton. */
+.panel-pasos > .pasadas {
+  margin-left: calc(3px + var(--e3));
+}
+
+.lista-pasos {
+  list-style: none;
+  margin: var(--e4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--e1);
+}
+
+.lista-pasos button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: var(--e2) var(--e3);
+  min-height: 40px;
+  border-left: 3px solid transparent;
+  color: var(--ink2);
+  border-radius: 0;
+}
+
+.lista-pasos button[aria-current='step'] {
+  border-left-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.lista-pasos button:disabled {
+  /* Iba con `opacity: 0.45`, que dejaba el texto en 2,2:1. El riel es el único mapa
+     del camino: tiene que leerse aunque el paso todavía no esté disponible. El paso
+     que no llegó se distingue por el filete punteado y por no responder al clic, no
+     por ser más claro. */
+  color: var(--ink2);
+  border-left-style: dotted;
+  border-left-color: var(--line);
+  cursor: default;
+}
+
+.trabajo {
+  min-width: 0;
+  display: grid;
+  gap: var(--e5);
+  align-content: start;
+}
+
+/* barra de avance de celular */
+.avance-movil {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  font-size: 14px;
+  color: var(--ink2);
+}
+
+@media (min-width: 900px) {
+  .avance-movil {
+    display: none;
+  }
+}
+
+/* acciones al pie del paso */
+.acciones {
+  display: flex;
+  gap: var(--e3);
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: var(--e4);
+  border-top: 1px solid var(--line);
+}
+
+.acciones .motivo {
+  color: var(--ink2);
+  font-size: 14px;
+  margin: 0;
+}
+
+@media (max-width: 899px) {
+  .acciones {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
+    padding-bottom: var(--e3);
+  }
+  .acciones button {
+    flex: 1 1 140px;
+  }
+}
+
+/* --- piezas sueltas --- */
+
+.tarjeta {
+  border: 1px solid var(--line);
+  padding: var(--e4);
+  display: grid;
+  gap: var(--e2);
+  background: var(--bg);
+  text-align: left;
+  width: 100%;
+  border-radius: 3px;
+}
+
+button.tarjeta {
+  min-height: var(--tactil);
+  cursor: pointer;
+}
+
+button.tarjeta[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.tarjeta h3 {
+  margin: 0;
+}
+
+.tarjeta p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+
+.datos {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.datos th,
+.datos td {
+  text-align: left;
+  padding: var(--e2) 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.datos th {
+  font-weight: 400;
+  color: var(--ink2);
+  width: 45%;
+}
+
+.datos td {
+  text-align: right;
+  font-weight: 600;
+}
+
+/* La tabla de costo tiene cuatro columnas y `.datos` no lleva relleno horizontal:
+   sin esto, «Después» y «Cambio» se tocan y se leen como una sola palabra. */
+.costo thead th + th,
+.costo tbody td {
+  padding-left: var(--e3);
+}
+
+.apoyo {
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.fila {
+  display: flex;
+  gap: var(--e2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.campo {
+  display: grid;
+  gap: var(--e1);
+  margin-bottom: var(--e3);
+}
+
+.campo > span:first-child {
+  font-size: 14px;
+  color: var(--ink2);
+}
+
+/* recuadro "Probá parado": borde discontinuo y encabezado con trama (docs/02) */
+.proba-parado {
+  border: 2px dashed var(--ink);
+  padding: 0;
+}
+
+.proba-parado > h3 {
+  margin: 0;
+  padding: var(--e2) var(--e3);
+  background: repeating-linear-gradient(
+    45deg,
+    transparent 0 6px,
+    var(--panel) 6px 12px
+  );
+  border-bottom: 2px dashed var(--ink);
+}
+
+.proba-parado > div {
+  padding: var(--e3);
+}
+
+.proba-parado ol {
+  margin: 0;
+  padding-left: var(--e5);
+}
+
+/* marco del modo experto: 5 px, el unico elemento con marco completo */
+.app[data-experto='si'] {
+  box-shadow: inset 0 0 0 5px var(--ink);
+}
+
+.franja-experto {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  background: var(--ink);
+  color: var(--inkT);
+  padding: var(--e2) var(--e4);
+  font-size: 14px;
+  display: flex;
+  gap: var(--e3);
+  flex-wrap: wrap;
+}
+
+/* cinta de aviso de equipo sin verificar */
+.cinta {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  padding: var(--e2) var(--e4);
+  font-size: 14px;
+  display: flex;
+  gap: var(--e2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* --- portada --- */
+
+.portada {
+  display: grid;
+  gap: var(--e5);
+  align-items: center;
+}
+
+@media (min-width: 760px) {
+  .portada {
+    grid-template-columns: minmax(0, 1fr) 160px;
+  }
+}
+
+/* En la portada las pasadas van en la segunda columna: pegadas al borde derecho
+   del contenido, no sueltas en el medio de su columna. */
+.portada > .pasadas {
+  justify-self: end;
+}
+
+.caminos {
+  display: grid;
+  gap: var(--e3);
+}
+
+@media (min-width: 760px) {
+  .caminos {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* --- bloque de Espinal --- */
+
+.espinal {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.espinal > h2 {
+  margin: 0;
+  background: var(--espinal);
+  color: var(--inkT);
+  padding: var(--e3) var(--e4);
+}
+
+.espinal-rotulo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e2);
+}
+
+.espinal-rotulo span {
+  font-family: var(--f-texto);
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.espinal-cuerpo {
+  padding: var(--e4);
+  display: grid;
+  gap: var(--e3);
+}
+
+.espinal-servicios {
+  display: grid;
+  gap: var(--e3);
+}
+
+@media (min-width: 620px) {
+  .espinal-servicios {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.espinal-servicios p {
+  margin: var(--e1) 0 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+
+/* --- controles --- */
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tactil);
+  padding: 0 var(--e4);
+  background: var(--ink);
+  color: var(--inkT);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Lo mismo que un botón secundario, para un enlace. Lo que vende un servicio de
+   Espinal va acá y no en negro: el negro es la acción de la pantalla, y en el
+   cierre competía con «Descargar informe» siendo más pesado que él (D-159). */
+.boton[data-secundario] {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--edge);
+  font-weight: 400;
+}
+
+button.enlace {
+  min-height: auto;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: inherit;
+  font: inherit;
+}
+
+.grupo {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.grupo legend {
+  padding: 0;
+  margin-bottom: var(--e2);
+  font-size: 14px;
+  color: var(--ink2);
+}
+
+.modelos {
+  display: grid;
+  gap: var(--e2);
+}
+
+@media (min-width: 620px) {
+  .modelos {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.modelos .tarjeta {
+  gap: var(--e2);
+  justify-items: start;
+}
+
+textarea,
+input[type='number'],
+input[type='text'] {
+  min-height: var(--tactil);
+  padding: var(--e2) var(--e3);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--bg);
+  max-width: 320px;
+}
+
+textarea {
+  max-width: none;
+  min-height: 72px;
+}
+
+/* --- cargar el archivo --- */
+
+.soltar {
+  border: 2px dashed var(--edge);
+  border-radius: 3px;
+  padding: var(--e6) var(--e4);
+  display: grid;
+  gap: var(--e3);
+  justify-items: start;
+}
+
+/* --- leyenda de dosis --- */
+
+.leyenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--e2);
+}
+
+.leyenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+}
+
+.leyenda .apoyo {
+  margin-left: auto;
+}
+
+.muestra {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 1px solid var(--dose-edge);
+}
+
+.muestra[data-clase='1'] {
+  background: var(--dose-1);
+}
+.muestra[data-clase='2'] {
+  background: var(--dose-2);
+}
+.muestra[data-clase='3'] {
+  background: var(--dose-3);
+}
+
+/* --- hallazgos --- */
+
+.hallazgos,
+.opciones,
+/* --- aportes --- */
+
+/* El logo del medio de pago adentro del botón: alto fijo para que no empuje el
+   texto ni cambie el alto del botón si el archivo tiene otra proporción. */
+.logo-pago {
+  height: 20px;
+  width: auto;
+  flex: 0 0 auto;
+}
+
+/* Las tarjetas se iban a 1.130 px mientras los párrafos cortaban en 68ch: el bloque
+   de aporte se lee como una columna, no como una franja de lado a lado. */
+.aporte {
+  max-width: 560px;
+}
+
+.aporte .grupo {
+  display: grid;
+  gap: var(--e1);
+}
+
+/* Radio nativo con su etiqueta, en un área que se pueda tocar con guantes. */
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  min-height: var(--tactil);
+  cursor: pointer;
+}
+
+.opcion input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+
+.montos {
+  flex-wrap: wrap;
+}
+
+.canales,
+.puertas,
+.niveles,
+.marcas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--e3);
+}
+
+/* Una ficha de hallazgo. El color va en el filete de la izquierda y no en el
+   relleno: con hasta nueve seguidos, el relleno los vuelve una pared y la
+   severidad se pierde (D-158). El borde de 1 px le da forma al filete, que con el
+   amarillo sobre el panel claro si no casi no se recorta. */
+.hallazgo {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--edge);
+  padding: var(--e3) var(--e4);
+  display: grid;
+  gap: var(--e2);
+}
+
+.hallazgo[data-sev='bloquea'] {
+  border-left-color: var(--red);
+}
+.hallazgo[data-sev='advierte'] {
+  border-left-color: var(--yel);
+}
+.hallazgo[data-sev='informa'] {
+  border-left-color: var(--blu);
+}
+.hallazgo[data-sev='listo'] {
+  border-left-color: var(--grn);
+}
+
+.hallazgo-cab {
+  display: flex;
+  gap: var(--e3);
+  align-items: flex-start;
+}
+
+.hallazgo-cab > svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  margin-top: 2px;
+}
+
+.hallazgo-cab strong {
+  display: block;
+  font-size: 16px;
+}
+
+/* El grupo de severidad: el título dice la palabra y cuántos hay, así la pantalla
+   se lee de un vistazo sin depender del color. */
+.grupo-sev > h2 {
+  font-size: 18px;
+  margin-bottom: var(--e2);
+}
+
+/* La leyenda de los sellos: una línea debajo de la lista de equipos. */
+.leyenda-sellos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e1) var(--e5);
+  margin-top: var(--e3);
+}
+
+.resumen-sev {
+  display: flex;
+  flex-wrap: wrap;
+  /* Separados por espacio y no por un punto medio: el punto lo lee el lector de
+     pantalla en el medio de cada cifra, y 24 px alcanzan para que no se peguen. */
+  gap: var(--e1) var(--e5);
+  margin: 0;
+}
+
+.hallazgo-acciones {
+  margin-top: 0;
+}
+
+.etiqueta {
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+
+.opciones .fila:first-child {
+  justify-content: space-between;
+}
+
+/* --- puertas antes de exportar --- */
+
+.puertas li {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+}
+
+.puerta {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--edge);
+}
+
+.puerta[data-ok='si'] {
+  background: var(--grn);
+  border-color: var(--grn);
+}
+
+.bitacora summary {
+  cursor: pointer;
+  padding: var(--e2) 0;
+}
+
+/* --- pie --- */
+
+.pie {
+  border-top: 1px solid var(--line);
+  padding: var(--e4);
+  display: grid;
+  gap: var(--e1);
+}
+
+.pie p {
+  margin: 0;
+}
+
+/* Las barras siguen cruzando la pantalla de lado a lado —la linea de abajo de la
+   cabecera y la de arriba del pie tienen que llegar al borde—, pero su contenido
+   arranca donde arranca el cuerpo. Es una sola linea vertical para toda la app. */
+.cabecera,
+.cinta,
+.franja-experto,
+.pie {
+  padding-inline: var(--riel-lado);
+}
+
+/* --- cajón de guía --- */
+
+.cajon {
+  position: fixed;
+  z-index: 20;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+
+/* celular: hoja inferior */
+@media (max-width: 899px) {
+  .cajon {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 80dvh;
+    border-bottom: 0;
+  }
+}
+
+/* escritorio: cajón lateral de 380 px (docs/02) */
+@media (min-width: 900px) {
+  .cajon {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 380px;
+    border-right: 0;
+  }
+}
+
+.cajon-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+  padding: var(--e3) var(--e4);
+  border-bottom: 1px solid var(--line);
+}
+
+.cajon-pestanas {
+  display: flex;
+  gap: var(--e1);
+  padding: var(--e2) var(--e4) 0;
+}
+
+.cajon-pestanas button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  border-radius: 0;
+  color: var(--ink2);
+}
+
+.cajon-pestanas button[aria-selected='true'] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.cajon-cuerpo {
+  overflow: auto;
+  padding: var(--e4);
+}
+
+.cajon-cuerpo h3 {
+  margin-top: var(--e5);
+}
+
+.niveles li,
+.marcas li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e2);
+  flex-wrap: wrap;
+}
+
+.punto {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  align-self: center;
+}
+
+.punto[data-sev='bloquea'] {
+  background: var(--red);
+}
+.punto[data-sev='advierte'] {
+  background: var(--yel);
+}
+.punto[data-sev='informa'] {
+  background: var(--blu);
+}
+.punto[data-sev='listo'] {
+  background: var(--grn);
+}
+
+.glosario {
+  margin: 0;
+  display: grid;
+  gap: var(--e3);
+}
+
+.glosario dt {
+  font-weight: 700;
+}
+
+.glosario dd {
+  margin: 0;
+  color: var(--ink2);
+}
+
+/* --- guía completa --- */
+
+.guia-indice ol {
+  margin: 0 0 var(--e5);
+  padding-left: var(--e5);
+}
+
+.guia-texto section {
+  margin-top: var(--e6);
+}
+
+.guia-texto ul,
+.guia-texto ol {
+  padding-left: var(--e5);
+  display: grid;
+  gap: var(--e2);
+  margin: 0 0 var(--e3);
+}
+
+/* --- estados de los botones --- */
+
+/* Elegido: filete grueso y tilde sobre el fondo claro (D-159).
+
+   Antes era un relleno negro, y el negro ya quiere decir otra cosa: la acción. En
+   Exportar se leía al revés —«Pendrive» elegido en negro y «Exportar archivos»,
+   que es la acción, en gris porque estaba deshabilitado—.
+
+   La tilde se dibuja con una máscara y no con el carácter «✓»: el pseudo-elemento
+   queda vacío, así que un lector de pantalla no lee «marca de verificación» encima
+   de lo que `aria-pressed` ya dice. Y al ir enmascarada toma `currentColor`, así
+   que sirve igual en claro y en oscuro. */
+button[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  font-weight: 700;
+}
+
+button[aria-pressed='true']::before {
+  content: '';
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8.5 L6 12.5 L14 3.5' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8.5 L6 12.5 L14 3.5' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* En las tarjetas la tilde iría arriba de todo, encima del título: ahí alcanza con
+   el filete, que es lo que ya hacían. */
+button.tarjeta[aria-pressed='true']::before {
+  content: none;
+}
+
+/* Las tarjetas elegidas no se invierten: adentro tienen un sello con su propio
+   color y quedarían ilegibles. Se marcan con el borde. */
+button.tarjeta[aria-pressed='true'] {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* un botón desactivado no se disfraza de primario */
+button[data-primario]:disabled {
+  background: var(--panel);
+  color: var(--ink2);
+  border-color: var(--edge);
+}
+
+.datos caption {
+  text-align: left;
+  color: var(--ink2);
+  font-size: 14px;
+  padding-bottom: var(--e1);
+}
+
+/* --- qué se ve en cada tamaño --- */
+
+/* La cabecera puede saltar de línea: es la red de seguridad para que ningún
+   idioma con palabras más largas la desborde. */
+.cabecera,
+.cabecera-acciones {
+  flex-wrap: wrap;
+  /* Al envolver, `margin-left: auto` empujaba la segunda fila a la derecha y dejaba
+     un hueco a la izquierda. Envuelta, la fila arranca donde arranca el texto. */
+  justify-content: flex-start;
+  margin-left: 0;
+}
+
+.solo-escritorio {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  /* inline-flex sin alinear deja el texto arriba, y al lado de los otros botones
+     —que son inline-block y lo centran solos— se ve corrido. */
+  .solo-escritorio {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .solo-celular {
+    display: none;
+  }
+}
+
+.experto-cajon {
+  display: grid;
+  gap: var(--e2);
+  justify-items: start;
+  padding: var(--e3);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  margin-bottom: var(--e4);
+}
+
+.experto-cajon p {
+  margin: 0;
+}
+
+/* El área de trabajo recibe el foco al cambiar de paso, para que el teclado y el
+   lector de pantalla queden en el contenido nuevo. No es un control: no lleva
+   anillo, que si no encierra media pantalla. Los controles de adentro sí lo llevan. */
+#trabajo:focus,
+#trabajo:focus-visible {
+  outline: none;
+}
+
+/* --- vista previa del mapa --- */
+
+.previa {
+  display: grid;
+  gap: var(--e3);
+}
+
+/* El marco abraza el dibujo. Antes el lienzo ocupaba todo el ancho de la columna
+   y el mapa quedaba centrado adentro con casi 300 px de vacio a cada lado: el
+   norte y la barra de escala, que van en las esquinas, terminaban flotando lejos
+   del mapa. El ancho sale de la forma del lote (--mapa-rel, que lo pone el
+   componente) por el alto maximo, y nunca pasa del ancho disponible.
+
+   container-type: la barra de escala mide en unidades del lienzo (cqw), que es lo
+   unico que la mantiene fiel cuando el dibujo se achica. */
+.previa-lienzo {
+  position: relative;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  width: min(100%, calc(var(--mapa-rel, 1) * var(--mapa-alto)));
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.previa-lienzo > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Norte y escala caen sobre el dibujo: los dos llevan la misma caja de fondo al
+   85 %, que es la regla de las laminas de Espinal. El norte no la tenia y quedaba
+   ilegible sobre los manchones. */
+.previa-norte,
+.previa-escala {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  padding: var(--e1);
+}
+
+.previa-norte {
+  top: var(--e2);
+  right: var(--e2);
+  align-items: center;
+  font-family: var(--f-titulo);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.previa-escala {
+  left: var(--e2);
+  bottom: var(--e2);
+  gap: 2px;
+  font-size: 12px;
+}
+
+/* El ancho va en unidades del lienzo: --regla-fr es que fraccion del ancho del
+   mapa mide la barra. En pixeles mentia apenas el dibujo se achicaba. */
+.previa-regla {
+  display: block;
+  height: 6px;
+  width: calc(var(--regla-fr, 0.25) * 100cqw);
+  border: 1px solid var(--ink);
+  border-top: 0;
+}
+
+/* --- cargar el archivo --- */
+
+.soltar[data-arrastrando='si'] {
+  border-color: var(--ink);
+  border-style: solid;
+  background: var(--panel);
+}
+
+.avisos {
+  margin: var(--e2) 0 0;
+  padding-left: var(--e5);
+  display: grid;
+  gap: var(--e1);
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.huellas summary {
+  cursor: pointer;
+  color: var(--ink2);
+  font-size: 14px;
+  padding: var(--e2) 0;
+}
+
+.huellas td {
+  font-size: 13px;
+}
+
+/* El mapa que se abre desde un hallazgo: los polígonos que nombra, marcados. */
+.hallazgo-mapa {
+  margin: var(--e3) 0 var(--e1);
+  padding: var(--e2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel);
+}
+
+/* --- tabla de costo de una reparación --- */
+
+.costo th[scope='col'],
+.costo td {
+  text-align: right;
+}
+
+.costo th[scope='row'] {
+  text-align: left;
+}
+
+/* la fila que cambia se marca: es lo que hay que mirar */
+.costo tr[data-cambia='si'] th,
+.costo tr[data-cambia='si'] td {
+  font-weight: 700;
+}
+
+.costo tr[data-cambia='si'] {
+  background: var(--panel);
+}
+
+/* --- bitácora --- */
+
+.entradas {
+  margin: var(--e3) 0 0;
+  padding-left: var(--e5);
+  display: grid;
+  gap: var(--e3);
+}
+
+.entradas li > div {
+  margin-top: 2px;
+}
+
+/* --- límite del lote --- */
+
+.limite {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: var(--e4);
+}
+
+.limite h3 {
+  margin: 0 0 var(--e1);
+}
+
+/* el recuadro del límite es más chico que el de la prescripción: es opcional */
+.soltar-chico {
+  padding: var(--e4);
+  border-width: 1px;
+  margin-top: var(--e3);
+}
+
+/* muestras de las capas en la leyenda: se distinguen por trama, no por color */
+.muestra-limite {
+  background: var(--bg);
+  border: 2px dashed var(--ink);
+}
+
+.muestra-excl {
+  background: var(--bg);
+  border: 1px solid var(--ink);
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 3px,
+    var(--ink) 3px 4px
+  );
+}
+
+/* --- pregunta L02 --- */
+
+.l02 {
+  list-style: none;
+  margin: var(--e3) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--e3);
+}
+
+.l02 li {
+  display: flex;
+  gap: var(--e3);
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: var(--e3);
+}
+
+.l02-datos {
+  min-width: 0;
+  display: grid;
+  gap: var(--e2);
+}
+
+.miniatura {
+  flex: 0 0 40px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.l02 label.fila {
+  gap: var(--e2);
+  align-items: center;
+}
+
+.l02 input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-height: auto;
+}
+
+/* --- Hoja «Probá parado» (para imprimir) -------------------------------
+   No se ve en pantalla: existe para el papel. Al imprimir se oculta todo lo
+   demás con visibility, que es lo único que funciona sin importar qué tan
+   anidada esté la hoja, y se le devuelve el display, que visibility no toca.
+   Sin colores de marca: tinta negra sobre papel blanco, que es lo que sale de
+   cualquier impresora y se sigue leyendo fotocopiado. */
+.hoja-prueba {
+  display: none;
+}
+
+@media print {
+  body {
+    visibility: hidden;
+    background: #fff;
+  }
+
+  .hoja-prueba,
+  .hoja-prueba * {
+    visibility: visible;
+  }
+
+  .hoja-prueba {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 0;
+    color: #000;
+    background: #fff;
+    font-family: var(--f-texto);
+    font-size: 11pt;
+    line-height: 1.35;
+  }
+
+  .hoja-prueba h1 {
+    font-family: var(--f-titulo);
+    font-size: 22pt;
+    margin: 0;
+  }
+
+  .hoja-prueba h2 {
+    font-family: var(--f-titulo);
+    font-size: 13pt;
+    margin: 14pt 0 4pt;
+    border-bottom: 1px solid #000;
+  }
+
+  .hoja-prueba header p {
+    margin: 2pt 0 10pt;
+  }
+
+  .hoja-datos th,
+  .hoja-datos td {
+    text-align: left;
+    padding: 1pt 10pt 1pt 0;
+    vertical-align: top;
+  }
+
+  .hoja-croquis {
+    display: flex;
+    gap: 16pt;
+    align-items: flex-start;
+  }
+
+  .hoja-figuras {
+    border-collapse: collapse;
+    flex: 1 1 auto;
+  }
+
+  .hoja-figuras th,
+  .hoja-figuras td {
+    border: 1px solid #000;
+    padding: 3pt 5pt;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  /* El casillero para tildar a mano. 14 pt entra una cruz de lapicera. */
+  .hoja-casillero {
+    display: inline-block;
+    width: 14pt;
+    height: 14pt;
+    border: 1px solid #000;
+    vertical-align: middle;
+  }
+
+  .hoja-figuras .hoja-casillero {
+    display: block;
+    margin: 0 auto;
+  }
+
+  .hoja-pasos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .hoja-pasos li {
+    display: flex;
+    gap: 6pt;
+    align-items: center;
+    padding: 2pt 0;
+  }
+
+  .hoja-lineas {
+    display: grid;
+    gap: 16pt;
+    padding-top: 10pt;
+  }
+
+  .hoja-lineas span,
+  .hoja-raya {
+    display: block;
+    border-bottom: 1px solid #000;
+    height: 1pt;
+  }
+
+  .hoja-raya {
+    display: inline-block;
+    width: 55%;
+    margin-left: 4pt;
+  }
+
+  .hoja-firma {
+    display: flex;
+    gap: 24pt;
+    padding-top: 14pt;
+  }
+
+  .hoja-firma p {
+    flex: 1 1 0;
+    margin: 0;
+  }
+
+  .hoja-huella {
+    font-size: 8pt;
+    padding-top: 10pt;
+    word-break: break-all;
+  }
+
+  /* Croquis: trazo negro, relleno blanco. El hueco va punteado para que se
+     entienda que ahí no hay dato, sin depender del color. */
+  .hoja-fig {
+    fill: #fff;
+    stroke: #000;
+    stroke-width: 3;
+  }
+
+  .hoja-hueco {
+    fill: #fff;
+    stroke: #000;
+    stroke-width: 3;
+    stroke-dasharray: 10 8;
+  }
+
+  .hoja-n {
+    font-family: var(--f-titulo);
+    font-size: 38px;
+    font-weight: 700;
+    text-anchor: start;
+    fill: #000;
+  }
+
+  .hoja-dosis,
+  .hoja-norte text {
+    font-family: var(--f-texto);
+    font-size: 22px;
+    text-anchor: middle;
+    fill: #000;
+  }
+
+  .hoja-norte text {
+    font-family: var(--f-titulo);
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  .hoja-norte line {
+    stroke: #000;
+    stroke-width: 3;
+  }
+
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+}

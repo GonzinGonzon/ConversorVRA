@@ -1,0 +1,28 @@
+{
+  "id": "topxgun",
+  "version": "0.1.1",
+  "marca": "TopXGun",
+  "modelos": ["TopXGun"],
+  "tipo": "dron",
+  "operaciones": ["pulverizacion"],
+  "salida": {
+    "etiqueta": "TopXGun",
+    "formatos": ["shapefile", "geotiff"],
+    "carpeta": "TopXGun",
+    "medio": ["microsd"]
+  },
+  "geometria": {},
+  "atributos": {},
+  "ceroYFueraDeZona": {},
+  "requisitosExternos": ["app 8.8.4 o superior", "firmware 15.05.12 o superior"],
+  "fuentes": [
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Pix4D, exportación para TopXGun",
+      "enlace": "https://support.pix4d.com/hc/topxgun-article-pix4dfields"
+    }
+  ],
+  "verificacion": {
+    "estado": "documentado"
+  }
+}

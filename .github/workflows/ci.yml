@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      # ci instala exactamente lo del package-lock: ninguna version cambia sola
+      - run: npm ci
+
+      - name: Tipos
+        run: npm run typecheck
+
+      - name: Pruebas (incluye paridad de los tres idiomas)
+        run: npm test
+
+      - name: Licencias de las dependencias (P-06)
+        run: npm run licencias
+
+      - name: Build
+        run: npm run build
+
+      - name: Ningun origen externo en el paquete
+        run: node scripts/revisar-red.mjs
+
+      - name: Vulnerabilidades conocidas
+        run: npm audit --audit-level=high
+
+      - name: Que el informe de licencias este al dia en el repositorio
+        run: git diff --exit-code -- docs/07-licencias-de-dependencias.md

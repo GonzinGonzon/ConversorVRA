@@ -1,0 +1,37 @@
+/* Carga de los perfiles de data/perfiles/.
+
+   Se importan de forma estática: son pocos, chicos, y tienen que estar antes de que
+   la persona elija el equipo. Cada uno se valida al cargarse; uno que no cumpla el
+   esquema no se ofrece, porque un perfil mal formado es peor que no tener perfil. */
+
+import trimble from '../../data/perfiles/trimble-fmx-tmx2050.json';
+import agras from '../../data/perfiles/dji-agras-t100.json';
+import cuffia from '../../data/perfiles/cuffia-ag9500.json';
+import muller from '../../data/perfiles/muller-touch-800.json';
+import topxgun from '../../data/perfiles/topxgun.json';
+import { validarPerfil, type Perfil } from './esquema';
+
+const CRUDOS = [trimble, agras, cuffia, muller, topxgun] as unknown as Perfil[];
+
+export type PerfilRechazado = { id: string; problemas: string[] };
+
+const buenos: Perfil[] = [];
+const rechazados: PerfilRechazado[] = [];
+
+for (const p of CRUDOS) {
+  const problemas = validarPerfil(p);
+  if (problemas.length === 0) buenos.push(p);
+  else rechazados.push({ id: p.id, problemas: problemas.map((x) => `${x.campo}: ${x.problema}`) });
+}
+
+export const PERFILES: readonly Perfil[] = buenos;
+export const PERFILES_RECHAZADOS: readonly PerfilRechazado[] = rechazados;
+
+export const perfilPorId = (id: string | null): Perfil | null =>
+  id ? (PERFILES.find((p) => p.id === id) ?? null) : null;
+
+export const perfilesPorTipo = (tipo: Perfil['tipo']): Perfil[] =>
+  PERFILES.filter((p) => p.tipo === tipo);
+
+/** Nombre para mostrar: marca y modelos, como los escribe el fabricante. */
+export const nombreDe = (p: Perfil): string => `${p.marca} ${p.modelos.join(' / ')}`;

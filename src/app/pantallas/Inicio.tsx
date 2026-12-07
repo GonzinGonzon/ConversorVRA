@@ -1,0 +1,49 @@
+import { Pasadas } from '../../ui/Pasadas';
+import { cargarEjemplo } from '../cargar';
+import { BloqueEspinal } from '../../ui/Espinal';
+import type { Props } from './tipos';
+
+export function Inicio({ e, set, t, ir }: Props) {
+  /* «Probar con un ejemplo» carga el lote de muestra y lleva al paso 2 con el
+     archivo ya leído. Antes llevaba a la pantalla de cargar y había que apretar
+     «usar el lote de ejemplo» otra vez: dos clics para lo mismo (D-161).
+
+     Se lee por el mismo camino que un archivo de la persona, así que el ejemplo
+     muestra lo que de verdad va a pasar y no una versión preparada. */
+  const conElEjemplo = () => {
+    void cargarEjemplo(e, set);
+    ir('archivo');
+  };
+
+  return (
+    <>
+      <section class="portada">
+        <div>
+          <h1>{t('homeTitle')}</h1>
+          <p>{t('homeLead')}</p>
+          <p class="apoyo">{t('privacy')}</p>
+        </div>
+        <Pasadas total={7} actual={0} rotulo={t('heroAlt')} />
+      </section>
+
+      <section aria-label={t('home')}>
+        <div class="caminos">
+          <button type="button" class="tarjeta" onClick={() => ir('equipo')}>
+            <h3>{t('p1t')}</h3>
+            <p>{t('p1d')}</p>
+          </button>
+          <button type="button" class="tarjeta" onClick={() => ir('equipo')}>
+            <h3>{t('p2t')}</h3>
+            <p>{t('p2d')}</p>
+          </button>
+          <button type="button" class="tarjeta" onClick={conElEjemplo}>
+            <h3>{t('p3t')}</h3>
+            <p>{t('p3d')}</p>
+          </button>
+        </div>
+      </section>
+
+      <BloqueEspinal t={t} />
+    </>
+  );
+}

@@ -1,0 +1,16 @@
+# Fin de linea LF en todo el repositorio, tambien en Windows.
+# Importa por dos razones: la CI compara docs/06-licencias-de-dependencias.md con
+# `git diff --exit-code`, y el script lo escribe con LF; y el informe de auditoria
+# tiene que ser reproducible (misma entrada -> misma huella SHA-256).
+* text=auto eol=lf
+
+# Binarios: no tocar
+*.woff binary
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.zip binary
+*.shp binary
+*.shx binary
+*.dbf binary

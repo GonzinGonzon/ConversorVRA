@@ -1,0 +1,39 @@
+{
+  "id": "trimble-fmx-tmx2050",
+  "version": "0.2.1",
+  "marca": "Trimble",
+  "modelos": [
+    "FMX",
+    "TMX-2050"
+  ],
+  "tipo": "monitor",
+  "salida": {
+    "etiqueta": "FMX_TMX2050",
+    "formatos": [
+      "shapefile"
+    ],
+    "carpeta": "AgGPS/Prescriptions",
+    "medio": [
+      "usb"
+    ]
+  },
+  "geometria": {},
+  "atributos": {
+    "factorEscala": 1
+  },
+  "ceroYFueraDeZona": {},
+  "requisitosExternos": [
+    "desbloqueo de dosis variable en el monitor"
+  ],
+  "fuentes": [
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "VRAFY, guía de formatos de pantallas",
+      "enlace": "https://vrafy.helpjuice.com/prescription-formatting/common-display-prescription-formatting-guide"
+    }
+  ],
+  "verificacion": {
+    "estado": "discrepante",
+    "discrepancia": "Para FMX y TMX-2050 la fuente indica la carpeta AgGPS/Prescriptions. Para GFX y PIQ se mencionó AgData/Prescriptions. Falta confirmar qué modelo es el monitor con el que se va a probar (P-16)."
+  }
+}

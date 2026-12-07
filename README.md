@@ -1,0 +1,132 @@
+# Conversor de prescripciones
+
+Web app gratuita e instalable que **convierte una prescripción de aplicación variable
+para el equipo que la va a aplicar**. Cargás el shapefile, elegís el equipo, y sale el
+archivo con los nombres, la columna y la unidad que ese equipo pide, más un mapa de
+prueba y un informe de auditoría.
+
+Antes te dice qué puede fallar: sistema de coordenadas, nombres de campos, límites de
+polígonos, unidades, dosis fuera de rango y balance de producto.
+
+**Todo se procesa en tu dispositivo.** Sin cuentas, sin historial, sin analítica, sin
+servidor. El archivo de tu lote no sale del navegador.
+
+No reemplaza la prueba parado en el monitor, y no define dosis, productos ni momentos
+de aplicación: eso lo decide el productor o su asesor.
+
+Una herramienta de **Espinal** · territorio en datos.
+
+## Estado
+
+En construcción. Están hechos:
+
+- **M0 (base):** repositorio, licencia, tipografías dentro de la app, tres idiomas
+  con prueba de paridad, política de seguridad de contenido y CI.
+- **M1 (cáscara y flujo):** los 7 pasos, portada, cajón de guía y guía completa,
+  aportes, bloque de Espinal, y las pasadas como indicador de avance.
+- **M2 (lectura de archivos):** lee shapefile de verdad, suelto o en .zip, detecta
+  qué archivo falta, lee el sistema de coordenadas sin adivinarlo nunca, calcula
+  superficies geodésicas y huellas SHA-256, y dibuja la vista previa con la rampa
+  de dosis, norte y escala. El lector de shapefile es propio, sin dependencias.
+
+- **M3 (motor de auditoría):** las 15 reglas de auditoría, cada una con prueba
+  de un caso que bloquea y otro que pasa. Los perfiles de equipos viven en
+  `data/perfiles/` con su fuente y su estado de verificación, y se validan al
+  cargarse. Una regla que no se puede verificar porque el perfil no declara el dato
+  **no cuenta como aprobada**: se informa aparte.
+
+- **M4 (reparaciones, bitácora y modo experto):** cada reparación se calcula sobre
+  una copia y muestra el antes, el después y el cambio de las seis cifras del
+  presupuesto de error **antes** de aplicarse. Si es técnica o no **se mide**, no se
+  declara. La bitácora encadena huellas SHA-256, así que editar o quitar una entrada
+  se nota. Apagar el modo experto devuelve los bloqueos salteados y lo registra.
+
+- **El límite del lote (M1b a M4b):** opcional. Se carga en shapefile, KML, KMZ o
+  GeoJSON, se clasifica por contención y no por orientación, y se mide contra la
+  prescripción en una proyección métrica local. Sin límite, las reglas que lo
+  necesitan quedan **no evaluadas**, no aprobadas.
+
+- **M5 (exportación, mapa de prueba e informe):** escribe la prescripción con la
+  carpeta, el nombre y la columna que pide cada equipo, un mapa de prueba de cinco
+  figuras, el informe en PDF y JSON, y la hoja imprimible «Probá parado». Mismas
+  entradas y mismo perfil dan las mismas huellas.
+
+- **M6 (verificación):** los sellos bajan solos si el firmware declarado no es el
+  probado o si la prueba quedó vieja, el perfil lleva huella, el paso 1 dice qué no
+  se va a poder verificar con ese equipo, y el paso 7 arma la propuesta de
+  verificación para mandar al repositorio.
+
+- **M7 (publicación):** instalable y funciona sin conexión (manifiesto y service
+  worker propios, sin bibliotecas), términos de uso dentro de la app en los tres
+  idiomas, y política de seguridad en `SECURITY.md`.
+
+- **M8 (varios productos):** siembra y fertilización en el mismo archivo, con dosis
+  que no están correlacionadas. Cada producto lleva su columna, su unidad y su total,
+  y ninguna cifra de uno se mezcla con la del otro.
+
+- **M9 (conversor confiable):** el datum decide si reproyectar sirve de algo
+  medido contra `proj4`, que solo cambia el datum si el `.prj` trae los
+  parámetros y sin ellos devuelve el punto donde estaba. La unidad se convierte con el
+  antes y el después a la vista, y la cuenta sale del mismo factor con el que se
+  calcula el total. El perfil de un equipo que no está en la lista se arma **desde un
+  archivo que ya anduvo en él**, leyendo lo que el equipo aceptó y nunca como límite.
+  Y la misma prescripción se exporta para varios equipos en una pasada, sin recargar
+  nada y con la bitácora entera.
+
+Falta lo que no decide el código: las fuentes de los datos que los perfiles todavía
+no declaran y la verificación en equipos reales.
+
+## Comandos
+
+```bash
+npm install          # instalar (versiones exactas, npm ci en la CI)
+npm run dev          # servidor de desarrollo
+npm run build        # paquete de producción en dist/
+npm test             # pruebas, incluida la paridad de los tres idiomas
+npm run typecheck    # tipos
+npm run licencias    # revisión de licencias de las dependencias
+npm run red          # cero orígenes externos en dist/ (correr después de build)
+npm run verificar    # todo lo anterior, en orden
+node scripts/icono.mjs   # regenera los íconos de la app instalable
+```
+
+## Instalación y uso sin conexión
+
+Es una PWA: desde el menú del navegador, «Instalar» o «Agregar a la pantalla de
+inicio». Después abre sin conexión, que es donde se usa: al lado de la máquina.
+
+El service worker guarda **la app**, no los archivos de nadie. Se genera en el build
+con la lista exacta de archivos (`vite.config.ts`), y solo responde pedidos GET del
+mismo origen.
+
+## Documentos
+
+| Qué | Dónde |
+|---|---|
+| Guía de uso, los tres idiomas | `content/guia/` |
+| Términos de uso, los tres idiomas | `content/legal/` |
+| Cómo agregar un perfil de equipo | `data/perfiles/LEEME.md` |
+| Perfiles de equipos | `data/perfiles/` |
+| Seguridad | `SECURITY.md` |
+
+Los documentos de diseño del proyecto —producto, interfaz, plan y registro de
+decisiones— no se publican. Lo que hace falta para entender, compilar y modificar el
+programa está acá, que es lo que pide la AGPL.
+
+## Licencias
+
+- **Código:** AGPL-3.0-only (`LICENSE`), con licencia comercial opcional. Quien ofrezca
+  una versión modificada como servicio tiene que ofrecer su fuente a los usuarios.
+- **Datos de perfiles de equipos:** CC BY 4.0.
+- **Tipografías:** Barlow Condensed y Atkinson Hyperlegible Next, las dos bajo
+  SIL Open Font License 1.1 (`public/licencias/`).
+
+## Contribuir
+
+Lo más valioso es una **verificación de monitor**: probar un archivo exportado en un
+equipo real y contar qué pasó. La app arma la propuesta sola, en el paso 7: trae el
+equipo, la versión del perfil y lo que viste en la pantalla, y no lleva nada de tu
+archivo ni de tu lote.
+
+Para eso, y para cualquier otra cosa, están los issues del repositorio. Para un
+problema de seguridad, `SECURITY.md`.

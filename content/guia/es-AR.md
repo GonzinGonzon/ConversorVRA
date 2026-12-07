@@ -1,0 +1,211 @@
+---
+lang: es-AR
+tipo: guía completa
+version: 0.2
+nota: Los ids de sección (entre llaves) son iguales en los tres idiomas. No cambiarlos.
+---
+
+## Cómo funciona {#como-funciona}
+
+Cargás el mapa y elegís tu equipo. La app lo revisa contra lo que ese equipo pide y te muestra qué hay que corregir.
+
+Si un cambio modifica hectáreas o dosis, ves el costo antes de aplicarlo. Nada de eso se hace solo.
+
+Al final te llevás tres cosas: el archivo para el equipo, un mapa de prueba y un informe.
+
+1. Equipo: elegís máquina, dron o avión, y el modelo.
+2. Archivo: cargás la prescripción.
+3. Datos: confirmás columna, unidad y qué representa la dosis.
+4. Revisión: leés lo que encontramos.
+5. Reparaciones: aceptás o rechazás cada propuesta.
+6. Exportar: elegís a dónde lo llevás.
+7. Cierre: descargás el informe.
+
+## Qué necesitás {#que-necesitas}
+
+- Una prescripción en shapefile: los archivos .shp, .shx, .dbf y .prj, o un .zip que los contenga.
+- El modelo del equipo con el que vas a aplicar.
+- Un pendrive, una tarjeta microSD o el celular, para llevar el archivo.
+- Saber en qué unidad viene la dosis y si son litros de mezcla o de producto.
+
+- Opcional: el límite del lote, en shapefile, KML o GeoJSON.
+
+## Cómo cargar el archivo {#cargar-el-archivo}
+
+Hay varias formas. Usá la que te quede más a mano.
+
+- **Elegir archivos.** Tocá «Elegir archivos» y marcá los cuatro a la vez. En el celular, mantené apretado el primero y tocá los demás.
+- **Arrastrar y soltar.** En la computadora, arrastrá los archivos o la carpeta sobre el recuadro.
+- **Subir un .zip.** Si el mapa llegó comprimido, cargá el .zip tal cual. Lo abrimos en tu dispositivo.
+- **Desde el celular.** El selector del sistema muestra tus descargas, tu Drive y los archivos que llegaron por mail o por WhatsApp.
+- **Desde un pendrive o una microSD.** Conectalo y elegí los archivos desde ahí. Si el celular no lo detecta, copiá los archivos a Descargas y cargalos desde ahí.
+- **Probar con un ejemplo.** «Usar el lote de ejemplo» carga un mapa de muestra para recorrer el flujo sin datos tuyos.
+
+**Si falta algo.** Sin .shp, .shx o .dbf no se puede leer el mapa. Sin .prj no adivinamos el sistema de coordenadas: pedile el archivo a quien armó el mapa o indicá cuál es. Lo que indiques queda registrado en el informe.
+
+Por ahora aceptamos shapefile. Los archivos no salen de tu dispositivo.
+
+## Límite del lote (opcional) {#limite-del-lote}
+
+El límite del lote es el contorno del campo donde vas a aplicar. Cargarlo es opcional. Sin él, el resto de la revisión funciona igual.
+
+**Qué revisa**
+
+- Que el límite y la prescripción estén en el mismo lugar. Si no coinciden, puede ser otro lote, un sistema de coordenadas mal declarado o ejes invertidos.
+- Que no haya dosis fuera del lote.
+- Que no haya dosis sobre exclusiones: lagunas, casas, montes, líneas eléctricas.
+- Cuántas hectáreas tratás sobre las hectáreas del lote.
+
+**Formatos que aceptamos**
+
+- **Shapefile:** el .shp y el .prj, sueltos o dentro de un .zip. El .shx y el .dbf no hacen falta para revisar.
+- **KML:** un .kml o un .kmz. Las coordenadas se leen como longitud y latitud (WGS84).
+- **GeoJSON:** un .geojson o un .json. Se lee como longitud y latitud (WGS84); si el archivo declara otro sistema, lo respetamos.
+
+La prescripción, por ahora, solo se acepta en shapefile.
+
+**Cómo cargarlo**
+
+- En el paso Archivo, en el recuadro «Límite del lote (opcional)». Sirven las mismas formas que para la prescripción: elegir archivos, arrastrar o subir un .zip.
+- Si te olvidaste, lo sumás después desde Revisión, con «Sumar el límite».
+- Los archivos no salen de tu dispositivo. Si un KML trae vínculos a imágenes o a otros archivos de internet, no los descargamos.
+
+**Qué leemos del archivo.** Solo los polígonos. Los puntos, las líneas y los vínculos se ignoran, y te avisamos cuántos eran.
+
+**Si dibujaste una ruta en vez de un polígono.** Te ofrecemos convertirla en polígono y te mostramos qué superficie queda. Lo confirmás vos.
+
+**Polígonos dentro de otros.** Si el archivo trae un polígono dentro de otro, te preguntamos si es una exclusión (por ejemplo, una laguna) o un lote aparte. Si trae varios lotes, elegís los que corresponden a este trabajo. Lo que respondas queda registrado.
+
+**Si el límite tiene problemas.** Un límite con errores no frena la prescripción. Podés arreglarlo y volver a cargarlo, o seguir sin límite. Si seguís sin él, queda anotado en la bitácora y arriba de todo en el informe.
+
+**Si la prescripción sale del lote.** Te mostramos cuántas hectáreas y cuánto producto quedan afuera. Recortar al límite o quitar la dosis sobre una exclusión cambia hectáreas y dosis: ves el antes y el después con su costo y lo confirmás vos. Nada se aplica solo.
+
+**Qué queda en el informe.** Si lo cargaste, el resumen y los resultados. Si no, el informe dice «No cargado» y lista las verificaciones que no se hicieron.
+
+**Qué no hace.** No arma límites por vos. No verifica distancias de resguardo ni normas: solo ve las exclusiones que cargaste.
+
+## Los datos de la prescripción {#datos}
+
+- **Columna de dosis.** La que tiene la cantidad por hectárea. Tiene que ser numérica, sin vacíos ni negativos.
+- **Unidad.** L/ha, mL/ha o kg/ha. Un error acá cambia todos los totales.
+- **Mezcla o producto.** Si la dosis son litros de caldo (como en muchos drones) o de producto. El total depende de eso.
+- **Dosis fuera de zona.** Lo que aplica el equipo donde el mapa no tiene dato.
+- **Total esperado.** Es opcional. Si lo cargás, avisamos cuando el cálculo difiere en más de 10%. El umbral se puede cambiar.
+
+Ejemplo con números inventados, lote de 500 ha: zona A, 80 ha a 3 L/ha son 240 L. Zona B, 120 ha a 1,5 L/ha son 180 L. Total: 200 ha tratadas y 420 L.
+
+## Colores y marcas {#colores-y-marcas}
+
+**Bandas de estado.** Cada hallazgo lleva una banda, un ícono y un texto. El color nunca va solo.
+
+- Rojo, Bloquea: no se puede seguir hasta resolverlo.
+- Amarillo, Advierte: se puede seguir, pero hay que confirmarlo con «Entendido».
+- Azul, Informa: solo para que lo sepas.
+- Verde, Listo: está en orden.
+
+Los colores se parecen a los de las etiquetas de agroquímicos porque son los que ya conocés. Acá no hablan de toxicidad.
+
+**Sellos de verificación.** Van junto al nombre del equipo y tienen forma de sello, para no confundirlos con las bandas.
+
+- Documentado: hay fuentes, falta la prueba parado.
+- Verificado: se probó en un monitor real.
+- Confirmado: dos pruebas de personas y máquinas distintas.
+- Discrepante: las fuentes se contradicen. Mostramos las dos versiones.
+- Desactualizado: hay firmware más nuevo que el probado, o la prueba es vieja.
+
+## Reparaciones {#reparaciones}
+
+- **Técnicas.** Cambian el archivo, pero no la superficie ni la dosis: reproyectar, renombrar, acortar nombres. Se aplican solas y quedan en el informe.
+- **Con costo.** Cambian hectáreas, producto o dosis: simplificar el contorno, reducir las clases de dosis, recortar al límite del lote. Nunca se aplican solas. Ves el antes y el después, y confirmás.
+
+Cualquier reparación se puede deshacer antes de exportar.
+
+## Modo experto {#modo-experto}
+
+Es para quien sabe lo que hace y necesita salirse del camino normal. Se activa desde el menú y se desactiva cuando quieras. Al recargar la página vuelve a estar apagado.
+
+**Qué te deja hacer.**
+- Seguir pese a un bloqueo.
+- Cambiar umbrales, como el 10% del balance de producto.
+
+**Qué cambia.** Aparece un marco negro y el aviso «Registrando decisiones». Cada decisión pide una justificación escrita, y ponés un responsable (se guarda solo en el informe).
+
+**Qué nunca cambia.** La bitácora no se apaga. Las huellas de los archivos se calculan siempre. El recuadro «Probá parado» sigue en la exportación.
+
+**Si no lo usás, también queda documentado.** El informe dice «Modo experto: no usado». Y registra igual lo que decidiste: advertencias confirmadas, reparaciones aplicadas, rechazadas o deshechas.
+
+Si saltaste un bloqueo, el informe lo muestra arriba de todo.
+
+## Llevarlo al equipo {#llevarlo-al-equipo}
+
+- **Pendrive.** Usá uno que tu monitor lea; revisá en su manual el formato que pide (muchos piden FAT32). La app crea la carpeta y los nombres que pide ese equipo. Expulsalo desde el sistema antes de sacarlo.
+- **MicroSD.** Es el caso de los drones. Se guarda en la carpeta que indica el perfil.
+- **Compartir.** En el celular se abre el menú de compartir, para mandarlo por mail o a otra app.
+- **Descargar.** Baja un .zip con todo. Según el navegador, la app puede guardar directo en el pendrive; si no, descargá y copiá.
+
+## Probá parado {#proba-parado}
+
+Antes de aplicar, con el equipo parado, cargá el mapa de prueba en el monitor y confirmá cinco cosas:
+
+1. Lee el archivo.
+2. La columna y la unidad son las correctas.
+3. Los valores que muestra son los esperados.
+4. Corta en cero y fuera de la zona.
+5. Acepta multiparte.
+
+Esta lista se puede imprimir.
+
+## Errores frecuentes {#errores-frecuentes}
+
+- **El monitor no ve el archivo.** Revisá la carpeta, el nombre y que estén los cuatro archivos juntos.
+- **El total da miles de litros.** Casi siempre es la unidad: la columna estaba en mL/ha y se leyó como L/ha.
+- **El mapa tiene más polígonos de los que acepta el monitor.** Por ejemplo, el Cuffia AG9500 acepta 50. En Reparaciones ves qué cuesta cada opción.
+- **El monitor aplica donde no debería.** Falta definir la dosis fuera de zona.
+- **Algunos monitores no cortan la sección donde esperás.** Es otro motivo para probar parado.
+
+- **El límite y la prescripción no coinciden.** Casi siempre es un sistema de coordenadas mal declarado, ejes invertidos o un límite de otro lote.
+- **El mapa queda corrido unos 100 m.** Puede ser el datum: un archivo en Campo Inchauspe leído como WGS84. Pedí el archivo en WGS84 o POSGAR 2007.
+- **Hay dosis sobre una laguna o una casa.** Cargá el límite con las exclusiones y revisá el hallazgo antes de aplicar.
+- **El KML o el GeoJSON no carga.** Revisá que tenga polígonos (no solo puntos o líneas) y que las coordenadas estén en grados.
+
+## Privacidad {#privacidad}
+
+Todo se procesa en tu dispositivo. No hay cuentas, ni analítica, ni historial. Lo único que se recuerda es el idioma y el tema, y se guarda solo en este dispositivo. El informe lo guardás vos.
+
+## Qué no hace {#limites}
+
+No define dosis, no asesora y no calibra la máquina. No reemplaza a tu agrónomo ni la prueba parado. Un equipo con sello «Documentado» no está probado: tomá el resultado como borrador hasta verificarlo.
+
+No verifica distancias de resguardo ni normas de aplicación. Solo ve las exclusiones que vos cargaste.
+
+## Verificar tu monitor {#verificar-monitor}
+
+Si lo probaste, nos sirve más que cualquier aporte.
+
+1. Hacé la prueba parado con el mapa de prueba.
+2. Sacá una foto o una captura de la pantalla del monitor.
+3. Anotá la versión del firmware o de la app, y la fecha.
+4. Mandalo con la plantilla del repositorio.
+
+No muestres nombres de campos ni de clientes en las fotos. Con dos verificaciones independientes, el equipo pasa a Confirmado.
+
+## Preguntas frecuentes {#preguntas}
+
+**¿Tiene costo?** No. Se sostiene con aportes voluntarios.
+
+**¿Funciona sin internet?** Sí. Instalala desde el navegador y queda disponible sin conexión.
+
+**¿Guardan mis mapas?** No. No salen de tu dispositivo.
+
+**¿Mi monitor no está en la lista?** Todavía no. Escribinos y lo sumamos.
+
+## Glosario {#glosario}
+
+- **Shapefile.** Formato de mapa formado por varios archivos (.shp, .shx, .dbf, .prj) que viajan juntos.
+- **Sistema de coordenadas.** La referencia que ubica el mapa en el terreno. Pedimos WGS84.
+- **Multiparte.** Un solo objeto formado por varios manchones separados.
+- **Dosis fuera de zona.** Lo que aplica el equipo donde el mapa no tiene dato.
+- **Balance de producto.** Hectáreas por dosis, sumadas, para saber cuánto vas a usar.
+- **Incremento.** El escalón mínimo de dosis que el monitor puede aplicar.
+- **Vértice.** Cada punto que forma el borde de un polígono.
+- **Huella.** Un código que identifica un archivo. Si el archivo cambia, la huella cambia.

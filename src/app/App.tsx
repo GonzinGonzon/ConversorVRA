@@ -1,0 +1,314 @@
+/* Cáscara de la app: cabecera, avance, pasos, cajón de guía y pie.
+   El flujo vive en flujo.ts; cada paso es una pantalla de pantallas/. */
+import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { cargar, IDIOMAS, traductor, type Diccionario, type Idioma } from '../i18n/index';
+import { aplicarIdioma, aplicarTema, idiomaInicial, temaInicial, type Tema } from './preferencias';
+import { NOMBRE } from '../config/app';
+import {
+  CLAVE_AVANZAR,
+  CLAVE_PASO,
+  ESTADO_INICIAL,
+  PASOS_NUMERADOS,
+  anterior,
+  motivoBloqueo,
+  siguiente,
+  type Estado,
+  type Pantalla,
+  type Paso,
+} from './flujo';
+import { auditoriaDe, bloqueos, perfilDe } from './auditoria';
+import { registrarDecision } from './bitacora-app';
+import { Pasadas } from '../ui/Pasadas';
+import { PieEspinal } from '../ui/Espinal';
+import { Terminos } from '../ui/Terminos';
+import { CajonGuia } from '../ui/CajonGuia';
+import { Inicio } from './pantallas/Inicio';
+import { Aportes } from './pantallas/Aportes';
+import { Cierre, Datos, Equipo, Exportar, Revision } from './pantallas/Pasos';
+import { Reparaciones } from './pantallas/Reparaciones';
+import { Archivo } from './pantallas/Archivo';
+import type { Props } from './pantallas/tipos';
+
+const ES_PASO = (p: Pantalla): p is Paso =>
+  p !== 'aportes' && p !== 'guia' && p !== 'terminos';
+
+/** Cada idioma escrito en ese idioma, que es lo que se entiende sin saberlo.
+    No van en los JSON de textos: no se traducen, son los mismos en los tres. */
+const NOMBRE_DEL_IDIOMA: Record<Idioma, string> = {
+  'es-AR': 'Español',
+  en: 'English',
+  'pt-BR': 'Português',
+};
+
+export function App() {
+  const [idioma, setIdioma] = useState<Idioma>(() => idiomaInicial());
+  const [tema, setTema] = useState<Tema>(() => temaInicial());
+  const [dic, setDic] = useState<Diccionario | null>(null);
+  const [estado, setEstado] = useState<Estado>(ESTADO_INICIAL);
+  const [guiaAbierta, setGuiaAbierta] = useState(false);
+
+  useEffect(() => {
+    let vigente = true;
+    void cargar(idioma).then((d) => {
+      if (vigente) setDic(d);
+    });
+    aplicarIdioma(idioma);
+    return () => {
+      vigente = false;
+    };
+  }, [idioma]);
+
+  useEffect(() => aplicarTema(tema), [tema]);
+
+  const set = useCallback(
+    (parche: Partial<Estado>) => setEstado((v) => ({ ...v, ...parche })),
+    [],
+  );
+
+  const ir = useCallback((p: Pantalla) => {
+    setEstado((v) => {
+      const indice = ES_PASO(p) ? PASOS_NUMERADOS.indexOf(p as Exclude<Paso, 'inicio'>) + 1 : 0;
+      return {
+        ...v,
+        pantalla: p,
+        volverA: ES_PASO(p) ? p : v.volverA,
+        alcanzado: Math.max(v.alcanzado, indice),
+      };
+    });
+    // al cambiar de pantalla el foco vuelve arriba, si no el teclado queda perdido
+    queueMicrotask(() => document.getElementById('trabajo')?.focus());
+  }, []);
+
+  const auditoria = useMemo(() => (dic ? auditoriaDe(estado) : null), [estado, dic]);
+
+  if (!dic) {
+    return (
+      <p style={{ padding: 24 }} aria-busy="true">
+        …
+      </p>
+    );
+  }
+
+  const t = traductor(dic);
+  const props: Props = { e: estado, set, ir, t, idioma };
+
+  const alternarExperto = () => {
+    const encendiendo = !estado.modoExperto;
+    if (encendiendo) {
+      set({ modoExperto: true });
+      return;
+    }
+    /* Al apagarlo, todo bloqueo salteado vuelve a estar activo y la bitácora
+       registra la revocación, una por regla (docs/01 §7). */
+    const salteados = [...estado.salteados];
+    set({ modoExperto: false, salteados: new Set() });
+    void (async () => {
+      let e = { ...estado, modoExperto: false };
+      for (const id of salteados) {
+        await registrarDecision(
+          e,
+          (p) => {
+            e = { ...e, ...p };
+          },
+          { tipo: 'bloqueo-restablecido', sobre: id, detalle: t('expRestablecido') },
+        );
+      }
+      if (salteados.length > 0) set({ bitacora: e.bitacora });
+    })();
+  };
+  const pantalla = estado.pantalla;
+  const esPaso = ES_PASO(pantalla);
+  const paso: Paso = esPaso ? pantalla : estado.volverA;
+  const indicePaso = PASOS_NUMERADOS.indexOf(paso as Exclude<Paso, 'inicio'>) + 1;
+  const hayBloqueo = bloqueos(auditoria?.hallazgos ?? []).length > 0;
+  const motivo = esPaso ? motivoBloqueo({ ...estado, pantalla }, hayBloqueo) : null;
+  const eq = perfilDe(estado);
+  const sigue = esPaso ? siguiente(paso) : null;
+  const atras = esPaso ? anterior(paso) : null;
+
+  const CONTENIDO: Record<Paso, () => preact.VNode> = {
+    inicio: () => <Inicio {...props} />,
+    equipo: () => <Equipo {...props} />,
+    archivo: () => <Archivo {...props} />,
+    datos: () => <Datos {...props} />,
+    revision: () => <Revision {...props} />,
+    reparaciones: () => <Reparaciones {...props} />,
+    exportar: () => <Exportar {...props} />,
+    cierre: () => <Cierre {...props} />,
+  };
+
+  return (
+    <div class="app" data-experto={estado.modoExperto ? 'si' : 'no'}>
+      {estado.modoExperto ? (
+        <div class="franja-experto" role="status">
+          <strong>{t('expertOn')}</strong>
+          <span>{t('expertHint')}</span>
+        </div>
+      ) : null}
+
+      <header class="cabecera">
+        <button type="button" class="cabecera-marca" onClick={() => ir('inicio')}>
+          {/* El mismo archivo que el ícono de la pestaña y el de la app instalable
+              (D-167). Va por `BASE_URL` y no por una ruta fija: cuando la app se
+              sirve en un subdirectorio —`espinal.com.ar/conversor/`— una ruta que
+              empiece con «/» apunta a la raíz del sitio y no a la de la app.
+              Es decorativo: al lado está el nombre escrito. */}
+          <img
+            class="logo-app"
+            src={`${import.meta.env.BASE_URL}icono-192.png`}
+            alt=""
+            width="24"
+            height="24"
+          />
+          {NOMBRE}
+        </button>
+
+        <div class="cabecera-acciones">
+          {/* En celular el interruptor del modo experto no va acá sino dentro del
+              cajón de guía (docs/02): en la cabecera no entra y la desborda. */}
+          <button
+            type="button"
+            class="solo-escritorio"
+            aria-pressed={estado.modoExperto}
+            onClick={alternarExperto}
+          >
+            {t('expert')}
+          </button>
+
+          <button type="button" onClick={() => ir('aportes')}>
+            {t('support')}
+          </button>
+
+          <button type="button" aria-expanded={guiaAbierta} onClick={() => setGuiaAbierta(!guiaAbierta)}>
+            {t('guide')}
+          </button>
+
+          <label>
+            <span class="solo-lectores">{t('langLabel')}</span>
+            <select
+              value={idioma}
+              aria-label={t('langLabel')}
+              onChange={(ev) => setIdioma(ev.currentTarget.value as Idioma)}
+            >
+              {IDIOMAS.map((i) => (
+                <option key={i} value={i}>
+                  {NOMBRE_DEL_IDIOMA[i]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button
+            type="button"
+            aria-label={t('themeToggle')}
+            onClick={() => setTema(tema === 'dark' ? 'light' : 'dark')}
+          >
+            {tema === 'dark' ? t('toLight') : t('toDark')}
+          </button>
+        </div>
+      </header>
+
+      {/* Cinta permanente mientras el equipo no esté verificado (docs/02) */}
+      {eq && eq.verificacion.estado !== 'verificado' && eq.verificacion.estado !== 'confirmado' && paso !== 'inicio' ? (
+        <div class="cinta" role="note">
+          <span>{t('ribbonDoc')}</span>
+          <button type="button" class="enlace" onClick={() => setGuiaAbierta(true)}>
+            {t('ribbonLink')}
+          </button>
+        </div>
+      ) : null}
+
+      <div class="cuerpo" data-con-pasos={paso === 'inicio' ? 'no' : 'si'}>
+        {paso !== 'inicio' ? (
+          <nav class="panel-pasos" aria-label={t('progress')}>
+            <Pasadas total={7} actual={indicePaso} rotulo={t('progress')} />
+            <ol class="lista-pasos">
+              {PASOS_NUMERADOS.map((p, i) => {
+                const n = i + 1;
+                const habilitado = n <= estado.alcanzado;
+                return (
+                  <li key={p}>
+                    <button
+                      type="button"
+                      aria-current={p === paso ? 'step' : undefined}
+                      disabled={!habilitado}
+                      onClick={() => ir(p)}
+                    >
+                      {n}. {t(CLAVE_PASO[p])}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        ) : null}
+
+        <main class="trabajo" id="trabajo" tabIndex={-1}>
+          {paso !== 'inicio' ? (
+            <p class="avance-movil">
+              <Pasadas total={7} actual={indicePaso} rotulo={t('progress')} />
+              <span>
+                {t('step')} {indicePaso} {t('of')} 7 · {t(CLAVE_PASO[paso as Exclude<Paso, 'inicio'>])}
+              </span>
+            </p>
+          ) : null}
+
+          {pantalla === 'aportes' ? (
+            <Aportes {...props} />
+          ) : pantalla === 'terminos' ? (
+            <Terminos {...props} />
+          ) : (
+            CONTENIDO[paso]()
+          )}
+
+          {esPaso && paso !== 'inicio' ? (
+            <div class="acciones">
+              {atras ? (
+                <button type="button" onClick={() => ir(atras)}>
+                  {t('back')}
+                </button>
+              ) : null}
+              {sigue && paso !== 'cierre' ? (
+                <button
+                  type="button"
+                  data-primario
+                  disabled={motivo !== null}
+                  onClick={() => ir(sigue)}
+                >
+                  {t(CLAVE_AVANZAR[paso as keyof typeof CLAVE_AVANZAR])}
+                </button>
+              ) : null}
+              {motivo ? (
+                <p class="motivo" role="status">
+                  {t(motivo)}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </main>
+      </div>
+
+      <footer class="pie">
+        <PieEspinal t={t} />
+        <p class="apoyo">{t('privacy')}</p>
+        {/* Los términos tienen que estar a mano y sin conexión: son una pantalla
+            más, no un documento en otro sitio (docs/04 M7). */}
+        <p class="apoyo">
+          <button type="button" class="enlace" onClick={() => ir('terminos')}>
+            {t('legalLink')}
+          </button>
+        </p>
+      </footer>
+
+      <CajonGuia
+        abierta={guiaAbierta}
+        cerrar={() => setGuiaAbierta(false)}
+        paso={paso}
+        t={t}
+        idioma={idioma}
+        modoExperto={estado.modoExperto}
+        alternarExperto={alternarExperto}
+      />
+    </div>
+  );
+}

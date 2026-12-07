@@ -1,0 +1,464 @@
+/* Paso 5: reparaciones.
+
+   Las dos reglas que mandan acá (docs/01 §6 y regla 3 de CLAUDE.md):
+   - Ninguna reparación que cambie superficie o dosis se aplica sola.
+   - El costo se muestra ANTES de aplicar: la opción se calcula sobre una copia y
+     lo que se ve es el resultado real, no una estimación.
+
+   Seguir sin resolver un bloqueo solo existe en modo experto y exige justificación
+   escrita. Al apagar el modo, el bloqueo vuelve y queda registrado. */
+
+import { useMemo } from 'preact/hooks';
+import { Banda } from '../../ui/Banda';
+import { dosis as fDosis, entero, factor as fFactor, hectareas, porcentaje } from '../../i18n/formato';
+import {
+  aplicar,
+  fragmentosQueDeja,
+  opcionesPara,
+  perdidaAlRedondear,
+  type IdReparacion,
+} from '../../engine/reparaciones';
+import { reglasQueEmpeoran } from '../../engine/motor';
+import { cambiaAlgo, delProducto, medir, type Cifras, type Presupuesto } from '../../engine/mapa';
+import { auditoriaDe, contextoCon, entornoDe, mapaDeTrabajo, productosDe } from '../auditoria';
+import type { Producto } from '../../engine/contexto';
+import { registrarDecision } from '../bitacora-app';
+import { baseDe, factorDelTotal } from '../../config/unidades';
+import { CONFIG } from '../../config/app';
+import type { Props } from './tipos';
+
+export function Reparaciones(props: Props) {
+  const { e, t } = props;
+  const mapa = mapaDeTrabajo(e);
+  const auditoria = auditoriaDe(e);
+  /* Se ofrecen reparaciones para TODO lo que tiene una, no solo para los bloqueos.
+     L05 («hay dosis fuera del límite») es una advertencia y se resuelve recortando;
+     M04 también advierte y se resuelve recortando al rango. Mirar solo los bloqueos
+     dejaba la pantalla vacía con hallazgos que sí tenían qué hacer. */
+  const pendientes = [
+    ...new Set(
+      auditoria.hallazgos
+        .filter((h) => h.sev === 'bloquea' || h.resolverEn === 'reparaciones')
+        .map((h) => h.id),
+    ),
+  ];
+
+  const entorno = entornoDe(e);
+
+  // cada opción se calcula sobre una copia: así se puede mostrar el costo real
+  // sin haber tocado nada
+  const resultados = useMemo(() => {
+    if (!mapa) return [];
+    return opcionesPara(pendientes, entorno)
+      .map((o) => {
+        try {
+          return { ok: true as const, r: aplicar(o.id, mapa, entorno) };
+        } catch (err) {
+          return { ok: false as const, id: o.id, error: err instanceof Error ? err.message : '' };
+        }
+      })
+      // una opción que no cambia nada en ESTE mapa no se ofrece: simplificar no
+      // tiene nada que sacar si los polígonos ya son rectángulos, y reducir clases
+      // no hace nada si ya hay tres
+      .filter((x) => !x.ok || cambiaAlgo(x.r.presupuesto));
+  }, [mapa, pendientes.join(','), e.equipo]);
+
+  if (!mapa) return null;
+
+  return (
+    <>
+      <div>
+        <h1>{t('pTitle')}</h1>
+        <p>{t('pLead')}</p>
+      </div>
+
+      {e.aplicadas.length > 0 ? <Aplicadas {...props} /> : null}
+
+      {resultados.length === 0 && e.aplicadas.length === 0 ? (
+        <section class="tarjeta">
+          <h3>{pendientes.length === 0 ? t('pEmptyT') : t('repNingunaT')}</h3>
+          <p>{pendientes.length === 0 ? t('pEmptyD') : t('repNingunaD')}</p>
+        </section>
+      ) : null}
+
+      <ul class="opciones">
+        {resultados.map((x) =>
+          x.ok ? (
+            <Opcion key={x.r.opcion.id} {...props} resultado={x.r} />
+          ) : (
+            <li key={x.id} class="tarjeta">
+              <Banda sev="informa" rotulo={t('arcErrorT')}>
+                {x.error}
+              </Banda>
+            </li>
+          ),
+        )}
+      </ul>
+
+      {pendientes.length > 0 ? <SeguirSinResolver {...props} pendientes={pendientes} /> : null}
+    </>
+  );
+}
+
+function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnType<typeof aplicar> }) {
+  const { opcion, presupuesto: p, familia, mapa } = resultado;
+  const declaradaTecnicaPeroNo = opcion.familiaDeclarada === 'tecnica' && familia === 'con-costo';
+
+  /* Qué regla empeora si se aplica esto. Se calcula sobre una copia y se muestra
+     ANTES de confirmar, no después (F-R17). El caso típico: recortar al límite
+     parte manchones y sube los polígonos por encima del máximo del equipo. */
+  /* Para la conversión de unidad, el estado de «después» lleva la conversión
+     puesta: si no, se compararían dosis ya convertidas contra la unidad vieja y
+     M04 avisaría que empeora justo cuando por fin se puede comparar. */
+  const estadoDespues = resultado.cambiaUnidad ? { ...e, conversion: resultado.cambiaUnidad } : e;
+  const antes = contextoCon(e, mapaDeTrabajo(e) ?? mapa);
+  const despues = contextoCon(estadoDespues, mapa);
+  const empeoran = antes && despues ? reglasQueEmpeoran(antes, despues) : [];
+
+  // cuántas astillas deja: después se van a poder sacar, con su propia confirmación
+  const fragmentos = fragmentosQueDeja(resultado, entornoDe(e));
+
+  const u = resultado.cambiaUnidad;
+
+  /* Lo que se pierde al redondear. Está en la tabla, en la fila del producto, pero
+     ahí es una cifra más entre seis: si la conversión se come la prescripción
+     entera, eso se dice con todas las letras y no se deja para que lo note quien
+     esté mirando la columna correcta. */
+  const antesP = productosDe(e)[0];
+  const despuesP = productosDe(estadoDespues)[0];
+  const perdida = perdidaAlRedondear(
+    resultado,
+    factorDelTotal(antesP.unidad, antesP.distanciaSurco),
+    factorDelTotal(despuesP.unidad, despuesP.distanciaSurco),
+  );
+  const redondeoNotable =
+    perdida && Math.abs(perdida.relativo) > CONFIG.toleranciaTecnica ? perdida : null;
+
+  const aplicarla = () => {
+    void registrarDecision(e, set, {
+      tipo: 'reparacion-aplicada',
+      sobre: opcion.id,
+      /* La bitácora guarda el factor con el que se multiplicó: sin él, el antes y
+         el después de las dosis no se pueden volver a reconstruir. */
+      detalle: u
+        ? `${t(opcion.titulo)} · ${u.de} -> ${u.a} · x ${fFactor(u.factor, idioma)}`
+        : t(opcion.titulo),
+      antes: p.antes,
+      despues: p.despues,
+    });
+    /* La conversión es media reparación en el mapa y media en el estado: las dosis
+       quedan en otra unidad y el estado tiene que decirlo. */
+    set({ mapa, aplicadas: [...e.aplicadas, opcion.id], ...(u ? { conversion: u } : {}) });
+  };
+
+  return (
+    <li class="tarjeta">
+      <div class="fila">
+        <h3>{t(opcion.titulo)}</h3>
+        <span class="etiqueta">{familia === 'tecnica' ? t('repTecnica') : t('repCosto')}</span>
+      </div>
+      <p>{t(opcion.detalle)}</p>
+      {opcion.nota ? (
+        <p class="apoyo">
+          {u ? t(opcion.nota, { de: u.de, a: u.a, f: fFactor(u.factor, idioma) }) : t(opcion.nota)}
+        </p>
+      ) : null}
+
+      {declaradaTecnicaPeroNo ? (
+        <Banda sev="advierte" rotulo={t('repDeclaradaT')}>
+          {t('repDeclaradaD')}
+        </Banda>
+      ) : null}
+
+      <TablaCosto
+        p={p}
+        t={t}
+        idioma={idioma}
+        productos={productosDe(e)}
+        productosDespues={productosDe(estadoDespues)}
+      />
+
+      {familia === 'tecnica' ? <p class="apoyo">{t('repSinCosto')}</p> : null}
+
+      {redondeoNotable && u ? (
+        <Banda sev="advierte" rotulo={t('repUniRedT')}>
+          {t('repUniRedD', {
+            antes: entero(Math.round(redondeoNotable.antes), idioma),
+            despues: entero(Math.round(redondeoNotable.despues), idioma),
+            b: baseDe(despuesP.unidad),
+            // `porcentaje` recibe el numero ya en porciento, no la fraccion
+            pct: porcentaje(redondeoNotable.relativo * 100, idioma),
+            a: u.a,
+          })}
+        </Banda>
+      ) : null}
+
+      {empeoran.length > 0 ? (
+        <Banda sev="advierte" rotulo={t('repEmpeoraT')}>
+          {t('repEmpeoraD', { v: empeoran.map((h) => `${h.id}: ${t(h.titulo)}`).join(' · ') })}
+        </Banda>
+      ) : null}
+
+      {fragmentos.cuantos > 0 && opcion.id !== 'eliminar-fragmentos' ? (
+        <p class="apoyo">
+          {t('repDejaFrag', {
+            n: fragmentos.cuantos,
+            min: hectareas(CONFIG.fragmentoMinimoHa, idioma),
+          })}
+        </p>
+      ) : null}
+
+      <div class="fila">
+        <button type="button" data-primario onClick={aplicarla}>
+          {t('apply')}
+        </button>
+      </div>
+    </li>
+  );
+}
+
+/** El antes, el después y el cambio de las seis cifras del presupuesto de error. */
+function TablaCosto({
+  p,
+  t,
+  idioma,
+  productos,
+  productosDespues,
+}: {
+  p: Presupuesto;
+  t: Props['t'];
+  idioma: Props['idioma'];
+  productos: readonly Producto[];
+  /** Los productos como quedan DESPUÉS de la reparación. Son distintos solo en la
+      conversión de unidad, que es la única que cambia la unidad de las dosis: sin
+      esto, la columna «después» mostraría los números nuevos con la etiqueta vieja. */
+  productosDespues: readonly Producto[];
+}) {
+  /* El total va en la unidad que corresponda —litros, kilos, semillas— y no en «L»
+     como decía antes con cualquier unidad. Con dosis por metro de surco y sin
+     distanciamiento declarado no hay total que mostrar.
+
+     Con dos productos hay dos filas de producto y dos de dosis media, cada una
+     con el nombre de su columna: un total que no dice de qué es no se puede leer
+     (D-130). Con uno solo, la tabla queda exactamente como estaba. */
+  const varios = productos.length > 1;
+  const rotulo = (clave: 'cProd' | 'cMedia', prod: Producto) =>
+    varios ? `${t(clave)} · ${prod.columna}` : t(clave);
+
+  /* Cada fila trae los tres valores ya armados y no una función que lee las cifras.
+     Es por la conversión de unidad: el antes y el después quedan en unidades
+     distintas, así que el cambio no se puede sacar leyendo `delta` con una sola
+     unidad. Donde no hay conversión, da exactamente lo mismo que antes. */
+  type Fila = { rotulo: string; antes: string; despues: string; delta: string };
+
+  const deLasCifras = (rot: string, leer: (c: Cifras) => string): Fila => {
+    const antes = leer(p.antes);
+    const despues = leer(p.despues);
+    return { rotulo: rot, antes, despues, delta: antes === despues ? '—' : leer(p.delta) };
+  };
+
+  const filasDelProducto = (i: number): Fila[] => {
+    const a = productos[i];
+    const d = productosDespues[i] ?? a;
+    if (!a || !d) return [];
+    const fa = factorDelTotal(a.unidad, a.distanciaSurco);
+    const fd = factorDelTotal(d.unidad, d.distanciaSurco);
+    const total = (c: Cifras, factor: number | null, base: string) =>
+      factor === null
+        ? t('sinTotal')
+        : `${entero(Math.round(delProducto(c, i).producto * factor), idioma)} ${base}`;
+
+    const totalAntes = total(p.antes, fa, baseDe(a.unidad));
+    const totalDespues = total(p.despues, fd, baseDe(d.unidad));
+    /* El cambio del total se calcula sobre los dos totales ya llevados a su unidad
+       base. Restar las cuentas crudas daría la diferencia entre 6 sem/m y 115.385
+       sem/ha, que no es un número que signifique nada. */
+    const cambioTotal =
+      fa === null || fd === null
+        ? t('sinTotal')
+        : `${entero(
+            Math.round(
+              delProducto(p.despues, i).producto * fd - delProducto(p.antes, i).producto * fa,
+            ),
+            idioma,
+          )} ${baseDe(d.unidad)}`;
+
+    const mediaAntes = `${fDosis(delProducto(p.antes, i).dosisMedia, idioma)} ${a.unidad}`;
+    const mediaDespues = `${fDosis(delProducto(p.despues, i).dosisMedia, idioma)} ${d.unidad}`;
+    const cambioMedia =
+      a.unidad === d.unidad && mediaAntes !== mediaDespues
+        ? `${fDosis(delProducto(p.delta, i).dosisMedia, idioma)} ${a.unidad}`
+        : '—';
+
+    return [
+      {
+        rotulo: rotulo('cProd', a),
+        antes: totalAntes,
+        despues: totalDespues,
+        delta: totalAntes === totalDespues ? '—' : cambioTotal,
+      },
+      {
+        rotulo: rotulo('cMedia', a),
+        antes: mediaAntes,
+        despues: mediaDespues,
+        // dos unidades distintas no se restan
+        delta: cambioMedia,
+      },
+    ];
+  };
+
+  const filas: Fila[] = [
+    deLasCifras(t('cObj'), (c) => entero(c.objetos, idioma)),
+    deLasCifras(t('cPartes'), (c) => entero(c.partes, idioma)),
+    deLasCifras(t('cVert'), (c) => entero(c.vertices, idioma)),
+    deLasCifras(t('cHa'), (c) => hectareas(c.hectareas, idioma)),
+    ...productos.flatMap((_, i) => filasDelProducto(i)),
+  ];
+
+  return (
+    <table class="datos costo">
+      <caption>{t('costT')}</caption>
+      <thead>
+        <tr>
+          <th scope="col"></th>
+          <th scope="col">{t('repAntes')}</th>
+          <th scope="col">{t('repDespues')}</th>
+          <th scope="col">{t('repDelta')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {filas.map((f) => (
+          <tr key={f.rotulo} data-cambia={f.antes !== f.despues ? 'si' : undefined}>
+            <th scope="row">{f.rotulo}</th>
+            <td class="cifra">{f.antes}</td>
+            <td class="cifra">{f.despues}</td>
+            <td class="cifra">{f.delta}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Lo que ya se aplicó, con deshacer. Deshacer saca la última y lo registra. */
+function Aplicadas({ e, set, t, idioma }: Props) {
+  const deshacer = () => {
+    const ultima = e.aplicadas.at(-1);
+    if (!ultima || !e.lectura) return;
+    // se rehace desde el original: deshacer no puede dejar un mapa a medias
+    const quedan = e.aplicadas.slice(0, -1);
+    let m = mapaDeTrabajo({ ...e, mapa: null, aplicadas: [] });
+    if (!m) return;
+    const entorno = entornoDe(e);
+    for (const id of quedan) m = aplicar(id as IdReparacion, m, entorno).mapa;
+
+    void registrarDecision(e, set, {
+      tipo: 'reparacion-deshecha',
+      sobre: ultima,
+      detalle: t('undo'),
+    });
+    /* Si la que se deshizo era la conversión, el estado tiene que volver a la
+       unidad declarada: el mapa que se acaba de rehacer está en esa. */
+    set({
+      mapa: m,
+      aplicadas: quedan,
+      conversion: quedan.includes('convertir-unidad') ? e.conversion : null,
+    });
+  };
+
+  const cifras = medir(mapaDeTrabajo(e) ?? { registros: [], dosis: [] });
+
+  return (
+    <section>
+      <h2>{t('applied')}</h2>
+      {/* Aplicar una reparación cambia el mapa y la lista es el único acuse: sin
+          región viva, un lector de pantalla no lo anuncia. */}
+      <ol class="avisos" aria-live="polite">
+        {e.aplicadas.map((id, i) => (
+          <li key={`${id}-${i}`}>{id}</li>
+        ))}
+      </ol>
+      <table class="datos">
+        <tbody>
+          <tr>
+            <th scope="row">{t('cObj')}</th>
+            <td class="cifra">{entero(cifras.objetos, idioma)}</td>
+          </tr>
+          <tr>
+            <th scope="row">{t('cHa')}</th>
+            <td class="cifra">{hectareas(cifras.hectareas, idioma)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="fila">
+        <button type="button" onClick={deshacer}>
+          {t('undo')}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Seguir con el bloqueo sin resolver: solo en modo experto y con justificación
+    escrita, como pide docs/01 §7.
+
+    Con el modo apagado la tarjeta igual aparece, explicando que la opción existe y
+    qué cuesta. Antes no aparecía, y desde un bloqueo no había forma de enterarse:
+    quien no podía arreglar el archivo se quedaba sin salida (pedido de Gon,
+    30-11-2026). Lo que NO cambia es la regla: para saltearlo hay que prender el
+    modo experto y escribir por qué. */
+function SeguirSinResolver({ e, set, t, pendientes }: Props & { pendientes: string[] }) {
+  const corta = e.justificacion.trim().length < CONFIG.minimoJustificacion;
+
+  if (!e.modoExperto) {
+    return (
+      <section class="tarjeta">
+        <h3>{t('expSeguirT')}</h3>
+        <p>{t('expSeguirOff')}</p>
+        <div class="fila">
+          <button type="button" onClick={() => set({ modoExperto: true })}>
+            {t('expSeguirPrender')}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const saltear = () => {
+    const salteados = new Set(e.salteados);
+    for (const id of pendientes) salteados.add(id);
+    void registrarDecision(e, set, {
+      tipo: 'bloqueo-salteado',
+      sobre: pendientes.join(', '),
+      detalle: t('expSeguirT'),
+      justificacion: e.justificacion.trim(),
+      ...(e.responsable ? { responsable: e.responsable } : {}),
+    });
+    set({ salteados });
+  };
+
+  return (
+    <section class="tarjeta">
+      <div class="fila">
+        <h3>{t('expSeguirT')}</h3>
+        <span class="etiqueta">{t('expert')}</span>
+      </div>
+      <p>{t('expSeguirD')}</p>
+      <label class="campo">
+        <span>{t('exp.justif.label')}</span>
+        <textarea
+          rows={2}
+          placeholder={t('skipPh')}
+          value={e.justificacion}
+          onInput={(ev) => set({ justificacion: ev.currentTarget.value })}
+        />
+      </label>
+      {corta ? <p class="apoyo">{t('expJustifCorta', { n: CONFIG.minimoJustificacion })}</p> : null}
+      <div class="fila">
+        <button type="button" disabled={corta} onClick={saltear}>
+          {t('expSeguirT')}
+        </button>
+      </div>
+    </section>
+  );
+}

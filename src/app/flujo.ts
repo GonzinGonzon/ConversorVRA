@@ -1,0 +1,279 @@
+/* Maquina de estados del flujo. Explicita a proposito: que se puede hacer en cada
+   paso y que lo bloquea esta escrito en un solo lugar, no repartido por las pantallas.
+   Orden de los 7 pasos en docs/02-ux-diseno-y-voz.md. */
+import type { Clave } from '../i18n/index';
+import type { Crs } from '../io/prj';
+import type { Lectura } from '../io/leer';
+import type { Mapa } from '../engine/mapa';
+import type { Entrada } from '../engine/bitacora';
+import type { IdReparacion } from '../engine/reparaciones';
+import type { EstadoLimite, Producto } from '../engine/contexto';
+import type { Conversion } from '../config/unidades';
+import type { Perfil } from '../profiles/esquema';
+import type { Destino, Resultado } from './destinos';
+import type { Salida } from './exportacion';
+
+export const PASOS = [
+  'inicio',
+  'equipo',
+  'archivo',
+  'datos',
+  'revision',
+  'reparaciones',
+  'exportar',
+  'cierre',
+] as const;
+
+export type Paso = (typeof PASOS)[number];
+
+/** Aportes, guia completa y terminos no son pasos del flujo: se abren y se vuelve. */
+export type Pantalla = Paso | 'aportes' | 'guia' | 'terminos';
+
+/** Los 7 pasos numerados, sin el inicio. El `as` es necesario: slice pierde la
+    informacion de tupla y devolveria Paso[], que incluiria 'inicio'. */
+export const PASOS_NUMERADOS = PASOS.slice(1) as readonly Exclude<Paso, 'inicio'>[];
+
+/** Nombre corto de cada paso, para la lista lateral y el indicador de avance. */
+export const CLAVE_PASO: Record<Exclude<Paso, 'inicio'>, Clave> = {
+  equipo: 'n1',
+  archivo: 'n2',
+  datos: 'n3',
+  revision: 'n4',
+  reparaciones: 'n5',
+  exportar: 'n6',
+  cierre: 'n7',
+};
+
+/** Texto del boton que lleva al paso siguiente. */
+export const CLAVE_AVANZAR: Record<Exclude<Paso, 'inicio' | 'cierre'>, Clave> = {
+  equipo: 'x1',
+  archivo: 'x2',
+  datos: 'x3',
+  revision: 'x4',
+  reparaciones: 'x5',
+  exportar: 'x6',
+};
+
+/** Seccion de la guia que corresponde a cada paso (docs/02, tabla de enlaces). */
+export const SECCION_GUIA: Record<Paso, string> = {
+  inicio: 'como-funciona',
+  equipo: 'colores-y-marcas',
+  archivo: 'cargar-el-archivo',
+  datos: 'datos',
+  revision: 'colores-y-marcas',
+  reparaciones: 'reparaciones',
+  exportar: 'llevarlo-al-equipo',
+  cierre: 'limites',
+};
+
+/** Texto de ayuda del cajon, por paso. */
+export const CLAVE_AYUDA: Record<Paso, Clave> = {
+  inicio: 'g0',
+  equipo: 'g1',
+  archivo: 'g2',
+  datos: 'g3',
+  revision: 'g4',
+  reparaciones: 'g5',
+  exportar: 'g6',
+  cierre: 'g7',
+};
+
+export type Estado = {
+  pantalla: Pantalla;
+  /** Pantalla a la que se vuelve al cerrar aportes o la guia completa. */
+  volverA: Paso;
+  /** Hasta que paso llego la persona: habilita la navegacion hacia atras. */
+  alcanzado: number;
+
+  tipo: 'maquina' | 'dron' | 'avion' | null;
+  equipo: string | null;
+
+  /** El perfil que armó la persona desde un archivo que ya anduvo (M9, bloque 3).
+
+      Vive en memoria y nada más: se puede bajar como JSON y volver a cargar, pero no
+      se guarda en el dispositivo, porque la regla 1 deja guardar el idioma y el
+      tema. Si los perfiles se pueden guardar lo decide Gon (P-55).
+
+      Se guarda entero y no solo su id porque no está en `data/perfiles/`: es el
+      único lugar donde existe mientras dura la sesión. */
+  perfilPropio: Perfil | null;
+  /** Firmware o app del equipo, si la persona lo sabe (docs/02, paso 1). Vacío = no
+      lo declaró. Solo puede BAJAR el sello del perfil, nunca subirlo (docs/01 §8). */
+  firmware: string;
+
+  /** Lo que se leyó del archivo. null = todavía no hay archivo (M2). */
+  lectura: Lectura | null;
+  /** Qué pasó si la lectura falló, para mostrarlo sin pedir perdón. */
+  errorArchivo: { mensaje: string; detalle: string } | null;
+  leyendo: boolean;
+  /** CRS que declaró la persona cuando falta el .prj. La app nunca lo deduce. */
+  crsDeclarado: Crs | null;
+
+  /** El límite del lote es opcional (D-46): sin él todo funciona y las reglas que
+      lo necesitan quedan no evaluadas. */
+  limite: EstadoLimite;
+
+  columna: string;
+  unidad: string;
+  /** Distanciamiento entre surcos en cm. Solo se usa si la dosis está por metro de
+      surco (sem/m): es lo que dice cuántos metros de surco entran en una hectárea. */
+  distanciaSurco: number | null;
+  /** La columna indica mezcla (caldo) o producto. Cambia todos los totales. */
+  clase: 'mezcla' | 'producto';
+  /** Dosis fuera de zona. null = sin definir, y eso genera una advertencia. */
+  fueraDeZona: number | null;
+  /** Total que la persona espera aplicar. Sin esto, el balance solo informa. */
+  totalEsperado: number | null;
+
+  /** El segundo producto, si la operación lleva dos: siembra y fertilización en el
+      mismo archivo, con dosis que no están correlacionadas (D-130, Gon).
+
+      null = uno solo, que es lo normal y lo que se muestra por defecto. Los campos
+      de arriba son el primer producto; este es el segundo, entero. Se guarda así y
+      no como una lista para que el paso Datos no cambie cuando hay uno solo: la
+      segunda columna es una opción que se abre, no una pregunta más. */
+  producto2: Producto | null;
+
+  /** La conversión de unidad aplicada, si se aplicó alguna (M9, bloque 2).
+
+      Los campos de arriba son lo que DECLARÓ la persona sobre el archivo, y no
+      cambian: esto dice en qué unidad quedaron las dosis del mapa de trabajo. Se
+      guarda y no se deduce del perfil a propósito: si después se cambia de equipo,
+      deducirla daría una unidad que no es la de los números, y los totales
+      quedarían mal sin que nada lo note. Cambiar de equipo, de unidad o de
+      distanciamiento la da de baja junto con el mapa. */
+  conversion: Conversion | null;
+
+  /** El mapa sobre el que se trabaja. Arranca igual a la lectura y lo cambian las
+      reparaciones. La lectura original nunca se toca: por eso se puede deshacer. */
+  mapa: Mapa | null;
+
+  /** Advertencias confirmadas con "Entendido". */
+  confirmadas: ReadonlySet<string>;
+  /** Reparaciones aplicadas, en orden. Deshacer saca la última. */
+  aplicadas: readonly IdReparacion[];
+  justificacion: string;
+
+  /** Bloqueos salteados en modo experto, por id de regla. */
+  salteados: ReadonlySet<string>;
+
+  /** La bitácora no se apaga: registra en los dos modos (docs/01 §7). */
+  bitacora: readonly Entrada[];
+
+  modoExperto: boolean;
+  responsable: string;
+
+  exportado: boolean;
+  destino: Destino;
+
+  /* Lo que se generó al exportar y qué pasó con la entrega. Vive en memoria y nada
+     más: al recargar se pierde, como todo lo demás (regla 1). Está acá y no en la
+     pantalla porque el paso 7 vuelve a ofrecer el informe y la hoja. */
+  salida: Salida | null;
+  entrega: Resultado | null;
+};
+
+export const ESTADO_INICIAL: Estado = {
+  pantalla: 'inicio',
+  volverA: 'inicio',
+  alcanzado: 0,
+  // docs/02: sin equipo preseleccionado (la maqueta traia Cuffia por defecto)
+  tipo: null,
+  equipo: null,
+  perfilPropio: null,
+  firmware: '',
+  lectura: null,
+  errorArchivo: null,
+  leyendo: false,
+  crsDeclarado: null,
+  limite: { clase: 'no-cargado' },
+  columna: 'dosis',
+  unidad: 'L/ha',
+  distanciaSurco: null,
+  clase: 'mezcla',
+  fueraDeZona: null,
+  totalEsperado: null,
+  producto2: null,
+  conversion: null,
+  mapa: null,
+  confirmadas: new Set(),
+  aplicadas: [],
+  justificacion: '',
+  salteados: new Set(),
+  bitacora: [],
+  modoExperto: false,
+  responsable: '',
+  exportado: false,
+  destino: 'usb',
+  salida: null,
+  entrega: null,
+};
+
+/** Lo que cambia al empezar de nuevo para otro equipo, con el mismo archivo
+    (M9, bloque 4).
+
+    Está acá y no en la pantalla porque es una regla del flujo, no un detalle de un
+    botón: qué sobrevive a un cambio de equipo y qué no.
+
+    **Sigue** el archivo leído y todo lo que la persona declaró sobre él —columna,
+    unidad, distanciamiento, clase, dosis fuera de zona, total esperado, el segundo
+    producto y el límite del lote—, porque son del archivo y del lote, no del
+    equipo. Volver a cargarlos sería trabajo repetido en el que se puede escribir
+    otra cosa sin querer.
+
+    **Se reinicia** todo lo que era de ESE equipo: el mapa reparado, las
+    reparaciones aplicadas, la conversión de unidad, las advertencias confirmadas,
+    los bloqueos salteados y lo exportado. Que una reparación se arrastre de un
+    equipo al otro es el error que este camino tiene que no cometer.
+
+    **No está acá la bitácora**, a propósito: no se corta nunca (docs/01 §7). La
+    cadena de huellas es lo único que la hace valer algo, y cortarla para que el
+    informe quede prolijo sería cambiar una propiedad por una comodidad. El informe
+    avisa arriba que el archivo pasó por más de un equipo.
+
+    **Tampoco el tipo de equipo**: lo normal es que el segundo sea otro monitor, y
+    si no lo es se cambia en la misma pantalla. */
+export const paraOtroEquipo = (): Partial<Estado> => ({
+  equipo: null,
+  firmware: '',
+  mapa: null,
+  aplicadas: [],
+  conversion: null,
+  confirmadas: new Set(),
+  salteados: new Set(),
+  justificacion: '',
+  exportado: false,
+  salida: null,
+  entrega: null,
+  alcanzado: 1,
+});
+
+export const indiceDe = (p: Pantalla): number => PASOS.indexOf(p as Paso);
+
+/** Paso siguiente, o null si es el ultimo. */
+export function siguiente(p: Paso): Paso | null {
+  const i = PASOS.indexOf(p);
+  return i >= 0 && i < PASOS.length - 1 ? (PASOS[i + 1] as Paso) : null;
+}
+
+export function anterior(p: Paso): Paso | null {
+  const i = PASOS.indexOf(p);
+  return i > 0 ? (PASOS[i - 1] as Paso) : null;
+}
+
+/** Por que no se puede avanzar desde este paso. null = se puede.
+    Devuelve la clave del texto, para que el motivo se diga en el idioma elegido. */
+export function motivoBloqueo(e: Estado, hayBloqueoSinResolver: boolean): Clave | null {
+  switch (e.pantalla) {
+    case 'equipo':
+      return e.equipo ? null : 'h1';
+    case 'archivo':
+      return e.lectura ? null : 'h2';
+    case 'reparaciones':
+      return hayBloqueoSinResolver ? 'h5' : null;
+    case 'exportar':
+      return e.exportado ? null : 'h6';
+    default:
+      return null;
+  }
+}

@@ -1,0 +1,86 @@
+# Plantilla de propuesta de verificación de un perfil (docs/01 §8, docs/09).
+#
+# Los cinco textos de las pruebas son los mismos que la hoja impresa y que la
+# propuesta que genera la app (i18n/es-AR.json, claves c1 a c5 y
+# src/profiles/propuesta.ts). Si cambian, cambian en los tres lados: tests/perfiles.test.ts falla si no.
+name: Verificación de un perfil
+description: Contá cómo te fue la prueba parado en el monitor, el dron o el avión.
+title: 'Verificación: '
+labels: [verificacion]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por probar. Tres cosas antes de empezar:
+
+        - **No pongas datos de clientes.** Ni nombres de campos, ni de establecimientos, ni coordenadas. Si la foto los muestra, tapalos.
+        - Un perfil pasa a **Verificado** con una prueba con evidencia, y a **Confirmado** con dos pruebas de personas y máquinas distintas.
+        - Si auditaste un archivo con la app, el botón «Preparar la verificación» del paso 7 baja este mismo formulario ya completado con el perfil, su versión y su huella.
+  - type: input
+    id: perfil
+    attributes:
+      label: Perfil
+      description: El id y la versión que dice la propuesta, por ejemplo `trimble-fmx-tmx2050`, versión 0.1.0.
+    validations:
+      required: true
+  - type: input
+    id: huella
+    attributes:
+      label: Huella del perfil
+      description: La deja la app en la propuesta. Si no la tenés, dejalo vacío.
+  - type: input
+    id: equipo
+    attributes:
+      label: Marca y modelo exactos del equipo
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Versión de firmware o de la app con la que probaste
+    validations:
+      required: true
+  - type: input
+    id: fecha
+    attributes:
+      label: Fecha de la prueba
+      description: Formato aaaa-mm-dd.
+    validations:
+      required: true
+  - type: checkboxes
+    id: pruebas
+    attributes:
+      label: Las cinco pruebas
+      description: Marcá solo las que salieron bien. Lo que falló se cuenta abajo.
+      options:
+        - label: Lee el archivo
+        - label: Columna y unidad correctas
+        - label: Valores iguales a los esperados
+        - label: Corta en cero y fuera de zona
+        - label: Acepta multiparte
+  - type: textarea
+    id: visto
+    attributes:
+      label: Qué se vio en el monitor
+      description: Figura por figura, el valor que mostró la pantalla y el que esperabas.
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos que hubo que hacer en el monitor
+      description: Carpeta, menú, desbloqueos, mensajes de error. Esto es lo que más sirve a quien viene después.
+  - type: checkboxes
+    id: evidencia
+    attributes:
+      label: Evidencia
+      options:
+        - label: Adjunto foto o captura de la pantalla del monitor, sin nombres de campos ni de clientes.
+          required: true
+  - type: input
+    id: quien
+    attributes:
+      label: Quién probó
+      description: Nombre o alias. Va al perfil como fuente de tipo «prueba-propia».
+    validations:
+      required: true
