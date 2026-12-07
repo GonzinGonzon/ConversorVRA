@@ -1,4 +1,5 @@
 import { Pasadas } from '../../ui/Pasadas';
+import { Instalar } from '../../ui/Instalar';
 import { cargarEjemplo } from '../cargar';
 import { BloqueEspinal } from '../../ui/Espinal';
 import type { Props } from './tipos';
@@ -42,6 +43,10 @@ export function Inicio({ e, set, t, ir }: Props) {
           </button>
         </div>
       </section>
+
+      {/* Después de las tres tarjetas: primero se entiende qué hace, y recién
+          ahí tiene sentido ofrecerla para llevar al lote (D-173). */}
+      <Instalar t={t} />
 
       <BloqueEspinal t={t} />
     </>

@@ -781,6 +781,11 @@ textarea {
 
 .hallazgos,
 .opciones,
+/* El bloque de instalar: una columna, no una franja de lado a lado. */
+.instalar {
+  max-width: 560px;
+}
+
 /* --- aportes --- */
 
 /* El logo del medio de pago adentro del botón: alto fijo para que no empuje el
