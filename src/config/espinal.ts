@@ -33,8 +33,8 @@ export const ESPINAL = {
       está en todas las pantallas. Mientras sea `null` el enlace no aparece, y
       **hasta que esté no se publica en espinal.com.ar** (P-67).
 
-      TODO(P-10): falta crear el repositorio público y pegar su dirección. */
-  codigoFuente: null as string | null,
+      Sin `.git` al final: es el enlace que abre una persona, no el que clona git. */
+  codigoFuente: 'https://github.com/GonzinGonzon/ConversorVRA' as string | null,
 } as const;
 
 /** A dónde va el reporte de «¿te funcionó?» del paso 7 (D-145, y D-170 por la
