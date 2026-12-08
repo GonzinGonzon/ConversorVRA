@@ -7,3 +7,8 @@ dist-ssr/
 coverage/
 # salida de verificaciones que se regenera
 scripts/.cache/
+
+# Archivos de clientes para probarlos en tu maquina (tests/archivos-locales.test.ts).
+# No se versionan nunca: es la regla de CLAUDE.md. Lo unico que viaja es el LEEME.
+/archivos-locales/*
+!/archivos-locales/LEEME.md
