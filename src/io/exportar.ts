@@ -243,6 +243,7 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
   await agregar(`${base}.shp`, escrito.shp);
   await agregar(`${base}.shx`, escrito.shx);
   await agregar(`${base}.dbf`, escrito.dbf);
+  await agregar(`${base}.cpg`, escrito.cpg);
   if (escrito.prj) await agregar(`${base}.prj`, escrito.prj);
 
   // --- mapa de prueba ---
@@ -257,6 +258,7 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
       await agregar(`${basePrueba}.shp`, prueba.shp);
       await agregar(`${basePrueba}.shx`, prueba.shx);
       await agregar(`${basePrueba}.dbf`, prueba.dbf);
+      await agregar(`${basePrueba}.cpg`, prueba.cpg);
       if (prueba.prj) await agregar(`${basePrueba}.prj`, prueba.prj);
       figuras = prueba.figuras;
       nombreDelMapaDePrueba = basePrueba;
@@ -271,6 +273,7 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
     await agregar(`${baseLimite}.shp`, l.shp);
     await agregar(`${baseLimite}.shx`, l.shx);
     await agregar(`${baseLimite}.dbf`, l.dbf);
+    await agregar(`${baseLimite}.cpg`, l.cpg);
     if (l.prj) await agregar(`${baseLimite}.prj`, l.prj);
     nombreDelLimite = baseLimite;
     ajustes.push(

@@ -182,6 +182,20 @@ describe('el informe declara lo que tiene que declarar', () => {
     expect(Object.keys(i.entrada.huellas).length).toBeGreaterThan(0);
   });
 
+  it('el informe declara con qué codificación se leyó el texto del .dbf', async () => {
+    /* Va al lado del CRS y por el mismo motivo que ahí dice «declarado a mano»:
+       quien revise el archivo en el monitor tiene que poder saber si un nombre
+       con acento lo leímos o lo dedujimos (D-175). El archivo de ejemplo lo
+       escribe nuestro propio escritor, que ahora deja su `.cpg`, así que es
+       también la prueba de que ese `.cpg` llega hasta acá. */
+    const i = await informeDeEjemplo();
+    expect(i.entrada.codificacion).toEqual({ nombre: 'latin1', segun: 'cpg' });
+
+    const renglones = renglonesDelInforme(i, t).map((r) => r.texto);
+    const linea = renglones.find((x) => x.startsWith('Texto del .dbf:'));
+    expect(linea).toBe(`Texto del .dbf: latin1 (${t('rep.textoCpg')})`);
+  });
+
   it('el JSON no cambia con el idioma de la pantalla: es dato', async () => {
     const i = await informeDeEjemplo();
     const json = informeComoJson(i);

@@ -133,6 +133,20 @@ export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[]
       12,
     ),
   );
+  l.push(
+    r(
+      t('rep.texto', {
+        c:
+          i.entrada.codificacion.segun === 'solo-ascii'
+            ? t('rep.textoAscii')
+            : `${i.entrada.codificacion.nombre} (${
+                i.entrada.codificacion.segun === 'cpg' ? t('rep.textoCpg') : t('rep.textoBytes')
+              })`,
+      }),
+      'normal',
+      12,
+    ),
+  );
   for (const [ext, h] of Object.entries(i.entrada.huellas)) {
     l.push(r(`.${ext}  ${h}`, 'apoyo', 12));
   }

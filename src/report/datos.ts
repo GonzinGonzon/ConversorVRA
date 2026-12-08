@@ -62,6 +62,11 @@ export type Informe = {
     formato: string;
     crs: string;
     crsDeclaradoAMano: boolean;
+    /* Con qué codificación se leyó el texto del .dbf y de dónde salió esa
+       decisión. Va en el informe por el mismo motivo que el CRS declarado a
+       mano: quien revise el archivo en el monitor tiene que poder saber si un
+       nombre con acento lo leímos o lo adivinamos. */
+    codificacion: { nombre: string; segun: string };
     huellas: Record<string, string>;
   };
 
@@ -200,6 +205,10 @@ export function armarInforme(op: OpcionesInforme): Informe {
       formato: 'shapefile',
       crs: c.lectura.crsTexto,
       crsDeclaradoAMano: c.lectura.crs.clase === 'declarado',
+      codificacion: {
+        nombre: c.lectura.dbf.codificacion.nombre,
+        segun: c.lectura.dbf.codificacion.segun,
+      },
       huellas: c.lectura.huellas as Record<string, string>,
     },
     datos: {

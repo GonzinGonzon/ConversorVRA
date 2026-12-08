@@ -198,10 +198,20 @@ ${
 #licencias #agpl #dependencias #prescripcion-vra
 `;
 
-writeFileSync('docs/07-licencias-de-dependencias.md', md, 'utf8');
+/* El documento se regenera donde la carpeta existe. El repositorio publico no
+   lleva docs/ (ahi viven los documentos de diseno del proyecto, que no se
+   publican), y la revision de licencias tiene que andar igual: es parte de
+   `npm run verificar`, y hacerla fallar por una carpeta ausente deja sin
+   verificacion todo lo demas. */
+const DESTINO = 'docs/07-licencias-de-dependencias.md';
+let escrito = false;
+if (existsSync('docs')) {
+  writeFileSync(DESTINO, md, 'utf8');
+  escrito = true;
+}
 
 console.log(`Paquetes revisados: ${filas.length} (${filas.filter((f) => f.prod).length} de tiempo de ejecucion)`);
 for (const f of problemas) console.log(`  PROBLEMA  ${f.nombre}@${f.version}: ${f.licencia} — ${f.motivo}`);
-console.log(`Resultado en docs/07-licencias-de-dependencias.md`);
+console.log(escrito ? `Resultado en ${DESTINO}` : 'Sin docs/: no se escribio el documento.');
 console.log(problemas.length === 0 ? 'OK: todas compatibles con AGPL-3.0.' : `FALLA: ${problemas.length} por revisar.`);
 process.exit(problemas.length === 0 ? 0 : 1);

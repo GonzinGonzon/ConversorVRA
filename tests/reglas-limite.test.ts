@@ -4,7 +4,9 @@
    Casos F-R01 a F-R09 y F-R18. Las mediciones ya están probadas en medir.test.ts;
    acá se prueba qué severidad sale y qué queda no evaluado. */
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { interpolar } from '../src/i18n/index';
 import { auditar, bloqueos } from '../src/engine/motor';
 import { REGLAS_LIMITE } from '../src/engine/reglas-limite';
 import { buscarSolapes, medirRelacion, prepararMedicion } from '../src/engine/limite/medir';
@@ -546,6 +548,27 @@ describe('L08 · huecos en el límite', () => {
     expect(h?.sev).toBe('bloquea');
     expect(h?.alcance).toBe('limite');
     expect(h?.vars).toMatchObject({ n: 1, lot: 1 });
+  });
+
+  it('el texto que se ve habla de huecos y no deja ningún marcador suelto', async () => {
+    /* El texto de L08 estuvo definido dos veces en los tres idiomas y ganaba el
+       segundo, que era de vértices y pedía un «{max}» que esta regla no manda:
+       un hallazgo que bloquea mostraba el título equivocado y un marcador crudo.
+       Lo que lo evita de ahora en más es la prueba de claves repetidas en
+       tests/i18n.test.ts; esto fija lo que la persona tiene que leer. */
+    const c = await contexto(P0(), { lotes: [conHueco()] });
+    const h = auditarLimite({ ...c, perfil: perfilCon(true) }).hallazgos.find(
+      (x) => x.id === 'L08',
+    );
+    const dic: Record<string, string> = JSON.parse(
+      readFileSync(new URL('../i18n/es-AR.json', import.meta.url), 'utf8'),
+    );
+
+    const titulo = dic[h?.titulo ?? ''] ?? '';
+    const detalle = interpolar(dic[h?.detalle ?? ''] ?? '', h?.vars);
+    expect(titulo).toContain('huecos');
+    expect(detalle).toContain('1 huecos');
+    expect(detalle, 'quedó un marcador sin valor').not.toMatch(/\{\w+\}/);
   });
 
   it('no dice nada si el límite no tiene huecos', async () => {

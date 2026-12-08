@@ -17,6 +17,34 @@ const RESPALDO: Idioma = 'es-AR';
 const base = dic(RESPALDO);
 const otros = IDIOMAS.filter((i) => i !== RESPALDO);
 
+/** El texto crudo del archivo, para ver lo que `JSON.parse` ya descartó. */
+const crudo = (idioma: Idioma): string =>
+  readFileSync(new URL(`../i18n/${idioma}.json`, import.meta.url), 'utf8');
+
+describe('ninguna clave está escrita dos veces', () => {
+  /* **Por qué hace falta esta prueba.** `JSON.parse` acepta una clave repetida y
+     se queda con la última, en silencio. Las demás pruebas de este archivo leen
+     el diccionario ya parseado, así que para ellas la primera definición no
+     existe: la paridad entre idiomas da bien y los marcadores también.
+
+     Pasó de verdad. `fL08T` y `fL08D` quedaron definidas dos veces en los tres
+     idiomas: primero el texto de la regla L08 —que es la de los huecos del
+     límite y pasa {n} y {lot}— y después un texto de vértices que ninguna regla
+     usa. Ganaba el segundo, así que un hallazgo que bloquea la entrega mostraba
+     el título equivocado y un «{max}» crudo en pantalla, porque la regla nunca
+     manda esa variable. Nada lo agarraba. */
+  for (const idioma of IDIOMAS) {
+    it(`${idioma}: ninguna clave repetida`, () => {
+      const claves = [...crudo(idioma).matchAll(/^ {2}"([^"]+)":/gm)].map((m) => m[1] as string);
+      const vistas = new Set<string>();
+      const repetidas = claves.filter((k) => (vistas.has(k) ? true : (vistas.add(k), false)));
+      expect([...new Set(repetidas)], `claves repetidas en ${idioma}`).toEqual([]);
+      // y la cuenta de claves del archivo coincide con la del diccionario parseado
+      expect(vistas.size).toBe(Object.keys(dic(idioma)).length);
+    });
+  }
+});
+
 describe('paridad de los tres idiomas', () => {
   it('es-AR tiene claves', () => {
     expect(Object.keys(base).length).toBeGreaterThan(0);

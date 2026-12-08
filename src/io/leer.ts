@@ -60,7 +60,10 @@ export async function leerConjunto(c: Conjunto, op: OpcionesLectura): Promise<Le
   if (falta) throw new Error(falta);
 
   const shp = leerShp(bufferDe(c.partes.shp as Uint8Array), c.partes.shx ? bufferDe(c.partes.shx) : undefined);
-  const dbf = leerDbf(bufferDe(c.partes.dbf as Uint8Array));
+  /* El .cpg declara con qué codificación está escrito el texto del .dbf. QGIS lo
+     escribe y exporta en UTF-8; ArcGIS suele usar la página de códigos de Windows
+     y no siempre lo escribe. Sin el .cpg, el lector mira los bytes. */
+  const dbf = leerDbf(bufferDe(c.partes.dbf as Uint8Array), c.partes.cpg);
 
   const crs: Crs = c.partes.prj
     ? leerPrj(new TextDecoder('utf-8').decode(c.partes.prj))
