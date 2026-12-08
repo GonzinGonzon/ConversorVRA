@@ -24,7 +24,20 @@ export type Escritura = {
   shx: Uint8Array;
   dbf: Uint8Array;
   prj?: Uint8Array;
+  /** Declara en qué codificación está el texto del .dbf. Ver CPG_LATIN1. */
+  cpg: Uint8Array;
 };
+
+/* **Por qué se escribe un .cpg.** El .dbf no lleva su codificación adentro, así
+   que sin este archivo quien lee el que exportamos tiene que adivinar —que es
+   exactamente el problema que se arregló del lado de la lectura—. Un archivo de
+   nueve bytes evita que un nombre de lote con acento se vea mal en el monitor, o
+   en el QGIS de quien lo revise después.
+
+   Dice ISO-8859-1 porque es lo que el escritor escribe: un byte por carácter. Es
+   la etiqueta de la familia, no una preferencia; cambiarla sin cambiar
+   `textoABytes` sería mentir sobre el contenido. */
+export const CPG_LATIN1 = 'ISO-8859-1';
 
 /** WKT de WGS84, el que escriben las herramientas del rubro. */
 export const WKT_WGS84 =
@@ -117,6 +130,7 @@ export function escribirShapefile(
     shp,
     shx,
     dbf: escribirDbf(poligonos, campos),
+    cpg: textoABytes(CPG_LATIN1),
     ...(opciones.prj === null ? {} : { prj: textoABytes(opciones.prj ?? WKT_WGS84) }),
   };
 }

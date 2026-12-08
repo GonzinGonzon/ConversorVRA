@@ -177,7 +177,9 @@ async function leerLimiteShapefile(
     /* Un nombre por registro, si el .dbf trae una columna de texto que sirva
        (docs/06 §5.6). Sin eso, L02 muestra «Polígono 1, 2, 3…» y nadie sabe cuál
        es cuál. */
-    const nombres = conjunto.partes.dbf ? nombresDelDbf(conjunto.partes.dbf) : [];
+    const nombres = conjunto.partes.dbf
+      ? nombresDelDbf(conjunto.partes.dbf, conjunto.partes.cpg)
+      : [];
 
     /* Los anillos se clasifican POR ARCHIVO. Mezclar los de cuatro shapefiles y
        clasificarlos juntos hacía que el contorno de un lote quedara tomado como
@@ -301,10 +303,10 @@ const COLUMNAS_DE_NOMBRE = [
 ];
 
 /** Un nombre por registro del .dbf, o null donde no haya. */
-function nombresDelDbf(dbf: Uint8Array): (string | null)[] {
+function nombresDelDbf(dbf: Uint8Array, cpg: Uint8Array | undefined): (string | null)[] {
   let lectura;
   try {
-    lectura = leerDbf(bufferDe(dbf));
+    lectura = leerDbf(bufferDe(dbf), cpg);
   } catch {
     return []; // un .dbf ilegible no es motivo para rechazar el límite
   }

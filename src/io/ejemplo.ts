@@ -97,6 +97,7 @@ export function loteDeEjemplo(op: OpcionesEjemplo = {}) {
     { nombre: `${base}.shp`, datos: escrito.shp },
     { nombre: `${base}.shx`, datos: escrito.shx },
     { nombre: `${base}.dbf`, datos: escrito.dbf },
+    { nombre: `${base}.cpg`, datos: escrito.cpg },
   ];
   if (escrito.prj) entradas.push({ nombre: `${base}.prj`, datos: escrito.prj });
   return entradas;

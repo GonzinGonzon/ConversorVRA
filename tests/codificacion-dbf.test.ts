@@ -1,0 +1,209 @@
+/* La codificación del texto del .dbf.
+
+   **Por qué importa.** Las prescripciones entran desde QGIS y desde ArcGIS, y los
+   dos escriben el texto del .dbf distinto: QGIS exporta en UTF-8 y deja un .cpg
+   que lo declara; ArcGIS suele escribir en la página de códigos de Windows
+   (latin1 para el español) y muchas veces sin .cpg. Leer UTF-8 como si fuera
+   latin1 no falla: devuelve «CaÃ±ada» donde el archivo decía «Cañada».
+
+   Eso no es solo cosmético. El nombre del lote sale del .dbf del límite y es lo
+   primero del nombre del archivo de salida (D-163), así que un acento mal leído
+   viaja al archivo que entra al monitor. Y el nombre de columna mal leído es el
+   que la persona tiene que elegir en la pantalla de datos.
+
+   El .cpg ya se aceptaba en el conjunto de archivos pero no se consultaba. Estas
+   pruebas fijan las dos mitades: creerle al .cpg cuando está, y mirar los bytes
+   cuando no está —que no es adivinar, es la única pregunta con respuesta
+   verificable: una secuencia UTF-8 válida con acentos no aparece por casualidad
+   en un texto latin1. */
+
+import { describe, expect, it } from 'vitest';
+import { leerDbf } from '../src/io/dbf';
+import { CPG_LATIN1, escribirShapefile } from '../src/io/escribir';
+import { rect } from './fixtures/limites';
+
+type CampoCrudo = { nombre: string; tipo: string; largo: number };
+
+const UTF8 = (t: string): Uint8Array => new TextEncoder().encode(t);
+
+/** Un byte por carácter, que es lo que escribe una herramienta en latin1. */
+const LATIN1 = (t: string): Uint8Array => {
+  const b = new Uint8Array(t.length);
+  for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i) & 0xff;
+  return b;
+};
+
+/** Arma un .dbf mínimo codificando el texto con la función que se le pase.
+
+    No se usa `escribirShapefile` a propósito: ese escribe siempre en latin1, y
+    acá hace falta un archivo en UTF-8, como el que sale de QGIS. */
+function dbfCrudo(
+  campos: readonly CampoCrudo[],
+  filas: readonly string[][],
+  codificar: (t: string) => Uint8Array,
+): ArrayBuffer {
+  const largoFila = campos.reduce((a, c) => a + c.largo, 0) + 1;
+  const inicioDatos = 32 + campos.length * 32 + 1;
+  const b = new Uint8Array(inicioDatos + filas.length * largoFila + 1);
+  const v = new DataView(b.buffer);
+
+  b[0] = 0x03;
+  v.setUint32(4, filas.length, true);
+  v.setUint16(8, inicioDatos, true);
+  v.setUint16(10, largoFila, true);
+
+  campos.forEach((c, i) => {
+    const p = 32 + i * 32;
+    b.set(codificar(c.nombre).subarray(0, 10), p);
+    b[p + 11] = c.tipo.charCodeAt(0);
+    b[p + 16] = c.largo;
+  });
+  b[32 + campos.length * 32] = 0x0d;
+
+  let p = inicioDatos;
+  for (const fila of filas) {
+    b[p] = 0x20; // fila viva
+    let q = p + 1;
+    campos.forEach((c, i) => {
+      const bytes = codificar(fila[i] ?? '');
+      if (bytes.length > c.largo) throw new Error(`«${fila[i]}» no entra en ${c.largo} bytes`);
+      b.fill(0x20, q, q + c.largo); // el relleno del .dbf son espacios
+      b.set(bytes, q);
+      q += c.largo;
+    });
+    p += largoFila;
+  }
+  b[b.length - 1] = 0x1a;
+  return b.buffer;
+}
+
+/* «Cañada» mide 6 caracteres y 7 bytes en UTF-8: por eso los largos de campo van
+   holgados. Un .dbf declara el largo en BYTES, no en caracteres. */
+const CAMPOS: CampoCrudo[] = [
+  { nombre: 'Lote', tipo: 'C', largo: 16 },
+  { nombre: 'Dosis', tipo: 'N', largo: 8 },
+];
+const FILAS = [['Cañada Niña', '120'], ['Lote Ñandú', '85']];
+
+describe('la codificación del .dbf cuando el .cpg la declara', () => {
+  it('lee UTF-8 si el .cpg dice UTF-8', () => {
+    const l = leerDbf(dbfCrudo(CAMPOS, FILAS, UTF8), UTF8('UTF-8'));
+    expect(l.filas[0]?.['Lote']).toBe('Cañada Niña');
+    expect(l.filas[1]?.['Lote']).toBe('Lote Ñandú');
+    expect(l.codificacion.nombre).toBe('utf-8');
+    expect(l.codificacion.segun).toBe('cpg');
+  });
+
+  it('lee latin1 si el .cpg declara la página de códigos de Windows', () => {
+    const l = leerDbf(dbfCrudo(CAMPOS, FILAS, LATIN1), LATIN1('ISO-8859-1'));
+    expect(l.filas[0]?.['Lote']).toBe('Cañada Niña');
+    expect(l.codificacion.nombre).toBe('latin1');
+    expect(l.codificacion.segun).toBe('cpg');
+  });
+
+  it('acepta las formas en que las herramientas escriben el .cpg', () => {
+    for (const etiqueta of ['UTF-8', 'utf8', 'UTF8', '65001', 'cp65001']) {
+      const l = leerDbf(dbfCrudo(CAMPOS, FILAS, UTF8), UTF8(`${etiqueta}\r\n`));
+      expect(l.codificacion.nombre, etiqueta).toBe('utf-8');
+      expect(l.codificacion.segun, etiqueta).toBe('cpg');
+    }
+    for (const etiqueta of ['ISO-8859-1', 'LATIN1', 'ANSI', 'windows-1252', '1252']) {
+      const l = leerDbf(dbfCrudo(CAMPOS, FILAS, LATIN1), UTF8(etiqueta));
+      expect(l.codificacion.nombre, etiqueta).toBe('latin1');
+      expect(l.codificacion.segun, etiqueta).toBe('cpg');
+    }
+  });
+
+  it('no le cree a un .cpg que dice algo que no reconoce: mira los bytes y avisa', () => {
+    const l = leerDbf(dbfCrudo(CAMPOS, FILAS, UTF8), UTF8('KOI8-R'));
+    expect(l.filas[0]?.['Lote']).toBe('Cañada Niña');
+    expect(l.codificacion.segun).toBe('contenido');
+    expect(l.codificacion.declarada).toBe('KOI8-R');
+    expect(l.avisos.join(' ')).toContain('KOI8-R');
+  });
+});
+
+describe('la codificación del .dbf cuando no hay .cpg', () => {
+  it('reconoce UTF-8 por los bytes', () => {
+    const l = leerDbf(dbfCrudo(CAMPOS, FILAS, UTF8));
+    expect(l.filas[0]?.['Lote']).toBe('Cañada Niña');
+    expect(l.filas[1]?.['Lote']).toBe('Lote Ñandú');
+    expect(l.codificacion.nombre).toBe('utf-8');
+    expect(l.codificacion.segun).toBe('contenido');
+    expect(l.codificacion.declarada).toBe(null);
+  });
+
+  it('reconoce latin1 por los bytes', () => {
+    const l = leerDbf(dbfCrudo(CAMPOS, FILAS, LATIN1));
+    expect(l.filas[0]?.['Lote']).toBe('Cañada Niña');
+    expect(l.filas[1]?.['Lote']).toBe('Lote Ñandú');
+    expect(l.codificacion.nombre).toBe('latin1');
+    expect(l.codificacion.segun).toBe('contenido');
+  });
+
+  it('con todo el texto en ASCII dice que da igual, en vez de inventar una', () => {
+    const l = leerDbf(dbfCrudo(CAMPOS, [['Lote 7', '120']], UTF8));
+    expect(l.filas[0]?.['Lote']).toBe('Lote 7');
+    /* Las dos codificaciones dan el mismo resultado byte a byte, así que decir
+       «es UTF-8» sería afirmar algo que el archivo no dice (regla 6). */
+    expect(l.codificacion.segun).toBe('solo-ascii');
+  });
+});
+
+describe('el nombre de columna también lleva la codificación', () => {
+  it('lee un nombre de columna con acento escrito en UTF-8', () => {
+    /* El nombre de columna entra en 10 BYTES, no 10 caracteres: «Año» son 4
+       bytes en UTF-8. Es el nombre que la persona después tiene que elegir en la
+       pantalla de datos, así que mal leído la deja eligiendo «AÃ±o». */
+    const campos: CampoCrudo[] = [
+      { nombre: 'Año', tipo: 'C', largo: 8 },
+      { nombre: 'Dosis', tipo: 'N', largo: 8 },
+    ];
+    const l = leerDbf(dbfCrudo(campos, [['2026', '120']], UTF8), UTF8('UTF-8'));
+    expect(l.campos.map((c) => c.nombre)).toEqual(['Año', 'Dosis']);
+  });
+});
+
+describe('lo que escribimos también declara su codificación', () => {
+  it('la escritura trae un .cpg y dice lo que el escritor escribe de verdad', () => {
+    const e = escribirShapefile(
+      [{ anillos: [rect(0, 0, 0.001, 0.001)], atributos: { Lote: 'Cañada', Dosis: 120 } }],
+      [
+        { nombre: 'Lote', tipo: 'C', largo: 16, decimales: 0 },
+        { nombre: 'Dosis', tipo: 'N', largo: 8, decimales: 0 },
+      ],
+    );
+    expect(new TextDecoder('latin1').decode(e.cpg)).toBe(CPG_LATIN1);
+  });
+
+  it('ida y vuelta: un nombre con acento sale y vuelve igual', () => {
+    /* Esto es el lazo cerrado: si el .cpg que escribimos no coincidiera con los
+       bytes que escribimos, nuestro propio archivo se leería mal. */
+    const e = escribirShapefile(
+      [{ anillos: [rect(0, 0, 0.001, 0.001)], atributos: { Lote: 'Cañada Niña', Dosis: 120 } }],
+      [
+        { nombre: 'Lote', tipo: 'C', largo: 16, decimales: 0 },
+        { nombre: 'Dosis', tipo: 'N', largo: 8, decimales: 0 },
+      ],
+    );
+    const l = leerDbf(e.dbf.buffer as ArrayBuffer, e.cpg);
+    expect(l.codificacion).toEqual({ nombre: 'latin1', segun: 'cpg', declarada: CPG_LATIN1 });
+    expect(l.filas[0]?.['Lote']).toBe('Cañada Niña');
+  });
+});
+
+describe('lo que ya andaba sigue andando', () => {
+  it('un .dbf de puro ASCII se lee igual que antes, con y sin .cpg', () => {
+    const filas = [['Zona A', '120'], ['Zona B', '85']];
+    const sin = leerDbf(dbfCrudo(CAMPOS, filas, LATIN1));
+    const con = leerDbf(dbfCrudo(CAMPOS, filas, LATIN1), UTF8('UTF-8'));
+    expect(sin.filas).toEqual(con.filas);
+    expect(sin.filas[0]).toEqual({ Lote: 'Zona A', Dosis: 120 });
+  });
+
+  it('los números no se tocan: siguen siendo números', () => {
+    const l = leerDbf(dbfCrudo(CAMPOS, FILAS, UTF8));
+    expect(l.filas[0]?.['Dosis']).toBe(120);
+    expect(l.filas[1]?.['Dosis']).toBe(85);
+  });
+});
