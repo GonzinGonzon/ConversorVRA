@@ -191,7 +191,7 @@ describe('el informe declara lo que tiene que declarar', () => {
     const i = await informeDeEjemplo();
     expect(i.entrada.codificacion).toEqual({ nombre: 'latin1', segun: 'cpg' });
 
-    const renglones = renglonesDelInforme(i, t).map((r) => r.texto);
+    const renglones = renglonesDelInforme(i, t, 'es-AR').map((r) => r.texto);
     const linea = renglones.find((x) => x.startsWith('Texto del .dbf:'));
     expect(linea).toBe(`Texto del .dbf: latin1 (${t('rep.textoCpg')})`);
   });

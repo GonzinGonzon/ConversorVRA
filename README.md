@@ -90,6 +90,39 @@ npm run verificar    # todo lo anterior, en orden
 node scripts/icono.mjs   # regenera los íconos de la app instalable
 ```
 
+## Pruebas
+
+Las pruebas viven en `tests/`, una por tema, y se corren con **vitest**:
+
+```bash
+npm test                 # todas, una vez
+npm test reglas          # solo las que tienen «reglas» en el nombre del archivo
+npm run test:watch       # se vuelven a correr solas al guardar un archivo
+```
+
+Están en `tests/*.test.ts`, en el mismo idioma que el código, y **cada una explica
+arriba qué fija y por qué**: no son una lista de comprobaciones sino el registro de
+lo que no tiene que volver a pasar. Varias nombran el error que les dio origen.
+
+Los datos que usan los arma el código, no hay archivos de clientes en el
+repositorio: la geometría sale de `tests/fixtures/limites.ts` y los shapefile se
+escriben con el escritor del propio proyecto, así que una prueba que falla se puede
+reproducir sin tener el archivo de nadie.
+
+### Probar con tus propios archivos
+
+`archivos-locales/` es para eso. Poné ahí un shapefile —o el `.zip`— y:
+
+```bash
+npm test archivos-locales
+```
+
+Imprime una ficha por archivo: coordenadas, con qué codificación se leyó el texto,
+geometrías, superficie y columnas. Con la carpeta vacía la prueba se saltea.
+
+**Lo que pongas ahí no se versiona nunca** (está en `.gitignore`). Las instrucciones
+completas, y qué revisa y qué no, en `archivos-locales/LEEME.md`.
+
 ## Instalación y uso sin conexión
 
 Es una PWA: desde el menú del navegador, «Instalar» o «Agregar a la pantalla de
@@ -107,6 +140,7 @@ mismo origen.
 | Términos de uso, los tres idiomas | `content/legal/` |
 | Cómo agregar un perfil de equipo | `data/perfiles/LEEME.md` |
 | Perfiles de equipos | `data/perfiles/` |
+| Probar con tus propios archivos | `archivos-locales/LEEME.md` |
 | Seguridad | `SECURITY.md` |
 
 Los documentos de diseño del proyecto —producto, interfaz, plan y registro de
