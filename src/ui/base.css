@@ -791,9 +791,15 @@ textarea {
 /* El logo del medio de pago adentro del botón: alto fijo para que no empuje el
    texto ni cambie el alto del botón si el archivo tiene otra proporción. */
 .logo-pago {
-  height: 20px;
+  /* 28 px y no 20. El botón dice «Aportar con» y el nombre lo pone el logo, así
+     que las dos líneas del nombre tienen que leerse. A 20 px medían 5 px de alto
+     y eran una mancha: servían de marquita al lado de un texto que ya decía el
+     nombre, no para decirlo. */
+  height: 28px;
   width: auto;
   flex: 0 0 auto;
+  /* El logo va después del texto y `.boton` no tiene `gap`. */
+  margin-left: var(--e2);
 }
 
 /* Cuál de los dos logos de Mercado Pago se ve.

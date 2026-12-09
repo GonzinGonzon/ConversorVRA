@@ -23,7 +23,7 @@ import { APORTES, CORREO_DE_REPORTES, ENLACE_EXTERNO, ESPINAL } from '../src/con
 
 describe('los datos de cobro', () => {
   it('los montos de Mercado Pago van a los enlaces que creó Gon', () => {
-    expect(APORTES.mercadoPago.unaVez.montos).toEqual([
+    expect(APORTES.mercadoPago.montos).toEqual([
       { monto: 5000, url: 'https://mpago.la/1mYSPf1' },
       { monto: 10000, url: 'https://mpago.la/2hcJVgj' },
       { monto: 20000, url: 'https://mpago.la/1QXst3B' },
@@ -32,19 +32,18 @@ describe('los datos de cobro', () => {
   });
 
   it('el enlace de monto libre es el de Gon', () => {
-    expect(APORTES.mercadoPago.unaVez.abierto).toBe(
-      'https://link.mercadopago.com.ar/gonzaloamieva',
-    );
+    expect(APORTES.mercadoPago.abierto).toBe('https://link.mercadopago.com.ar/gonzaloamieva');
   });
 
-  it('no hay aporte mensual, y la pantalla no lo promete', () => {
-    /* Decisión de Gon del 09-12-2026 (D-184): no va. Con el canal mensual vacío,
-       `Aportes.tsx` no muestra ni el selector de frecuencia ni la lista de lo que
-       se recibe aportando todos los meses. Si alguien llena esto, las dos cosas
-       reaparecen solas —para eso quedó el andamiaje— y entonces la app empieza a
-       prometer algo mensual. Que no pase sin querer. */
-    expect(APORTES.mercadoPago.mensual.abierto).toBeNull();
-    expect(APORTES.mercadoPago.mensual.montos).toEqual([]);
+  it('no hay aporte mensual en ningún lado', () => {
+    /* Decisión de Gon del 09-12-2026: no va (D-184), y el andamiaje se sacó en vez
+       de dejarlo esperando (D-186). Antes esto era un canal vacío; ahora no existe.
+       Lo que se fija acá es que no vuelva de callado: si alguien agrega un canal
+       mensual, el aporte deja de ser «una vez» y la pantalla empieza a prometer
+       algo que Gon no decidió. */
+    expect(APORTES.mercadoPago).not.toHaveProperty('mensual');
+    expect(APORTES.mercadoPago).not.toHaveProperty('unaVez');
+    expect(JSON.stringify(APORTES)).not.toMatch(/mensual|suscrip|subscription/i);
   });
 
   it('el alias y el titular de la transferencia son los de Gon', () => {
@@ -61,10 +60,8 @@ describe('los datos de cobro', () => {
 
   it('todo canal de cobro va por https y a un host de Mercado Pago', () => {
     const urls = [
-      APORTES.mercadoPago.unaVez.abierto,
-      ...APORTES.mercadoPago.unaVez.montos.map((m) => m.url),
-      APORTES.mercadoPago.mensual.abierto,
-      ...APORTES.mercadoPago.mensual.montos.map((m) => m.url),
+      APORTES.mercadoPago.abierto,
+      ...APORTES.mercadoPago.montos.map((m) => m.url),
     ].filter((u): u is string => u !== null);
 
     expect(urls.length).toBeGreaterThan(0);

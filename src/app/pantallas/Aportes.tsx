@@ -1,8 +1,12 @@
 /* Página de aportes.
 
-   La estructura es la de una donación: primero cada cuánto, después cuánto, y un
-   solo botón. No una tarjeta por método de pago, que obligaba a elegir la
-   plataforma antes de decidir el aporte.
+   La estructura es la de una donación: se elige cuánto y hay un solo botón. No una
+   tarjeta por método de pago, que obligaba a elegir la plataforma antes de decidir
+   el aporte.
+
+   Hubo un paso más arriba —cada cuánto, una vez o todos los meses— y se fue entero
+   el 09-12-2026: Gon decidió que no hay suscripción (D-184) y el andamiaje se sacó
+   en vez de dejarlo esperando (D-186).
 
    El orden de los dos grupos depende del idioma: es-AR muestra Argentina primero;
    en y pt-BR muestran el exterior primero, porque Mercado Pago cobra en pesos
@@ -18,7 +22,7 @@
 
 import { useState } from 'preact/hooks';
 import { moneda } from '../../i18n/formato';
-import { APORTES, ENLACE_EXTERNO, type Frecuencia } from '../../config/espinal';
+import { APORTES, ENLACE_EXTERNO } from '../../config/espinal';
 import type { Props } from './tipos';
 
 /** El alias, con un botón para copiarlo.
@@ -73,51 +77,23 @@ function Alias({ t }: { t: Props['t'] }) {
   );
 }
 
-/** El selector: cada cuánto, cuánto, y un botón.
+/** El selector: cuánto, y un botón.
 
-    Cada combinación de frecuencia y monto es un enlace distinto de Mercado Pago, y
-    los enlaces los da Gon. Una combinación sin enlace no se muestra: la app no
-    arma una URL de pago inventando parámetros. */
+    Cada monto es un enlace distinto de Mercado Pago, y los enlaces los da Gon. Un
+    monto sin enlace no se muestra: la app no arma una URL de pago inventando
+    parámetros. */
 function Selector({ t, idioma }: { t: Props['t']; idioma: Props['idioma'] }) {
-  const [frecuencia, setFrecuencia] = useState<Frecuencia>('unaVez');
   /** `null` = «Otro monto», que va al enlace de monto abierto. */
   const [monto, setMonto] = useState<number | null>(null);
 
-  const hayMensual = APORTES.mercadoPago.mensual.abierto !== null ||
-    APORTES.mercadoPago.mensual.montos.length > 0;
-  const canal = APORTES.mercadoPago[frecuencia];
-  const elegido = monto === null ? null : canal.montos.find((m) => m.monto === monto) ?? null;
+  const canal = APORTES.mercadoPago;
+  const elegido = monto === null ? null : (canal.montos.find((m) => m.monto === monto) ?? null);
   const destino = elegido ? elegido.url : canal.abierto;
-
-  /* Si eligió un monto por única vez y ese mismo monto existe como mensual, se
-     ofrece en una línea. Sin modal y sin preseleccionarlo: es una oferta, no un
-     cambio hecho a sus espaldas. */
-  const mismoMensual =
-    frecuencia === 'unaVez' && monto !== null
-      ? (APORTES.mercadoPago.mensual.montos.find((m) => m.monto === monto) ?? null)
-      : null;
 
   return (
     <section class="tarjeta aporte">
       <h3>{t('uMpLinkT')}</h3>
       <p>{t('uMpLinkD')}</p>
-
-      {hayMensual ? (
-        <fieldset class="grupo">
-          <legend>{t('uFreqT')}</legend>
-          {(['unaVez', 'mensual'] as const).map((f) => (
-            <label key={f} class="opcion">
-              <input
-                type="radio"
-                name="frecuencia"
-                checked={frecuencia === f}
-                onChange={() => setFrecuencia(f)}
-              />
-              <span>{t(f === 'unaVez' ? 'uFreqUna' : 'uFreqMes')}</span>
-            </label>
-          ))}
-        </fieldset>
-      ) : null}
 
       {canal.montos.length > 0 ? (
         <fieldset class="grupo">
@@ -142,40 +118,47 @@ function Selector({ t, idioma }: { t: Props['t']; idioma: Props['idioma'] }) {
         </fieldset>
       ) : null}
 
-      {mismoMensual ? (
-        <p class="apoyo">
-          {t('uMensualSug', { v: moneda(mismoMensual.monto, idioma) })}{' '}
-          <button type="button" class="enlace" onClick={() => setFrecuencia('mensual')}>
-            {t('uMensualPasar')}
-          </button>
-        </p>
-      ) : null}
-
       {destino ? (
         <div class="fila">
-          <a class="boton" href={destino} {...ENLACE_EXTERNO}>
-            {/* Los dos logos van como archivos propios, nunca desde el CDN de
-                Mercado Pago: un `<img>` a un tercero es un pedido de red en tiempo
-                de ejecución (regla 2). Van los dos porque este botón invierte el
-                fondo de la página y cada archivo sirve en un tema; cuál se ve lo
-                decide el CSS. Son decorativos: el botón ya dice con qué se paga,
-                así que van con `alt` vacío para que no se lea dos veces —y con dos
-                imágenes, para que no se lea tres. */}
+          <a
+            class="boton"
+            href={destino}
+            aria-label={t('uMpLinkAria')}
+            {...ENLACE_EXTERNO}
+          >
+            {/* A la vista el nombre aparece una sola vez y lo pone el logo: el
+                texto es «Aportar con» y ahí termina (pedido de Gon, 09-12-2026). El
+                logo va después del texto porque las tres frases terminan nombrando
+                a Mercado Pago.
+
+                Para quien escucha, el nombre lo pone el `aria-label` con la frase
+                entera, y las dos imágenes van con `alt` vacío. Se podría haber
+                confiado en el `alt` de la visible, pero acá hay dos imágenes y una
+                la esconde el CSS: eso deja el anuncio dependiendo de cómo cada
+                lector trate un `display: none`, y en un botón de pago el nombre no
+                puede quedar sujeto a eso. Con el `aria-label` se dice una vez,
+                completo y en el idioma elegido, se muestre la imagen que se
+                muestre. El texto visible es el principio de esa frase, así que
+                quien maneja la voz puede decir «Aportar con» y funciona.
+
+                Van los dos archivos porque este botón invierte el fondo de la
+                página y cada uno sirve en un tema. Son archivos propios, nunca el
+                CDN de Mercado Pago (regla 2). */}
+            {t('uMpLinkCta')}
             <img
               class="logo-pago logo-pago-pluma"
               src={APORTES.logoMercadoPago.pluma}
               alt=""
-              width="49"
-              height="20"
+              width="69"
+              height="28"
             />
             <img
               class="logo-pago logo-pago-color"
               src={APORTES.logoMercadoPago.color}
               alt=""
-              width="49"
-              height="20"
+              width="69"
+              height="28"
             />
-            {t('uMpLinkCta')}
           </a>
         </div>
       ) : null}
@@ -184,9 +167,6 @@ function Selector({ t, idioma }: { t: Props['t']; idioma: Props['idioma'] }) {
 }
 
 export function Aportes({ t, ir, e, idioma }: Props) {
-  const hayMensual =
-    APORTES.mercadoPago.mensual.abierto !== null || APORTES.mercadoPago.mensual.montos.length > 0;
-
   const argentina = (
     <div key="ar">
       <h2>{t('sup.ar.title')}</h2>
@@ -230,21 +210,6 @@ export function Aportes({ t, ir, e, idioma }: Props) {
           <li>{t('uPay3')}</li>
         </ul>
       </section>
-
-      {/* Lo que se recibe aportando todos los meses solo se promete si hay una
-          forma de aportar todos los meses. Mientras no la haya, la lista no está. */}
-      {hayMensual ? (
-        <section>
-          <h2>{t('uGetT')}</h2>
-          <ul>
-            <li>{t('uGet1')}</li>
-            <li>{t('uGet2')}</li>
-            <li>{t('uGet3')}</li>
-            <li>{t('uGet4')}</li>
-            <li>{t('uGet5')}</li>
-          </ul>
-        </section>
-      ) : null}
 
       <h2>{t('uWayT')}</h2>
       {idioma === 'es-AR' ? [argentina, exterior] : [exterior, argentina]}
