@@ -47,9 +47,6 @@ export const ESPINAL = {
     y esto queda a la vista de cualquiera que lo lea. */
 export const CORREO_DE_REPORTES = 'contacto@espinal.com.ar';
 
-/** Cada cuánto se aporta. Una por vez o todos los meses. */
-export type Frecuencia = 'unaVez' | 'mensual';
-
 /** Un monto sugerido con SU enlace. El enlace lo crea Gon en Mercado Pago: la app
     no arma URLs de pago agregándole parámetros a otra, que es como se inventa un
     cobro que después no coincide. Sin enlace, el monto no se muestra. */
@@ -63,43 +60,33 @@ export type CanalDeAporte = {
 };
 
 export const APORTES = {
-  /** Los enlaces de Mercado Pago, por frecuencia.
+  /** Los enlaces de Mercado Pago. Un solo canal: se aporta una vez.
+
+      **No hay aporte mensual y no va a haberlo** (D-184, cierra P-58; D-186 sacó
+      el andamiaje). Antes esto tenía dos canales, `unaVez` y `mensual`, y el
+      mensual vacío. Gon decidió el 09-12-2026 que la suscripción no va, así que
+      el canal vacío se fue y con él el selector de frecuencia, la lista de «qué
+      recibís si aportás todos los meses» y 11 claves de texto por idioma. Si
+      algún día vuelve, vuelve con su decisión y su código: es menos trabajo que
+      dejar once textos que nadie lee esperando por las dudas.
 
       Los montos los define Gon y cada uno necesita su propio enlace creado en
-      Mercado Pago (P-58). Mientras la lista esté vacía, la pantalla muestra solo el
-      botón de monto abierto: no se inventa ningún monto ni ninguna URL.
-
-      Si los planes mensuales terminan viviendo en otro host que
-      `link.mercadopago.com.ar`, hay que declararlo en
-      `scripts/origenes-permitidos.json` o `npm run red` va a fallar. */
+      Mercado Pago. Con la lista vacía, la pantalla muestra solo el botón de monto
+      abierto: no se inventa ningún monto ni ninguna URL. */
   mercadoPago: {
-    unaVez: {
-      /* Monto libre, que pasó Gon el 01-12-2026 (D-148). */
-      abierto: 'https://link.mercadopago.com.ar/gonzaloamieva',
-      /* Los cuatro montos que creó Gon en Mercado Pago el 07-12-2026 (D-166).
-         Cada uno es un enlace propio: la app no arma URLs de pago. Van de menor a
-         mayor y así se muestran. El host es `mpago.la`, el acortador de Mercado
-         Pago, y está declarado en `scripts/origenes-permitidos.json`. */
-      montos: [
-        { monto: 5000, url: 'https://mpago.la/1mYSPf1' },
-        { monto: 10000, url: 'https://mpago.la/2hcJVgj' },
-        { monto: 20000, url: 'https://mpago.la/1QXst3B' },
-        { monto: 50000, url: 'https://mpago.la/1dhRajH' },
-      ],
-    } as CanalDeAporte,
-    mensual: {
-      /* No hay aporte mensual, y ya no es un pendiente: lo decidió Gon el
-         09-12-2026 (D-184, cierra P-58). Queda en cero y la pantalla se acomoda
-         sola, que es como estuvo siempre: sin enlace no se muestra el selector de
-         frecuencia ni la lista de lo que se recibe aportando todos los meses. No se
-         promete algo que no se puede hacer.
-
-         El andamiaje de lo mensual sigue en pie a propósito: el día que Gon cree
-         una suscripción, se llena esto y vuelve a aparecer sin tocar la pantalla. */
-      abierto: null,
-      montos: [],
-    } as CanalDeAporte,
-  },
+    /* Monto libre, que pasó Gon el 01-12-2026 (D-148). */
+    abierto: 'https://link.mercadopago.com.ar/gonzaloamieva',
+    /* Los cuatro montos que creó Gon en Mercado Pago el 07-12-2026 (D-166).
+       Cada uno es un enlace propio: la app no arma URLs de pago. Van de menor a
+       mayor y así se muestran. El host es `mpago.la`, el acortador de Mercado
+       Pago, y está declarado en `scripts/origenes-permitidos.json`. */
+    montos: [
+      { monto: 5000, url: 'https://mpago.la/1mYSPf1' },
+      { monto: 10000, url: 'https://mpago.la/2hcJVgj' },
+      { monto: 20000, url: 'https://mpago.la/1QXst3B' },
+      { monto: 50000, url: 'https://mpago.la/1dhRajH' },
+    ],
+  } as CanalDeAporte,
 
   /** El logo de Mercado Pago para el botón de aporte (D-185, cierra P-66).
 
