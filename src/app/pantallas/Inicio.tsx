@@ -2,6 +2,7 @@ import { Pasadas } from '../../ui/Pasadas';
 import { Instalar } from '../../ui/Instalar';
 import { cargarEjemplo } from '../cargar';
 import { BloqueEspinal } from '../../ui/Espinal';
+import { PedirEquipo } from '../../ui/PedirEquipo';
 import type { Props } from './tipos';
 
 export function Inicio({ e, set, t, ir }: Props) {
@@ -47,6 +48,11 @@ export function Inicio({ e, set, t, ir }: Props) {
       {/* Después de las tres tarjetas: primero se entiende qué hace, y recién
           ahí tiene sentido ofrecerla para llevar al lote (D-173). */}
       <Instalar t={t} />
+
+      {/* El que entró a revisar un archivo que le mandaron nunca llega al paso 7,
+          donde está el «¿te funcionó?». Acá lo encuentra, y también el que vuelve
+          con un monitor que no está en la lista. */}
+      <PedirEquipo t={t} />
 
       <BloqueEspinal t={t} />
     </>

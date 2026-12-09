@@ -20,6 +20,7 @@
 
 import { useRef, useState } from 'preact/hooks';
 import { Banda } from '../../ui/Banda';
+import { PedirEquipo } from '../../ui/PedirEquipo';
 import { entero } from '../../i18n/formato';
 import { leerArchivos } from '../../io/leer';
 import { bajar } from '../destinos';
@@ -253,6 +254,11 @@ export function EquipoPropio({ e, set, t, idioma }: Props) {
           </div>
         </>
       ) : null}
+
+      {/* Último, y fuera de la condición: el que abrió esto porque su monitor no
+          está tiene que poder pedirlo igual, haya conseguido armar el perfil o no.
+          Sale con lo que ya escribió arriba. */}
+      <PedirEquipo t={t} declarado={datos} clase="" />
     </details>
   );
 }
