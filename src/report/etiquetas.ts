@@ -41,6 +41,7 @@ export const CLAVE_MOTIVO: Record<Motivo, Clave> = {
 export const CLAVE_CAMPO: Record<CampoDePerfil, Clave> = {
   'salida.carpeta': 'campo.carpeta',
   'salida.largoNombre': 'campo.largo',
+  'salida.formatos': 'campo.formatos',
   'geometria.crs': 'campo.crs',
   'geometria.limite': 'campo.limite',
   'geometria.limiteSinHuecos': 'campo.limiteHuecos',

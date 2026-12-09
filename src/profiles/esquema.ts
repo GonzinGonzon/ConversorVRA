@@ -23,6 +23,7 @@ export type Medio = 'usb' | 'microsd' | 'nube' | 'app';
 export type CampoDePerfil =
   | 'salida.carpeta'
   | 'salida.largoNombre'
+  | 'salida.formatos'
   | 'geometria.crs'
   | 'geometria.limite'
   | 'geometria.limiteSinHuecos'
@@ -35,6 +36,7 @@ export type CampoDePerfil =
 export const CAMPOS_DE_PERFIL: readonly CampoDePerfil[] = [
   'salida.carpeta',
   'salida.largoNombre',
+  'salida.formatos',
   'geometria.crs',
   'geometria.limite',
   'geometria.limiteSinHuecos',
@@ -225,6 +227,7 @@ export function datosQueFaltan(p: Perfil): CampoDePerfil[] {
   const faltan: CampoDePerfil[] = [];
   if (!p.salida.carpeta) faltan.push('salida.carpeta');
   if (!p.salida.largoNombre) faltan.push('salida.largoNombre');
+  if (!p.salida.formatos?.length) faltan.push('salida.formatos');
   if (p.geometria.crs === undefined) faltan.push('geometria.crs');
   if (!p.geometria.limite) faltan.push('geometria.limite');
   if (p.geometria.multiparte === undefined) faltan.push('geometria.multiparte');

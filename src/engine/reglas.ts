@@ -11,7 +11,7 @@ import { ES_NUMERICO } from '../io/dbf';
 import { revisarGeometria } from '../io/geometria';
 import { clasificarDatum } from '../io/datums';
 import { baseDe, factorDelTotal, sePuedeConvertir } from '../config/unidades';
-import type { UnidadLimite } from '../profiles/esquema';
+import type { FormatoSalida, UnidadLimite } from '../profiles/esquema';
 import type { Clave } from '../i18n/index';
 
 /* ---------- G01: archivo completo y legible ---------- */
@@ -774,6 +774,46 @@ export function totalDeProducto(c: Contexto): number | null {
 }
 
 /** Las 15 con ★ de docs/01 §5, más G06, que la lectura ya permite evaluar gratis. */
+/* ---------- P11: el equipo acepta el formato que la app escribe ---------- */
+/* La app exporta shapefile y nada más (D-142), pero hasta ahora nada comprobaba
+   que el equipo lo leyera. El esquema admite `iso-xml`, `geojson`, `kml`,
+   `geotiff` y `json`, así que un perfil que declarara solo `iso-xml` dejaba que la
+   persona se llevara al lote un archivo que el equipo no abre, sin una palabra
+   (P-52).
+
+   **Bloquea**, y no advierte, porque de este lado no hay arreglo: la app no sabe
+   escribir esos formatos. Advertir sería dejar seguir hacia un archivo que no
+   sirve, y eso se descubre en el lote.
+
+   Un perfil que no declara formatos queda **sin evaluar**, no aprobado: `formatos`
+   es opcional en el esquema y la mayoría de los perfiles de hoy no lo trae. Eso lo
+   dice el paso 1 por `pideDelPerfil`, antes de cargar el archivo. */
+
+/** Lo único que escribe esta app. Si alguna vez escribe otra cosa, esto crece y
+    la regla sigue sirviendo sin tocarla. */
+const FORMATOS_QUE_ESCRIBE: readonly FormatoSalida[] = ['shapefile'];
+
+const P11: Regla = {
+  id: 'P11',
+  que: 'el equipo acepta el formato que la app escribe',
+  aplicaA: 'prescripcion',
+  pideDelPerfil: ['salida.formatos'],
+  evaluar: (c) => {
+    if (!c.perfil) return nada;
+    const declarados = c.perfil.salida.formatos;
+    if (!declarados?.length) return noSePuede('P11', 'salida.formatos');
+    if (declarados.some((f) => FORMATOS_QUE_ESCRIBE.includes(f))) return nada;
+    return soloHallazgos({
+      id: 'P11',
+      sev: 'bloquea',
+      titulo: 'rP11T',
+      detalle: 'rP11D',
+      vars: { v: declarados.join(', '), esc: FORMATOS_QUE_ESCRIBE.join(', ') },
+      seConfirma: false,
+    });
+  },
+};
+
 export const REGLAS: readonly Regla[] = [
   G01,
   G02,
@@ -788,6 +828,7 @@ export const REGLAS: readonly Regla[] = [
   P05,
   P06,
   P09,
+  P11,
   M04,
   M05,
   A01,
