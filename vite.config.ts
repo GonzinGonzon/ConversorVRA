@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig } from 'vitest/config';
@@ -40,9 +41,29 @@ const CSP = [
 
    Solo responde pedidos GET del mismo origen. Un pedido a otro dominio ni se mira,
    que es lo que corresponde a una app que no habla con nadie (regla 2). */
-const serviceWorker = (version: string, archivos: readonly string[]): string => `/* Generado en el build. No editar a mano. */
-const CACHE = 'app-v${version}';
-const ARCHIVOS = ${JSON.stringify(['./', ...archivos], null, 2)};
+export const serviceWorker = (version: string, archivos: readonly string[]): string => {
+  const lista = ['./', ...archivos];
+  /* El nombre del cache sale del contenido del build y no de la version escrita a
+     mano en el package.json (P-75).
+
+     Con un nombre fijo, el `activate` -que borra todo cache que no se llame como el
+     actual- no tenia nunca nada que borrar: los archivos del build nuevo se SUMABAN
+     a los del viejo, y el cache crecia en cada publicacion, en el dispositivo de la
+     persona. Medido sobre el sitio vivo el 09-12-2026: 29 entradas para un build de
+     28, con dos `index-*.js` adentro.
+
+     La huella sale de la lista de archivos, que ya lleva la huella de cada uno: si
+     cambia cualquier archivo, cambia el nombre del cache. Y es la misma lista para
+     el mismo build, asi que compilar dos veces sin tocar nada no obliga a volver a
+     bajar la app.
+
+     El orden lo da el ciclo del service worker y es el que importa: `activate` corre
+     recien cuando el `addAll` del `install` termino, asi que el cache viejo se borra
+     con el nuevo ya completo. Nunca antes, que dejaria a alguien sin la app. */
+  const huella = createHash('sha256').update(lista.join('\n')).digest('hex').slice(0, 12);
+  return `/* Generado en el build. No editar a mano. */
+const CACHE = 'app-v${version}-${huella}';
+const ARCHIVOS = ${JSON.stringify(lista, null, 2)};
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -75,6 +96,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(caches.match(pedido).then((r) => r || fetch(pedido)));
 });
 `;
+};
 
 /** Los archivos de `public/`, que se copian al build sin pasar por el paquete. */
 function archivosPublicos(dir = 'public', prefijo = ''): string[] {
