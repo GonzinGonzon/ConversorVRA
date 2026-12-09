@@ -1,20 +1,58 @@
 # Conversor de prescripciones
 
-Web app gratuita e instalable que **convierte una prescripción de aplicación variable
-para el equipo que la va a aplicar**. Cargás el shapefile, elegís el equipo, y sale el
-archivo con los nombres, la columna y la unidad que ese equipo pide, más un mapa de
-prueba y un informe de auditoría.
+**Español** · [English](README.en.md) · [Português](README.pt-BR.md)
 
-Antes te dice qué puede fallar: sistema de coordenadas, nombres de campos, límites de
-polígonos, unidades, dosis fuera de rango y balance de producto.
+Web app gratuita e instalable que **convierte una prescripción de aplicación variable
+para el equipo que la va a aplicar**, y te dice qué puede fallar antes de que salgas
+al lote.
 
 **Todo se procesa en tu dispositivo.** Sin cuentas, sin historial, sin analítica, sin
 servidor. El archivo de tu lote no sale del navegador.
 
-No reemplaza la prueba parado en el monitor, y no define dosis, productos ni momentos
-de aplicación: eso lo decide el productor o su asesor.
-
 Una herramienta de **Espinal** · territorio en datos.
+
+## Para qué es
+
+Una prescripción de dosis variable casi nunca se arma en el monitor. Sale de un SIG
+—QGIS, ArcGIS—, de un mapa de rinde, de una zonificación, del informe de un asesor.
+Y ahí empieza el problema: **el archivo que sale del SIG no es el archivo que el
+monitor espera.**
+
+Cada marca pide lo suyo, y el SIG no tiene cómo saberlo, porque no sabe a qué equipo
+va. Un Trimble FMX busca la prescripción en la carpeta `AgGPS/Prescriptions`. Otro
+equipo quiere la columna de dosis con un nombre exacto, o el nombre del archivo
+corto, o los litros por hectárea y no los metros cúbicos.
+
+Lo que pasa entonces es una de tres: el monitor no abre el archivo; lo abre y no
+encuentra la dosis; o —la peor— lo abre, encuentra algo y aplica otra cosa. Las tres
+se descubren con la máquina encendida y alguien esperando.
+
+**Esta herramienta convierte y revisa.** Cargás el shapefile, elegís el equipo, y
+sale el archivo con la carpeta, el nombre, la columna y la unidad que ese equipo
+pide, más un mapa de prueba y un informe de auditoría. Si el archivo te lo mandaron
+y solo querés saber si va a andar en tu monitor, lo revisa sin convertir nada.
+
+Antes de dejarte exportar revisa 15 cosas: el sistema de coordenadas, los nombres de
+los campos, los vértices de cada polígono, las unidades, las dosis fuera del rango
+del equipo, el balance de producto y el límite del lote. Lo que no se puede verificar
+porque el perfil del equipo no declara el dato **no cuenta como aprobado**: se
+informa aparte. Y ninguna reparación que cambie una superficie o una dosis se aplica
+sola: se muestra el antes, el después y el cambio, y la aplicás vos.
+
+Se usa donde hace falta: **instalada y sin conexión.** Al lado de la máquina casi
+nunca hay señal.
+
+## Lo que no hace
+
+- **No define dosis, productos ni momentos de aplicación.** Eso lo decide el
+  productor o su asesor. Esta herramienta traduce y audita lo que ya decidiste; no
+  aconseja.
+- **No reemplaza la prueba parado en el monitor.** Por eso exporta la hoja «Probá
+  parado»: el archivo puede estar impecable y el equipo igual hacer algo distinto.
+- **No adivina el sistema de coordenadas.** Si el `.prj` falta o no se entiende, te
+  lo pregunta; nunca lo supone.
+- **No inventa datos de equipos.** Cada campo de cada perfil lleva su fuente, y un
+  perfil nunca arranca «Verificado».
 
 ## Estado
 
