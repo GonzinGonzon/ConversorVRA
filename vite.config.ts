@@ -11,7 +11,12 @@ const { version } = JSON.parse(
 /* Politica de seguridad de contenido estricta (regla 2 de CLAUDE.md: ningun pedido
    a terceros en tiempo de ejecucion). Se inyecta solo en el build: el servidor de
    desarrollo necesita estilos en linea y un websocket para recargar.
-   La misma politica va en public/_headers, que es la que manda en produccion. */
+
+   El <meta> es lo unico que viaja con los archivos. Las cabeceras HTTP las pone
+   quien aloja: en espinal.com.ar las pone el portal, y quien publique su propia
+   copia tiene que ponerlas el (SECURITY.md dice cuales). Por eso el <meta> lleva
+   la politica entera aunque el navegador le ignore frame-ancestors: si nadie puso
+   la cabecera, es lo unico que queda. */
 const CSP = [
   "default-src 'none'",
   "script-src 'self'",
@@ -76,8 +81,7 @@ function archivosPublicos(dir = 'public', prefijo = ''): string[] {
   return readdirSync(dir).flatMap((nombre) => {
     const ruta = join(dir, nombre);
     if (statSync(ruta).isDirectory()) return archivosPublicos(ruta, `${prefijo}${nombre}/`);
-    // _headers es configuración del alojamiento, no un archivo de la app
-    return nombre === '_headers' ? [] : [`${prefijo}${nombre}`];
+    return [`${prefijo}${nombre}`];
   });
 }
 

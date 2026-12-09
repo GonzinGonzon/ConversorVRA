@@ -13,8 +13,9 @@
     <!-- El contenido lo actualiza `aplicarTema`: el tema lo elige la persona y no
          el sistema, asi que una media query no alcanza. -->
     <meta name="theme-color" content="#FFFFFF" />
-    <!-- La politica de seguridad de contenido se inyecta en el build (vite.config.ts)
-         y vive en public/_headers para produccion. -->
+    <!-- La politica de seguridad de contenido se inyecta en el build
+         (vite.config.ts). Las cabeceras HTTP las pone quien aloja la app; esta
+         etiqueta es la que queda si no las pone. -->
   </head>
   <body>
     <div id="app"></div>
