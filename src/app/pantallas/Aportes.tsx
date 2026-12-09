@@ -154,14 +154,27 @@ function Selector({ t, idioma }: { t: Props['t']; idioma: Props['idioma'] }) {
       {destino ? (
         <div class="fila">
           <a class="boton" href={destino} {...ENLACE_EXTERNO}>
-            {/* El logo va como archivo propio, nunca desde el CDN de Mercado Pago:
-                un `<img>` a un tercero es un pedido de red en tiempo de ejecución
-                (regla 2). Es decorativo: el botón ya dice con qué se paga, así que
-                va con `alt` vacío para que no se lea dos veces. Mientras el archivo
-                no esté, el botón va con texto solo (P-66). */}
-            {APORTES.logoMercadoPago ? (
-              <img class="logo-pago" src={APORTES.logoMercadoPago} alt="" width="20" height="20" />
-            ) : null}
+            {/* Los dos logos van como archivos propios, nunca desde el CDN de
+                Mercado Pago: un `<img>` a un tercero es un pedido de red en tiempo
+                de ejecución (regla 2). Van los dos porque este botón invierte el
+                fondo de la página y cada archivo sirve en un tema; cuál se ve lo
+                decide el CSS. Son decorativos: el botón ya dice con qué se paga,
+                así que van con `alt` vacío para que no se lea dos veces —y con dos
+                imágenes, para que no se lea tres. */}
+            <img
+              class="logo-pago logo-pago-pluma"
+              src={APORTES.logoMercadoPago.pluma}
+              alt=""
+              width="49"
+              height="20"
+            />
+            <img
+              class="logo-pago logo-pago-color"
+              src={APORTES.logoMercadoPago.color}
+              alt=""
+              width="49"
+              height="20"
+            />
             {t('uMpLinkCta')}
           </a>
         </div>

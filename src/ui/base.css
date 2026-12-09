@@ -796,6 +796,21 @@ textarea {
   flex: 0 0 auto;
 }
 
+/* Cuál de los dos logos de Mercado Pago se ve.
+
+   El botón primario invierte el fondo de la página: negro en el tema claro, casi
+   blanco en el oscuro. Así que el logo va al revés que todo lo demás —el blanco
+   sobre el botón negro, el de color sobre el botón claro— y no al derecho, que es
+   el error fácil de cometer. Son los dos archivos oficiales del kit, sin editar:
+   Mercado Pago publica el blanco justamente para fondos oscuros.
+
+   Se oculta uno con `display` en vez de cambiar el `src`, porque el CSS no puede
+   cambiar un `src` y editar el SVG no está permitido. */
+html:not([data-theme='dark']) .logo-pago-color,
+html[data-theme='dark'] .logo-pago-pluma {
+  display: none;
+}
+
 /* Las tarjetas se iban a 1.130 px mientras los párrafos cortaban en 68ch: el bloque
    de aporte se lee como una columna, no como una franja de lado a lado. */
 .aporte {

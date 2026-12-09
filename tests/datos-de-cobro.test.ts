@@ -37,6 +37,16 @@ describe('los datos de cobro', () => {
     );
   });
 
+  it('no hay aporte mensual, y la pantalla no lo promete', () => {
+    /* Decisión de Gon del 09-12-2026 (D-184): no va. Con el canal mensual vacío,
+       `Aportes.tsx` no muestra ni el selector de frecuencia ni la lista de lo que
+       se recibe aportando todos los meses. Si alguien llena esto, las dos cosas
+       reaparecen solas —para eso quedó el andamiaje— y entonces la app empieza a
+       prometer algo mensual. Que no pase sin querer. */
+    expect(APORTES.mercadoPago.mensual.abierto).toBeNull();
+    expect(APORTES.mercadoPago.mensual.montos).toEqual([]);
+  });
+
   it('el alias y el titular de la transferencia son los de Gon', () => {
     expect(APORTES.alias).toBe('gonamieva.pp');
     expect(APORTES.titular).toBe('GONZALO MARTIN AMIEVA GARCIA');
