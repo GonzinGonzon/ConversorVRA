@@ -1,7 +1,11 @@
-/* Lo unico que se guarda en el dispositivo: idioma y tema (D-20).
+/* El idioma y el tema, guardados en el dispositivo (D-20).
    Sin cookies, sin analitica, sin historial. Si el almacenamiento no esta
    disponible (ventana privada, permisos), la app funciona igual con los valores
-   por defecto: cada lectura y escritura va dentro de try. */
+   por defecto: cada lectura y escritura va dentro de try.
+
+   Los perfiles propios tambien se guardan desde D-193, pero en su propio modulo
+   (`perfiles-guardados.ts`): ahi lo que vuelve pasa por el validador del esquema,
+   y aca un idioma que no existe se reemplaza por el de respaldo y listo. */
 import { CONFIG } from '../config/app';
 import { IDIOMA_RESPALDO, IDIOMAS, idiomaSugerido, type Idioma } from '../i18n/index';
 

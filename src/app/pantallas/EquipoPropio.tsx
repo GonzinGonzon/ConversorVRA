@@ -14,9 +14,10 @@
    - el perfil queda **documentado**, nunca verificado: el sello lo dan las cinco
      pruebas del mapa de prueba, no un archivo.
 
-   El perfil vive en memoria y se puede bajar como JSON para volver a cargarlo. No se
-   guarda en el dispositivo: la regla 1 deja guardar el idioma y el tema, y nada más.
-   Si eso cambia, lo decide Gon (P-55). */
+   El perfil se puede bajar como JSON y, desde D-193, guardar en este dispositivo
+   (P-55): sin eso, armar el perfil de un terminal que no está en la lista había que
+   volver a hacerlo en cada recarga. Se guarda acá y en ningún otro lado; la lista de
+   guardados está a la vista y cada uno se puede olvidar. */
 
 import { useRef, useState } from 'preact/hooks';
 import { Banda } from '../../ui/Banda';
@@ -24,6 +25,13 @@ import { PedirEquipo } from '../../ui/PedirEquipo';
 import { entero } from '../../i18n/formato';
 import { leerArchivos } from '../../io/leer';
 import { bajar } from '../destinos';
+import {
+  guardarPerfil,
+  olvidarPerfil,
+  olvidarTodos,
+  perfilesGuardados,
+  TOPE,
+} from '../perfiles-guardados';
 import { columnaSugerida } from '../auditoria';
 import { CONFIG } from '../../config/app';
 import { UNIDADES } from '../../config/unidades';
@@ -54,6 +62,22 @@ export function EquipoPropio({ e, set, t, idioma }: Props) {
   const entradaJson = useRef<HTMLInputElement>(null);
 
   const propio = e.perfilPropio;
+  /* Se lee una vez al abrir la pantalla y se actualiza con lo que devuelve cada
+     operación, en vez de volver a leer el almacenamiento en cada render. */
+  const [guardados, setGuardados] = useState(perfilesGuardados);
+  const yaGuardado = propio !== null && guardados.some((p) => p.id === propio.id);
+
+  const usarPerfil = (p: Perfil) =>
+    set({ perfilPropio: p, equipo: p.id, firmware: '', mapa: null, aplicadas: [], conversion: null });
+
+  const guardarEnElDispositivo = () => {
+    if (!propio) return;
+    const r = guardarPerfil(propio);
+    setGuardados(r.perfiles);
+    if (r.problema === 'lleno') setError(t('propioGuardarLleno', { max: TOPE }));
+    else if (r.problema) setError(t('propioGuardarNoD'));
+    else setError(null);
+  };
 
   const leerElArchivo = async (archivos: FileList | null) => {
     if (!archivos || archivos.length === 0) return;
@@ -83,7 +107,7 @@ export function EquipoPropio({ e, set, t, idioma }: Props) {
         setError(problemas.map((x) => `${x.campo}: ${x.problema}`).join(' · '));
         return;
       }
-      set({ perfilPropio: p, equipo: p.id, firmware: '', mapa: null, aplicadas: [], conversion: null });
+      usarPerfil(p);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -99,7 +123,7 @@ export function EquipoPropio({ e, set, t, idioma }: Props) {
       { ...datos, tipo: tipoDePerfil(e.tipo) },
       new Date().toISOString().slice(0, 10),
     );
-    set({ perfilPropio: p, equipo: p.id, firmware: '', mapa: null, aplicadas: [], conversion: null });
+    usarPerfil(p);
   };
 
   const campo = (
@@ -149,8 +173,43 @@ export function EquipoPropio({ e, set, t, idioma }: Props) {
             >
               {t('propioBajar')}
             </button>
+            <button
+              type="button"
+              onClick={guardarEnElDispositivo}
+              disabled={yaGuardado}
+            >
+              {t(yaGuardado ? 'propioGuardado' : 'propioGuardar')}
+            </button>
             <button type="button" onClick={() => set({ perfilPropio: null, equipo: null })}>
               {t('propioSacar')}
+            </button>
+          </div>
+        </>
+      ) : null}
+
+      {/* Lo guardado está a la vista y se puede olvidar: nada se acumula a escondidas. */}
+      {guardados.length > 0 ? (
+        <>
+          <h3>{t('propioGuardadosT')}</h3>
+          <p class="apoyo">{t('propioGuardadosD')}</p>
+          <ul class="guardados">
+            {guardados.map((p) => (
+              <li key={p.id}>
+                <span>{`${p.marca} ${p.modelos.join(' / ')}`}</span>
+                <span class="fila">
+                  <button type="button" onClick={() => usarPerfil(p)}>
+                    {t('propioUsar')}
+                  </button>
+                  <button type="button" onClick={() => setGuardados(olvidarPerfil(p.id))}>
+                    {t('propioOlvidar')}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div class="fila">
+            <button type="button" onClick={() => setGuardados(olvidarTodos())}>
+              {t('propioOlvidarTodos')}
             </button>
           </div>
         </>
