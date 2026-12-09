@@ -19,7 +19,8 @@ cosa. Si preferís que no se mencione tu nombre en el arreglo, decilo.
 ## Qué entra
 
 - El código de la app y del build (`src/`, `scripts/`, `vite.config.ts`).
-- La política de seguridad de contenido y las cabeceras (`public/_headers`).
+- La política de seguridad de contenido, que el build inyecta como `<meta>`
+  (`vite.config.ts`).
 - El service worker y el manifiesto.
 - Los datos de perfiles de `data/perfiles/`.
 
@@ -30,6 +31,30 @@ cosa. Si preferís que no se mencione tu nombre en el arreglo, decilo.
 - Que un perfil de equipo esté incompleto o desactualizado: eso no es una falla de
   seguridad, es un dato que falta. Se avisa con una propuesta de verificación, que
   la app arma sola en el paso 7 (ver `data/perfiles/LEEME.md`).
+
+## Cabeceras que tiene que poner el alojamiento
+
+La app no tiene servidor, así que no puede poner sus propias cabeceras: las pone
+quien la aloja. El build inyecta la política de seguridad de contenido como
+`<meta>`, que es lo único que viaja con los archivos, pero una etiqueta no alcanza
+para todo: el navegador le **ignora `frame-ancestors`**, y `X-Frame-Options` y
+`Referrer-Policy` no existen como etiqueta. Si vas a publicar tu propia copia,
+estas son las que esperamos:
+
+```
+Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+```
+
+`default-src 'none'` con `connect-src 'self'` es lo que sostiene la promesa de que
+el archivo de la persona no sale del dispositivo: sin eso, la promesa queda solo en
+el código. `Permissions-Policy` apaga cámara, micrófono y ubicación porque la app
+no los usa.
 
 ## Qué puede pasar, y qué no
 
