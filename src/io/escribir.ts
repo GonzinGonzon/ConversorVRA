@@ -26,7 +26,12 @@ export type Escritura = {
   prj?: Uint8Array;
   /** Declara en qué codificación está el texto del .dbf. Ver CPG_LATIN1. */
   cpg: Uint8Array;
+  /** Con cuál se escribió, para que el informe lo pueda decir (D-190). */
+  codificacion: Codificacion;
 };
+
+/** Cómo se escribe el texto del .dbf. Lo elige el contenido, no una preferencia. */
+export type Codificacion = 'latin1' | 'utf8';
 
 /* **Por qué se escribe un .cpg.** El .dbf no lleva su codificación adentro, así
    que sin este archivo quien lee el que exportamos tiene que adivinar —que es
@@ -34,10 +39,13 @@ export type Escritura = {
    nueve bytes evita que un nombre de lote con acento se vea mal en el monitor, o
    en el QGIS de quien lo revise después.
 
-   Dice ISO-8859-1 porque es lo que el escritor escribe: un byte por carácter. Es
-   la etiqueta de la familia, no una preferencia; cambiarla sin cambiar
-   `textoABytes` sería mentir sobre el contenido. */
+   Dice ISO-8859-1 cuando el texto entra en latin1, que es el caso normal. Es la
+   etiqueta de la familia, no una preferencia: dice lo que el archivo tiene
+   adentro, y cambiarla sin cambiar los bytes sería mentir sobre el contenido. */
 export const CPG_LATIN1 = 'ISO-8859-1';
+
+/** La otra etiqueta, para cuando algo no entra en latin1. Ver `codificacionDe`. */
+export const CPG_UTF8 = 'UTF-8';
 
 /** WKT de WGS84, el que escriben las herramientas del rubro. */
 export const WKT_WGS84 =
@@ -67,6 +75,15 @@ export function escribirShapefile(
   if (poligonos.length === 0) {
     throw new ErrorDeFormato('No hay ningún polígono para escribir.', '');
   }
+
+  /* Qué codificación necesita este archivo. Se mira TODO lo que va a entrar al
+     .dbf —los nombres de columna y cada valor ya formateado— y no una muestra:
+     un solo carácter raro en la última fila cambia el archivo entero, porque el
+     .cpg vale para todo el .dbf y no por fila. */
+  const codificacion = codificacionDe([
+    ...campos.map((c) => c.nombre),
+    ...poligonos.flatMap((p) => campos.map((c) => formatear(p.atributos[c.nombre], c))),
+  ]);
 
   // --- contenido de cada registro del .shp ---
   const contenidos = poligonos.map((p) => {
@@ -129,8 +146,10 @@ export function escribirShapefile(
   return {
     shp,
     shx,
-    dbf: escribirDbf(poligonos, campos),
-    cpg: textoABytes(CPG_LATIN1),
+    dbf: escribirDbf(poligonos, campos, codificacion),
+    /* La etiqueta sale de lo que se escribió, no al revés. */
+    cpg: textoABytes(codificacion === 'utf8' ? CPG_UTF8 : CPG_LATIN1),
+    codificacion,
     ...(opciones.prj === null ? {} : { prj: textoABytes(opciones.prj ?? WKT_WGS84) }),
   };
 }
@@ -150,6 +169,7 @@ function cabecera(v: DataView, largoBytes: number, c: ReturnType<typeof cajaDeAn
 function escribirDbf(
   poligonos: readonly PoligonoParaEscribir[],
   campos: readonly Campo[],
+  cod: Codificacion,
 ): Uint8Array {
   for (const c of campos) {
     if (c.nombre.length > 10) {
@@ -179,7 +199,7 @@ function escribirDbf(
 
   campos.forEach((c, i) => {
     const p = 32 + i * 32;
-    b.set(textoABytes(c.nombre).subarray(0, 10), p);
+    b.set(campoABytes(c.nombre, 10, false, cod), p);
     b[p + 11] = c.tipo.charCodeAt(0);
     b[p + 16] = c.largo;
     b[p + 17] = c.decimales;
@@ -194,8 +214,8 @@ function escribirDbf(
       const bruto = poli.atributos[c.nombre];
       const texto = formatear(bruto, c);
       // los numéricos van alineados a la derecha; el texto, a la izquierda
-      const relleno = c.tipo === 'N' || c.tipo === 'F' ? texto.padStart(c.largo) : texto.padEnd(c.largo);
-      b.set(textoABytes(relleno.slice(0, c.largo)), q);
+      const aLaDerecha = c.tipo === 'N' || c.tipo === 'F';
+      b.set(campoABytes(texto, c.largo, aLaDerecha, cod), q);
       q += c.largo;
     }
     p += largoFila;
@@ -211,9 +231,66 @@ function formatear(valor: number | string | undefined, c: Campo): string {
   return valor;
 }
 
-/** El .dbf se escribe en latin1, que es lo que lee el lector. */
+/** Texto ASCII a bytes. Para el .prj y el .cpg, que no llevan acentos. */
 function textoABytes(texto: string): Uint8Array {
   const b = new Uint8Array(texto.length);
   for (let i = 0; i < texto.length; i++) b[i] = texto.charCodeAt(i) & 0xff;
   return b;
+}
+
+/** ¿Todo el texto entra en un byte por carácter? */
+function entraEnLatin1(texto: string): boolean {
+  for (let i = 0; i < texto.length; i++) {
+    if (texto.charCodeAt(i) > 0xff) return false;
+  }
+  return true;
+}
+
+/** Con qué escribir el .dbf de esta exportación (P-71, D-190).
+
+    **latin1 mientras se pueda, UTF-8 solo si hace falta.** No es timidez: el .dbf
+    no lleva su codificación adentro y los monitores viejos no leen el .cpg,
+    así que suponen latin1. Pasar todo a UTF-8 haría que la «ñ» —un byte hoy, dos
+    en UTF-8— se viera «Ã±» en esos equipos: rompería los nombres con acento, que
+    son casi todos, en los equipos para los que existe esta app.
+
+    Y no hace falta: todo el español y todo el portugués entran en latin1. Lo que
+    no entra es «ā», «€», el cirílico. Antes esos salían como un byte cualquiera
+    —`charCodeAt(i) & 0xff` mandaba U+0101 al byte 0x01, un carácter de control— y
+    nadie se enteraba. Ahora ese archivo sale en UTF-8 entero, con su .cpg
+    diciéndolo, y el informe lo declara. */
+export function codificacionDe(textos: readonly string[]): Codificacion {
+  return textos.every(entraEnLatin1) ? 'latin1' : 'utf8';
+}
+
+const UTF8 = new TextEncoder();
+
+const aBytes = (texto: string, cod: Codificacion): Uint8Array =>
+  cod === 'utf8' ? UTF8.encode(texto) : textoABytes(texto);
+
+/** Un campo del .dbf: ancho fijo **en bytes**, rellenado con espacios.
+
+    El ancho en bytes es lo que obliga a hacer esto acá y no con `padEnd` y
+    `slice`, que cuentan caracteres. En latin1 da igual, pero en UTF-8 un nombre de
+    seis caracteres puede ocupar ocho bytes: cortarlo por caracteres se pasaría del
+    campo y pisaría el siguiente, y cortarlo por bytes a lo bruto puede partir un
+    carácter al medio y dejar basura. Si el corte cae adentro de un carácter, se
+    retrocede hasta donde empieza y ese carácter no entra. */
+function campoABytes(
+  texto: string,
+  anchoBytes: number,
+  aLaDerecha: boolean,
+  cod: Codificacion,
+): Uint8Array {
+  let bytes = aBytes(texto, cod);
+  if (bytes.length > anchoBytes) {
+    let n = anchoBytes;
+    /* 0b10xxxxxx es un byte de continuación: si el primero que se descarta lo es,
+       el corte cayó adentro de un carácter. */
+    while (n > 0 && ((bytes[n] as number) & 0xc0) === 0x80) n--;
+    bytes = bytes.subarray(0, n);
+  }
+  const salida = new Uint8Array(anchoBytes).fill(0x20);
+  salida.set(bytes, aLaDerecha ? anchoBytes - bytes.length : 0);
+  return salida;
 }

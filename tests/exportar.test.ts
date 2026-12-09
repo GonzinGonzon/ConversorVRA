@@ -21,6 +21,7 @@ import { CONFIG } from '../src/config/app';
 import { perfilPorId } from '../src/profiles/cargar';
 import type { Mapa } from '../src/engine/mapa';
 import type { Perfil } from '../src/profiles/esquema';
+import { rect } from './fixtures/limites';
 
 const AREA = CONFIG.areaDeTrabajo;
 
@@ -348,5 +349,45 @@ describe('el mapa de prueba responde las cinco preguntas de docs/01 §8', () => 
     );
     expect(leido.shp.registros).toHaveLength(5);
     expect(leido.problemas).toEqual([]);
+  });
+});
+
+/* ==================== el aviso de UTF-8 ==================== */
+
+/* El .dbf de la prescripción son números, así que el texto de una exportación
+   entra casi siempre por el límite: el nombre del lote lo escribe una persona.
+   Si ese nombre tiene un carácter que no entra en latin1, el archivo sale en UTF-8
+   —antes salía roto y en silencio— y hay que decirlo, porque un monitor que no
+   lea el .cpg va a mostrar los acentos mal (P-71, D-190). */
+describe('el aviso cuando el .dbf sale en UTF-8', () => {
+  const limiteLlamado = (nombre: string) => ({
+    lotes: [{ n: 1, exterior: rect(0, 0, 0.002, 0.002), huecos: [], nombre }],
+    exclusiones: [],
+  });
+
+  const exportarConLote = async (nombre: string) =>
+    exportar({
+      mapa: await mapaDeEjemplo(5),
+      perfil: PERFIL_COMPLETO,
+      fecha: new Date('2026-12-09T12:00:00'),
+      nombreOriginal: 'lote',
+      columnas: ['dosis'],
+      conMapaDePrueba: false,
+      limite: limiteLlamado(nombre),
+    });
+
+  it('no dice nada cuando el nombre entra en latin1', async () => {
+    const e = await exportarConLote('Cañada Niña');
+    expect(e.ajustes.join(' ')).not.toMatch(/UTF-8/);
+  });
+
+  it('avisa en los ajustes cuando el nombre del lote no entra en latin1', async () => {
+    const e = await exportarConLote('Māori');
+    const dicho = e.ajustes.join(' ');
+    expect(dicho).toMatch(/no entran en latin1/);
+    expect(dicho).toMatch(/UTF-8/);
+    /* Dice cuál de los dos archivos, porque cada uno tiene su propio .cpg. */
+    expect(dicho).toMatch(/del límite/);
+    expect(dicho).not.toMatch(/de la prescripción/);
   });
 });
