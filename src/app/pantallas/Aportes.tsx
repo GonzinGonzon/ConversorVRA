@@ -23,6 +23,7 @@
 import { useState } from 'preact/hooks';
 import { moneda } from '../../i18n/formato';
 import { APORTES, ENLACE_EXTERNO } from '../../config/espinal';
+import { Contacto } from '../../ui/Contacto';
 import type { Props } from './tipos';
 
 /** El alias, con un botón para copiarlo.
@@ -222,7 +223,11 @@ export function Aportes({ t, ir, e, idioma }: Props) {
         </ul>
       </section>
 
-      <p class="apoyo">{t('uEsp')}</p>
+      {/* Cómo hablar con Espinal. Acá abajo y no en el pie porque esta pantalla
+          es la que pide algo, y la de al lado dice «escribinos y lo resolvemos»
+          sin dar por dónde (D-189). La línea que estaba suelta pasó a ser el
+          cuerpo del bloque. */}
+      <Contacto t={t} />
 
       <div class="fila">
         <button type="button" onClick={() => ir(e.volverA)}>

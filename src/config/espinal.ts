@@ -17,16 +17,28 @@ export const ESPINAL = {
   /** Dominio propio, ya pago (P-11). */
   sitio: 'https://espinal.com.ar',
 
-  /* El mail de contacto y el WhatsApp de Espinal NO están acá (D-169).
+  /* El mail y el WhatsApp volvieron el 09-12-2026 (D-189), y vuelven como decía
+     D-169 que tenían que volver: «el día que una pantalla los necesite, vuelven en
+     una línea y con su uso». Esa pantalla es Aportes, que ahora muestra cómo
+     hablar con Espinal. Antes estaban acá sin que nada los mostrara y viajaban
+     igual en el paquete, que es lo que D-169 sacó.
 
-     Estaban, sin que ninguna pantalla los mostrara, y aun así viajaban en el
-     paquete: el objeto se exporta entero y el empaquetador no puede saber que esos
-     dos campos no se leen nunca. O sea, un número de teléfono publicado en el
-     JavaScript del sitio para nada.
+     Son los mismos cuatro datos que publica la portada de espinal.com.ar, con los
+     mismos valores. No hay ninguno que el sitio no muestre ya. */
 
-     El día que una pantalla los necesite, vuelven en una línea y con su uso. Un
-     dato de contacto se publica porque algo lo muestra, no por si acaso. Los de
-     Espinal están en su sitio, que sí se enlaza. */
+  /** WhatsApp de Espinal. El `wa.me` está declarado en
+      `scripts/origenes-permitidos.json`: es un enlace que abre la persona, no un
+      pedido que hace la app. */
+  whatsapp: 'https://wa.me/5492612445218',
+
+  /** El mismo número, escrito como se lee. Va a la vista; el `wa.me` va en el
+      `href`. */
+  telefono: '+54 9 261 244-5218',
+
+  /** Dirección de contacto de Espinal, no una personal: el código es público y
+      esto queda a la vista de cualquiera que lo lea. Es la misma que recibe los
+      reportes del paso 7, así que se define una sola vez (ver abajo). */
+  mail: 'contacto@espinal.com.ar',
 
   /** Dónde está el código, público (D-168).
 
@@ -43,9 +55,10 @@ export const ESPINAL = {
     dirección). Es un `mailto:`: abre el cliente de correo de la persona con el
     texto escrito y lo manda ella. La app no envía nada por su cuenta (regla 1).
 
-    Es la dirección de contacto de Espinal y no una personal: el código es público
-    y esto queda a la vista de cualquiera que lo lea. */
-export const CORREO_DE_REPORTES = 'contacto@espinal.com.ar';
+    Sale de `ESPINAL.mail` y no está escrita de nuevo: desde que el bloque de
+    contacto muestra la misma dirección, tenerla en dos lugares es tener dos
+    lugares donde se puede desincronizar. */
+export const CORREO_DE_REPORTES = ESPINAL.mail;
 
 /** Un monto sugerido con SU enlace. El enlace lo crea Gon en Mercado Pago: la app
     no arma URLs de pago agregándole parámetros a otra, que es como se inventa un
