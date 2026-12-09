@@ -212,6 +212,38 @@ a {
   color: var(--grnT);
 }
 
+/* El bloque de contacto de Espinal (D-189).
+
+   Una fila por dato, con su icono. En pantalla ancha se acomodan de a dos. Cada
+   enlace es un blanco táctil entero (48 px, docs/02): son cuatro enlaces cortos
+   uno abajo del otro y en el celular se tocan con el dedo, no con el mouse. */
+.contacto {
+  list-style: none;
+  margin: var(--e4) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--e1) var(--e5);
+}
+
+.contacto a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  min-height: var(--tactil);
+}
+
+/* `fill: currentColor` es lo que hace que un solo trazo sirva en los dos temas:
+   el icono toma el color del texto del enlace. Por eso no hay versión clara y
+   versión oscura, como sí hay que tener para el logo de Mercado Pago, que viene
+   con sus colores de marca. */
+.contacto-i {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  fill: currentColor;
+}
+
 .solo-lectores {
   position: absolute;
   width: 1px;

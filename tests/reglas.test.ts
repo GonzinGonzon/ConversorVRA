@@ -20,6 +20,7 @@ import { PERFILES, PERFILES_RECHAZADOS, perfilPorId } from '../src/profiles/carg
 import { validarPerfil, type Perfil } from '../src/profiles/esquema';
 import type { Campo } from '../src/io/dbf';
 import type { Anillo } from '../src/io/shp';
+import { cargar, IDIOMAS, type Clave } from '../src/i18n/index';
 
 const AREA = CONFIG.areaDeTrabajo;
 
@@ -465,6 +466,48 @@ describe('P04 · límite de polígonos (el caso de docs/01 §13)', () => {
     const a = auditar(contexto(l, { perfil: perfilPorId('trimble-fmx-tmx2050') }), REGLAS);
     expect(a.noVerificables.map((x) => x.id)).toContain('P04');
     expect(a.hallazgos.find((h) => h.id === 'P04')).toBeUndefined();
+  });
+
+  it('dice la palabra de lo que contó, no siempre «polígonos»', async () => {
+    /* P04 cuenta objetos, partes o vértices según lo que mire el equipo, pero hasta
+       el 09-12-2026 el texto decía «polígonos» en los tres casos: contaba bien y
+       nombraba mal (D-188, cierra P-70). No se veía porque el único perfil con
+       límite mide en objetos, así que el error esperaba al primer equipo que midiera
+       distinto.
+
+       Se comprueba contra el diccionario y no contra la clave: una clave nueva que
+       apuntara al texto viejo pasaría una prueba de claves y seguiría diciendo la
+       palabra equivocada en pantalla. */
+    const l = await lecturaSana();
+    const esperado = {
+      objetos: /polígonos|polygons/i,
+      partes: /partes|parts/i,
+      vertices: /vértices|vertices/i,
+    } as const;
+
+    for (const unidad of ['objetos', 'partes', 'vertices'] as const) {
+      const perfil: Perfil = {
+        ...PERFIL_COMPLETO,
+        geometria: { ...PERFIL_COMPLETO.geometria, limite: { unidad, valor: 1 } },
+      };
+      const h = auditar(contexto(l, { perfil }), REGLAS).hallazgos.find((x) => x.id === 'P04');
+      expect(h?.sev, unidad).toBe('bloquea');
+
+      for (const idioma of IDIOMAS) {
+        const d = await cargar(idioma);
+        const donde = `${unidad} / ${idioma}`;
+        const titulo = d[h?.titulo as Clave];
+        const detalle = d[h?.detalle as Clave];
+        expect(titulo, donde).toMatch(esperado[unidad]);
+        expect(detalle, donde).toMatch(esperado[unidad]);
+        for (const otra of ['objetos', 'partes', 'vertices'] as const) {
+          if (otra === unidad) continue;
+          expect(titulo, `${donde} nombra ${otra}`).not.toMatch(esperado[otra]);
+        }
+        /* El detalle pasa {n} y {max}: ningún otro marcador puede quedar crudo. */
+        expect(detalle.replace('{n}', '1').replace('{max}', '1'), donde).not.toMatch(/\{\w+\}/);
+      }
+    }
   });
 
   it('cuenta vértices si el equipo mide por vértices', async () => {

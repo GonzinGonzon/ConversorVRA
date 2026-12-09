@@ -11,6 +11,8 @@ import { ES_NUMERICO } from '../io/dbf';
 import { revisarGeometria } from '../io/geometria';
 import { clasificarDatum } from '../io/datums';
 import { baseDe, factorDelTotal, sePuedeConvertir } from '../config/unidades';
+import type { UnidadLimite } from '../profiles/esquema';
+import type { Clave } from '../i18n/index';
 
 /* ---------- G01: archivo completo y legible ---------- */
 /* Si llegamos acá, el .shp, el .shx y el .dbf están: sin ellos la lectura ni
@@ -363,6 +365,22 @@ const P03: Regla = {
 };
 
 /* ---------- P04: límite de polígonos, partes o vértices ---------- */
+
+/** Los textos de P04, uno por unidad.
+
+    P04 cuenta lo que el equipo mire —objetos, partes o vértices— pero hasta el
+    09-12-2026 decía «polígonos» en los tres casos: contaba bien y nombraba mal
+    (D-188, cierra P-70). No se veía porque el único perfil con límite mide en
+    objetos, así que esperaba al primer equipo que midiera distinto.
+
+    Dice «el mapa» y no «el límite» a propósito: `medir()` recorre los registros de
+    la prescripción, no el contorno del lote. El texto huérfano que guardó P-70
+    decía «el límite tiene N vértices» y señalaba la cosa equivocada. */
+const TEXTOS_P04 = {
+  objetos: { pasa: 'fP04Tobj', detalle: 'fP04Dobj', entra: 'fP04oTobj' },
+  partes: { pasa: 'fP04Tpar', detalle: 'fP04Dpar', entra: 'fP04oTpar' },
+  vertices: { pasa: 'fP04Tver', detalle: 'fP04Dver', entra: 'fP04oTver' },
+} as const satisfies Record<UnidadLimite, { pasa: Clave; detalle: Clave; entra: Clave }>;
 const P04: Regla = {
   id: 'P04',
   que: 'el mapa entra en el límite de polígonos del equipo',
@@ -384,11 +402,12 @@ const P04: Regla = {
     }
 
     const cuantos = contarSegun(c, limite.unidad);
+    const texto = TEXTOS_P04[limite.unidad];
     if (cuantos <= limite.valor) {
       return soloHallazgos({
         id: 'P04',
         sev: 'listo',
-        titulo: 'fP04oT',
+        titulo: texto.entra,
         detalle: 'fP04oD',
         vars: { opt: cuantos },
         seConfirma: false,
@@ -397,8 +416,8 @@ const P04: Regla = {
     return soloHallazgos({
       id: 'P04',
       sev: 'bloquea',
-      titulo: 'fP04T',
-      detalle: 'fP04D',
+      titulo: texto.pasa,
+      detalle: texto.detalle,
       vars: { n: cuantos, max: limite.valor },
       seConfirma: false,
       resolverEn: 'reparaciones',
