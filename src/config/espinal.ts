@@ -2,6 +2,8 @@
    por los componentes. Los pendientes son de Gon. */
 
 import logo from '../../assets/espinal/logo.webp';
+import logoMpColor from '../../assets/mercadopago/MP_RGB_HANDSHAKE_color_horizontal.svg';
+import logoMpPluma from '../../assets/mercadopago/MP_RGB_HANDSHAKE_pluma_horizontal.svg';
 
 export const ESPINAL = {
   /* El logo es el circular de «espinal · territorio en datos» (P-10). Sirve para
@@ -86,23 +88,41 @@ export const APORTES = {
       ],
     } as CanalDeAporte,
     mensual: {
-      /* TODO(P-58): falta el enlace de suscripción. Sin él no se muestra el
-         selector de frecuencia ni la lista de lo que se recibe aportando todos los
-         meses: no se promete algo que todavía no se puede hacer. */
+      /* No hay aporte mensual, y ya no es un pendiente: lo decidió Gon el
+         09-12-2026 (D-184, cierra P-58). Queda en cero y la pantalla se acomoda
+         sola, que es como estuvo siempre: sin enlace no se muestra el selector de
+         frecuencia ni la lista de lo que se recibe aportando todos los meses. No se
+         promete algo que no se puede hacer.
+
+         El andamiaje de lo mensual sigue en pie a propósito: el día que Gon cree
+         una suscripción, se llena esto y vuelve a aparecer sin tocar la pantalla. */
       abierto: null,
       montos: [],
     } as CanalDeAporte,
   },
 
-  /** El logo de Mercado Pago para el botón de aporte.
+  /** El logo de Mercado Pago para el botón de aporte (D-185, cierra P-66).
 
-      Va como archivo propio y nunca desde el CDN de Mercado Pago: un `<img>` a un
-      tercero es un pedido de red en tiempo de ejecución, y la regla 2 no lo
-      permite. Es marca registrada, así que el archivo lo baja Gon del manual de
-      marca de Mercado Pago; la app no dibuja una imitación, que en un botón de
-      pago es peor que no tener logo (P-66). Mientras no esté, el botón va con
-      texto solo y funciona igual. */
-  logoMercadoPago: null as string | null,
+      Los dos archivos son del kit oficial que bajó Gon el 09-12-2026 y están sin
+      editar, byte por byte: la hoja «LEER ANTES DE USAR» del kit dice «NO DEBE
+      EDITARSE SU CONTENIDO», así que no se optimizan, no se recortan y no se les
+      cambia un color. Son los de la carpeta «Uso digital - RGB», que es la que el
+      propio kit indica para páginas web.
+
+      Van como archivos propios y nunca desde el CDN de Mercado Pago: un `<img>` a
+      un tercero es un pedido de red en tiempo de ejecución, y la regla 2 no lo
+      permite. Tampoco se dibuja una imitación: es marca registrada, y en un botón
+      de pago una imitación es peor que no tener logo.
+
+      Son dos porque el botón primario invierte el fondo de la página: negro en el
+      tema claro, casi blanco en el oscuro. El `pluma` es todo blanco y el `color`
+      lleva el nombre en azul marino, así que cada uno sirve en un tema y desaparece
+      en el otro. Cuál se muestra lo decide el CSS (`.logo-pago-*` en `base.css`).
+
+      El logo es de Mercado Pago, no de este proyecto: la AGPL-3.0 del código no lo
+      cubre. Está acá para nombrar un medio de pago, que es para lo que el kit se
+      publica. */
+  logoMercadoPago: { color: logoMpColor as string, pluma: logoMpPluma as string },
 
   /** Alias para transferir, desde cualquier banco o billetera de Argentina.
       Se copia con `navigator.clipboard`, que no sale a la red. Van el alias y el
