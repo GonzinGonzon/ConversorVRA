@@ -59,7 +59,10 @@ export const CONFIG = {
   pasoDeDosis: 1,
 
   /** D-20: lo unico que se guarda en el dispositivo. */
-  clavesGuardadas: { idioma: 'idioma', tema: 'tema' },
+  clavesGuardadas: { idioma: 'idioma', tema: 'tema', perfiles: 'perfiles' },
+
+  /** Cuántos perfiles propios se guardan en el dispositivo (P-55, D-193). */
+  topeDePerfilesGuardados: 20,
 
   /** Area de trabajo por defecto para la regla G03 (latitud y longitud invertidas).
       Sudamerica continental, en grados: Gon pidio ampliarla (P-24). Sigue atrapando

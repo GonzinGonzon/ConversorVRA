@@ -217,6 +217,20 @@ a {
    Una fila por dato, con su icono. En pantalla ancha se acomodan de a dos. Cada
    enlace es un blanco táctil entero (48 px, docs/02): son cuatro enlaces cortos
    uno abajo del otro y en el celular se tocan con el dedo, no con el mouse. */
+/* La lista de perfiles guardados en el dispositivo (P-55). Una fila por perfil:
+   el nombre a la izquierda y los botones a la derecha, y uno sobre otro cuando no
+   hay ancho. */
+.guardados { list-style: none; margin: var(--e2) 0 var(--e3); padding: 0; display: grid; gap: var(--e2); }
+.guardados li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+  padding: var(--e2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
 .contacto {
   list-style: none;
   margin: var(--e4) 0 0;
