@@ -308,7 +308,9 @@ describe('las reglas declaran el dato que miran', () => {
   it('una regla que declara un dato lo informa cuando el perfil no lo trae', async () => {
     const vacio: Perfil = {
       ...COMPLETO,
-      salida: { formatos: ['shapefile'] },
+      /* Ni `formatos`: P11 lo mira, así que un perfil que trae este dato no sirve
+         para probar que las reglas avisan cuando el perfil no trae nada. */
+      salida: {},
       geometria: {},
       atributos: {},
       ceroYFueraDeZona: {},

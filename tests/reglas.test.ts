@@ -577,6 +577,67 @@ describe('P09 · unidad de la dosis', () => {
   });
 });
 
+/* P11 es la única regla que mira si el equipo puede leer lo que la app escribe.
+   Las otras revisan el contenido del archivo; esta revisa el formato del archivo
+   entero, que es lo que no se puede arreglar desde acá (P-52, D-192). */
+describe('P11 · el equipo acepta el formato que la app escribe', () => {
+  const conFormatos = (formatos: Perfil['salida']['formatos']): Perfil => ({
+    ...PERFIL_COMPLETO,
+    salida: { ...PERFIL_COMPLETO.salida, ...(formatos ? { formatos } : {}) },
+  });
+
+  const sinFormatos = (): Perfil => {
+    const { formatos: _, ...resto } = PERFIL_COMPLETO.salida;
+    return { ...PERFIL_COMPLETO, salida: resto };
+  };
+
+  it('bloquea si el perfil declara un formato que la app no escribe', async () => {
+    const l = await lecturaSana();
+    expect(sevDe(contexto(l, { perfil: conFormatos(['iso-xml']) }), 'P11')).toBe('bloquea');
+  });
+
+  it('pasa si declara shapefile', async () => {
+    const l = await lecturaSana();
+    expect(sevDe(contexto(l, { perfil: conFormatos(['shapefile']) }), 'P11')).toBeUndefined();
+  });
+
+  it('pasa si declara varios y shapefile es uno de ellos', async () => {
+    const l = await lecturaSana();
+    const p = conFormatos(['iso-xml', 'shapefile']);
+    expect(sevDe(contexto(l, { perfil: p }), 'P11')).toBeUndefined();
+  });
+
+  it('sin formatos en el perfil queda SIN EVALUAR, no aprobada', async () => {
+    /* La diferencia importa: «no se pudo comprobar» y «está bien» no son lo mismo,
+       y hoy la mayoría de los perfiles no declara formatos. */
+    const l = await lecturaSana();
+    const a = auditar(contexto(l, { perfil: sinFormatos() }), REGLAS);
+    expect(a.hallazgos.some((h) => h.id === 'P11')).toBe(false);
+    expect(a.noVerificables.filter((x) => x.id === 'P11').map((x) => x.campo)).toEqual([
+      'salida.formatos',
+    ]);
+  });
+
+  it('el texto dice los dos formatos, en los tres idiomas', async () => {
+    const l = await lecturaSana();
+    const h = auditar(contexto(l, { perfil: conFormatos(['iso-xml']) }), REGLAS).hallazgos.find(
+      (x) => x.id === 'P11',
+    );
+    expect(h).toBeDefined();
+    for (const idioma of IDIOMAS) {
+      const d = await cargar(idioma);
+      let texto = d[h!.detalle as Clave];
+      for (const [clave, valor] of Object.entries(h!.vars ?? {})) {
+        texto = texto.replace(new RegExp(`\{${clave}\}`, 'g'), String(valor));
+      }
+      expect(texto, idioma).toContain('iso-xml');
+      expect(texto, idioma).toContain('shapefile');
+      /* Que no quede ningún marcador sin reemplazar. */
+      expect(texto, idioma).not.toMatch(/\{\w+\}/);
+    }
+  });
+});
+
 describe('M04 · rango del equipo', () => {
   it('advierte si una dosis se pasa del máximo', async () => {
     const l = await lecturaSana({ dosis: [6, 9, 40] });
