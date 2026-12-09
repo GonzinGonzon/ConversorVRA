@@ -226,6 +226,15 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
     { prj: WKT_WGS84 },
   );
 
+  /* Si algo del texto no entró en latin1, el .dbf salió en UTF-8 y hay que
+     decirlo: el .cpg lo declara, pero un monitor que no lea el .cpg va a suponer
+     latin1 y mostrar los acentos mal. Que la persona lo sepa antes de ir al lote
+     y no después (P-71, D-190). */
+  const avisoUtf8 = (que: string) =>
+    `El texto ${que} lleva caracteres que no entran en latin1, así que el .dbf salió en UTF-8 y el .cpg lo declara. Si el monitor no lee el .cpg, revisá cómo se ven los acentos.`;
+
+  if (escrito.codificacion === 'utf8') ajustes.push(avisoUtf8('de la prescripción'));
+
   const carpeta = perfil?.salida.carpeta ?? null;
   if (!carpeta) {
     ajustes.push('Este equipo no declara en qué carpeta va el archivo: queda en la raíz.');
@@ -279,6 +288,10 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
     ajustes.push(
       `Se escribió el límite del lote aparte: ${op.limite.lotes.length} lotes y ${op.limite.exclusiones.length} exclusiones.`,
     );
+    /* El del límite se avisa aparte porque es otro archivo con su propio .cpg, y
+       es el que más fácil lo necesita: lleva el nombre del lote, que lo escribe
+       una persona. El de la prescripción son números y el nombre de la columna. */
+    if (l.codificacion === 'utf8') ajustes.push(avisoUtf8('del límite'));
   }
 
   return {

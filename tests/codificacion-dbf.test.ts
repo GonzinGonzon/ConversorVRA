@@ -19,7 +19,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { leerDbf } from '../src/io/dbf';
-import { CPG_LATIN1, escribirShapefile } from '../src/io/escribir';
+import { codificacionDe, CPG_LATIN1, CPG_UTF8, escribirShapefile } from '../src/io/escribir';
 import { rect } from './fixtures/limites';
 
 type CampoCrudo = { nombre: string; tipo: string; largo: number };
@@ -35,8 +35,9 @@ const LATIN1 = (t: string): Uint8Array => {
 
 /** Arma un .dbf mínimo codificando el texto con la función que se le pase.
 
-    No se usa `escribirShapefile` a propósito: ese escribe siempre en latin1, y
-    acá hace falta un archivo en UTF-8, como el que sale de QGIS. */
+    No se usa `escribirShapefile` a propósito: ese elige la codificación según lo
+    que le toque escribir, y acá hace falta decidirla a mano para armar el archivo
+    que sale de QGIS. */
 function dbfCrudo(
   campos: readonly CampoCrudo[],
   filas: readonly string[][],
@@ -205,5 +206,94 @@ describe('lo que ya andaba sigue andando', () => {
     const l = leerDbf(dbfCrudo(CAMPOS, FILAS, UTF8));
     expect(l.filas[0]?.['Dosis']).toBe(120);
     expect(l.filas[1]?.['Dosis']).toBe(85);
+  });
+});
+
+/* El otro lado del mismo problema: hasta ahora el escritor mandaba a un byte
+   cualquiera lo que no entraba en latin1, y no avisaba. «ā» (U+0101) salía como el
+   byte 0x01, un carácter de control. Ver P-71 y D-190.
+
+   Lo que estas pruebas fijan es que el arreglo sea angosto a propósito. Pasar
+   todos los .dbf a UTF-8 habría sido más simple de escribir y peor de usar: la
+   «ñ» pasa de uno a dos bytes, y el monitor que no lee el .cpg —los viejos no lo
+   leen— muestra «Ã±» donde hoy muestra «ñ». Así que la primera prueba de este
+   bloque es la que más importa: que el caso normal no cambió ni un byte. */
+describe('el .dbf pasa a UTF-8 solo cuando hace falta', () => {
+  const DOSIS = { nombre: 'Dosis', tipo: 'N' as const, largo: 8, decimales: 0 };
+
+  const uno = (nombre: string, largo = 16) =>
+    escribirShapefile(
+      [{ anillos: [rect(0, 0, 0.001, 0.001)], atributos: { nombre, Dosis: 120 } }],
+      [{ nombre: 'nombre', tipo: 'C' as const, largo, decimales: 0 }, DOSIS],
+    );
+
+  /** Los bytes de los datos, sin la cabecera: la cabecera lleva la fecha de hoy y
+      un 0x01 ahí adentro sería el día 1º, no un acento perdido. */
+  const datos = (e: { dbf: Uint8Array }) =>
+    Array.from(e.dbf.subarray(new DataView(e.dbf.buffer as ArrayBuffer).getUint16(8, true)));
+
+  it('con todo el español se queda en latin1 y la ñ sigue ocupando un byte', () => {
+    const e = uno('Cañada Niña');
+    expect(e.codificacion).toBe('latin1');
+    expect(new TextDecoder('latin1').decode(e.cpg)).toBe(CPG_LATIN1);
+    /* 0xF1 es la ñ en latin1. En UTF-8 sería 0xC3 0xB1: si apareciera el 0xC3,
+       este archivo se vería mal en un monitor que supone latin1. */
+    expect(datos(e)).toContain(0xf1);
+    expect(datos(e)).not.toContain(0xc3);
+  });
+
+  it('con un carácter que no entra en latin1 pasa a UTF-8 y lo declara', () => {
+    const e = uno('Māori');
+    expect(e.codificacion).toBe('utf8');
+    expect(new TextDecoder('latin1').decode(e.cpg)).toBe(CPG_UTF8);
+  });
+
+  it('el carácter que antes se perdía ahora vuelve entero', () => {
+    const e = uno('Māori');
+    /* Antes acá había un 0x01 y el nombre volvía como «Mori». */
+    expect(datos(e)).not.toContain(0x01);
+    const l = leerDbf(e.dbf.buffer as ArrayBuffer, e.cpg);
+    expect(l.filas[0]?.['nombre']).toBe('Māori');
+  });
+
+  it('un carácter en la última fila cambia el archivo entero, no esa fila', () => {
+    /* El .cpg vale para todo el .dbf y no por fila, así que la decisión se toma
+       mirando todo el texto. Si se mirara una muestra, este archivo saldría medio
+       en latin1 y medio en UTF-8, que no es ningún formato. */
+    const e = escribirShapefile(
+      [
+        { anillos: [rect(0, 0, 0.001, 0.001)], atributos: { nombre: 'Zona A', Dosis: 120 } },
+        { anillos: [rect(0, 0, 0.001, 0.001)], atributos: { nombre: 'Māori', Dosis: 85 } },
+      ],
+      [{ nombre: 'nombre', tipo: 'C' as const, largo: 16, decimales: 0 }, DOSIS],
+    );
+    expect(e.codificacion).toBe('utf8');
+    const l = leerDbf(e.dbf.buffer as ArrayBuffer, e.cpg);
+    expect(l.filas[0]?.['nombre']).toBe('Zona A');
+    expect(l.filas[1]?.['nombre']).toBe('Māori');
+  });
+
+  it('no parte un carácter al medio cuando el campo se llena', () => {
+    /* «Māori» son 6 bytes en UTF-8 y el campo admite 2: el corte cae adentro de la
+       «ā», así que ese carácter no entra y queda solo la «M». Medio carácter
+       sería basura que el lector no puede decodificar. */
+    const e = uno('Māori', 2);
+    const l = leerDbf(e.dbf.buffer as ArrayBuffer, e.cpg);
+    expect(l.filas[0]?.['nombre']).toBe('M');
+    /* Y la prueba de que no se pasó del campo: el de al lado sigue entero. */
+    expect(l.filas[0]?.['Dosis']).toBe(120);
+  });
+
+  it('corta en el borde del carácter, no antes: si entra entero, entra', () => {
+    const e = uno('Māori', 3);
+    const l = leerDbf(e.dbf.buffer as ArrayBuffer, e.cpg);
+    expect(l.filas[0]?.['nombre']).toBe('Mā');
+  });
+
+  it('la decisión se puede preguntar sola, sin escribir un archivo', () => {
+    expect(codificacionDe(['Zona A', 'Cañada Niña', '120'])).toBe('latin1');
+    expect(codificacionDe(['Zona A', 'Māori'])).toBe('utf8');
+    expect(codificacionDe(['€ 120'])).toBe('utf8');
+    expect(codificacionDe([])).toBe('latin1');
   });
 });
