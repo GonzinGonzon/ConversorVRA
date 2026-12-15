@@ -406,10 +406,13 @@ function Aplicadas({ e, set, t, idioma }: Props) {
     qué cuesta. Antes no aparecía, y desde un bloqueo no había forma de enterarse:
     quien no podía arreglar el archivo se quedaba sin salida (pedido de Gon,
     30-11-2026). Lo que NO cambia es la regla: para saltearlo hay que prender el
-    modo experto y escribir por qué. */
-function SeguirSinResolver({ e, set, t, pendientes }: Props & { pendientes: string[] }) {
-  const corta = e.justificacion.trim().length < CONFIG.minimoJustificacion;
+    modo experto; lo que se escribe es opcional.
 
+    El mínimo de diez caracteres se sacó por decisión de Gon (P-18, D-195): era una
+    propuesta sin confirmar y medía el largo del texto, no si decía algo. El campo
+    sigue, y lo que se escriba sigue yendo a la bitácora y al informe: lo único que
+    cambia es que ya no frena el botón. */
+function SeguirSinResolver({ e, set, t, pendientes }: Props & { pendientes: string[] }) {
   if (!e.modoExperto) {
     return (
       <section class="tarjeta">
@@ -453,9 +456,8 @@ function SeguirSinResolver({ e, set, t, pendientes }: Props & { pendientes: stri
           onInput={(ev) => set({ justificacion: ev.currentTarget.value })}
         />
       </label>
-      {corta ? <p class="apoyo">{t('expJustifCorta', { n: CONFIG.minimoJustificacion })}</p> : null}
       <div class="fila">
-        <button type="button" disabled={corta} onClick={saltear}>
+        <button type="button" onClick={saltear}>
           {t('expSeguirT')}
         </button>
       </div>
