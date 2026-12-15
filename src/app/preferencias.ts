@@ -30,7 +30,6 @@ function guardar(clave: string, valor: string): void {
 export function idiomaInicial(idiomasDelNavegador: readonly string[] = navigator.languages ?? []): Idioma {
   const guardado = leer(CONFIG.clavesGuardadas.idioma);
   if (guardado && (IDIOMAS as readonly string[]).includes(guardado)) return guardado as Idioma;
-  // TODO(P-18): preseleccion por navigator.language, propuesta sin confirmar.
   if (CONFIG.preseleccionarIdioma) return idiomaSugerido(idiomasDelNavegador);
   return IDIOMA_RESPALDO;
 }
