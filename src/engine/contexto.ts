@@ -65,6 +65,12 @@ export type Producto = {
   clase: 'mezcla' | 'producto';
   fueraDeZona: number | null;
   totalEsperado: number | null;
+  /** Rango de dosis del marbete del producto, el que lee la persona en la etiqueta
+      y carga a mano (A03). No sale del perfil ni de ninguna tabla nuestra: la app
+      no sabe qué producto se aplica y no recomienda dosis. `null` = no lo cargó, y
+      entonces A03 no evalúa. Va en la unidad de trabajo del producto. */
+  marbeteMinimo: number | null;
+  marbeteMaximo: number | null;
 };
 
 export type Contexto = {
@@ -104,6 +110,8 @@ export type Contexto = {
   clase: 'mezcla' | 'producto';
   fueraDeZona: number | null;
   totalEsperado: number | null;
+  marbeteMinimo: number | null;
+  marbeteMaximo: number | null;
 
   /** La conversión de unidad que se aplicó, si se aplicó alguna. Es del PRIMER
       producto: el perfil declara un solo canal (P-43).

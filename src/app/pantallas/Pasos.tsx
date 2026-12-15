@@ -328,6 +328,8 @@ export function Datos({ e, set, t, idioma }: Props) {
                   clase: 'producto',
                   fueraDeZona: null,
                   totalEsperado: null,
+                  marbeteMinimo: null,
+                  marbeteMaximo: null,
                 },
               })
             }
@@ -532,6 +534,37 @@ function CamposDeProducto({
           }}
         />
       </label>
+
+      <fieldset class="grupo">
+        <legend>{t('fMarbT')}</legend>
+        <p class="apoyo">{t('fMarbNota')}</p>
+        <label class="campo">
+          <span>{t('fMarbMin')}</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min="0"
+            value={p.marbeteMinimo ?? ''}
+            onInput={(ev) => {
+              const v = ev.currentTarget.value;
+              cambiar({ marbeteMinimo: v === '' ? null : Number(v) });
+            }}
+          />
+        </label>
+        <label class="campo">
+          <span>{t('fMarbMax')}</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min="0"
+            value={p.marbeteMaximo ?? ''}
+            onInput={(ev) => {
+              const v = ev.currentTarget.value;
+              cambiar({ marbeteMaximo: v === '' ? null : Number(v) });
+            }}
+          />
+        </label>
+      </fieldset>
 
       <Balance e={e} t={t} idioma={idioma} p={p} i={i} />
     </section>
@@ -1163,6 +1196,8 @@ export function Cierre({ e, t, ir, idioma, set }: Props) {
               salida: null,
               entrega: null,
               totalEsperado: null,
+              marbeteMinimo: null,
+              marbeteMaximo: null,
               fueraDeZona: null,
               alcanzado: 0,
             });

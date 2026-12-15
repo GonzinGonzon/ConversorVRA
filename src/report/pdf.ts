@@ -187,6 +187,26 @@ export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[]
       12,
     ),
   );
+  /* El rango del marbete solo se declara si lo cargaron: escribir «no definido»
+     acá sugeriría que falta un dato que la app necesita, y no lo necesita. */
+  if (i.datos.marbeteMinimo !== null || i.datos.marbeteMaximo !== null) {
+    const min = i.datos.marbeteMinimo;
+    const max = i.datos.marbeteMaximo;
+    l.push(
+      r(
+        t('rep.marbete', {
+          v:
+            min !== null && max !== null
+              ? `${fDosis(min, idioma)} \u2013 ${fDosis(max, idioma)}`
+              : min !== null
+                ? `\u2265 ${fDosis(min, idioma)}`
+                : `\u2264 ${fDosis(max as number, idioma)}`,
+        }),
+        'normal',
+        12,
+      ),
+    );
+  }
   l.push(r(''));
 
   l.push(r(t('rep.totales'), 'negrita'));

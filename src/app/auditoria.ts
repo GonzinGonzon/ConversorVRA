@@ -48,6 +48,8 @@ export function productosDeclaradosDe(e: Estado): [Producto, ...Producto[]] {
     clase: e.clase,
     fueraDeZona: e.fueraDeZona,
     totalEsperado: e.totalEsperado,
+    marbeteMinimo: e.marbeteMinimo,
+    marbeteMaximo: e.marbeteMaximo,
   };
   return e.producto2 ? [primero, e.producto2] : [primero];
 }
@@ -77,6 +79,14 @@ export function productosDe(e: Estado): [Producto, ...Producto[]] {
       fueraDeZona: primero.fueraDeZona === null ? null : dosisConvertida(primero.fueraDeZona, c.factor),
       totalEsperado:
         primero.totalEsperado === null ? null : Math.round(primero.totalEsperado * entreBases * 100) / 100,
+      /* El rango del marbete son DOSIS, así que se convierte con el factor de la
+         dosis y no con el de las bases, igual que la dosis de fuera de zona.
+         Dejarlo sin convertir sería comparar las dosis nuevas contra un rango
+         viejo, que es peor que no comparar nada. */
+      marbeteMinimo:
+        primero.marbeteMinimo === null ? null : dosisConvertida(primero.marbeteMinimo, c.factor),
+      marbeteMaximo:
+        primero.marbeteMaximo === null ? null : dosisConvertida(primero.marbeteMaximo, c.factor),
     },
     ...resto,
   ];
@@ -151,7 +161,7 @@ export function contextoDe(e: Estado): Contexto | null {
     productos,
     resumenes: resumenesDe(e),
     indiceProducto: 0,
-    /* Los seis campos del primer producto, que es el que ve una regla que no es
+    /* Los campos del primer producto, que es el que ve una regla que no es
        `porProducto`. Salen del producto y no del estado para que una conversión
        aplicada llegue a las reglas: si no, la dosis estaría en una unidad y la
        regla la compararía contra la otra. */

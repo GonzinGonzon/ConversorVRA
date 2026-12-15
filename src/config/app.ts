@@ -23,10 +23,9 @@ export const CONFIG = {
 
   /** Minimo de caracteres de la justificacion en modo experto.
       TODO(P-18): propuesta de 10, sin confirmar. */
-  minimoJustificacion: 10,
 
-  /** TODO(P-18): preseleccionar el idioma por navigator.language en la primera
-      visita. Propuesta sin confirmar; si queda en false, arranca siempre en es-AR. */
+  /** Preseleccionar el idioma por navigator.language en la primera visita.
+      Confirmado por Gon (P-18, D-195). En false arranca siempre en es-AR. */
   preseleccionarIdioma: true,
 
   /** Excedente de superficie tolerado fuera del limite del lote, como proporcion
