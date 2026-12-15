@@ -278,6 +278,8 @@ describe('la reparación «convertir unidad»', () => {
         clase: 'producto',
         fueraDeZona: 0,
         totalEsperado: null,
+        marbeteMinimo: null,
+        marbeteMaximo: null,
       },
     });
     const l = e.lectura!;

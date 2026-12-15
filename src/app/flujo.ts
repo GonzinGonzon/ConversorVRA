@@ -124,6 +124,12 @@ export type Estado = {
   fueraDeZona: number | null;
   /** Total que la persona espera aplicar. Sin esto, el balance solo informa. */
   totalEsperado: number | null;
+  /** Rango de dosis del marbete del producto, el que lee la persona en la etiqueta
+      y carga a mano (A03). No sale del perfil ni de ninguna tabla nuestra: la app
+      no sabe qué producto se aplica y no recomienda dosis. `null` = no lo cargó, y
+      entonces A03 no evalúa. Va en la unidad de trabajo del producto. */
+  marbeteMinimo: number | null;
+  marbeteMaximo: number | null;
 
   /** El segundo producto, si la operación lleva dos: siembra y fertilización en el
       mismo archivo, con dosis que no están correlacionadas (D-130, Gon).
@@ -193,6 +199,8 @@ export const ESTADO_INICIAL: Estado = {
   clase: 'mezcla',
   fueraDeZona: null,
   totalEsperado: null,
+  marbeteMinimo: null,
+  marbeteMaximo: null,
   producto2: null,
   conversion: null,
   mapa: null,

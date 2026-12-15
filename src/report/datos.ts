@@ -80,6 +80,11 @@ export type Informe = {
     clase: 'mezcla' | 'producto';
     dosisFueraDeZona: number | null;
     totalEsperado: number | null;
+    /** El rango del marbete que cargó la persona, contra el que comparó A03.
+        Va en el informe para que se vea contra qué se juzgó la dosis: sin esto,
+        un aviso de A03 no se podría releer meses después. `null` = no lo cargó. */
+    marbeteMinimo: number | null;
+    marbeteMaximo: number | null;
 
     /** La conversión de unidad, si se aplicó una (M9, bloque 2).
 
@@ -218,6 +223,8 @@ export function armarInforme(op: OpcionesInforme): Informe {
       clase: c.clase,
       dosisFueraDeZona: c.fueraDeZona,
       totalEsperado: c.totalEsperado,
+      marbeteMinimo: c.marbeteMinimo,
+      marbeteMaximo: c.marbeteMaximo,
       conversionDeUnidad: c.conversion
         ? {
             de: c.conversion.de,

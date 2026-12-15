@@ -81,6 +81,8 @@ function contexto(l: Lectura, extra: Partial<Contexto> = {}): Contexto {
     clase: 'mezcla',
     fueraDeZona: 0,
     totalEsperado: null,
+    marbeteMinimo: null,
+    marbeteMaximo: null,
     umbralBalance: CONFIG.umbralBalance,
     areaDeTrabajo: AREA,
     limite: { clase: 'no-cargado' },
@@ -105,6 +107,8 @@ function contexto(l: Lectura, extra: Partial<Contexto> = {}): Contexto {
         clase: base.clase,
         fueraDeZona: base.fueraDeZona,
         totalEsperado: base.totalEsperado,
+        marbeteMinimo: base.marbeteMinimo,
+        marbeteMaximo: base.marbeteMaximo,
       },
     ],
     resumenes: extra.resumenes ?? [base.resumen],
@@ -652,6 +656,82 @@ describe('M04 · rango del equipo', () => {
   it('pasa si todas entran en el rango', async () => {
     const l = await lecturaSana({ dosis: [6, 9, 12] });
     expect(sevDe(contexto(l, { perfil: PERFIL_COMPLETO }), 'M04')).toBeUndefined();
+  });
+});
+
+describe('A03 · las dosis entran en el rango del marbete', () => {
+  const marbete = (min: number | null, max: number | null) => ({
+    marbeteMinimo: min,
+    marbeteMaximo: max,
+  });
+
+  it('advierte si una dosis se pasa del máximo', async () => {
+    const l = await lecturaSana({ dosis: [6, 9, 40] });
+    expect(sevDe(contexto(l, marbete(5, 15)), 'A03')).toBe('advierte');
+  });
+
+  it('advierte si una dosis queda por debajo del mínimo', async () => {
+    const l = await lecturaSana({ dosis: [1, 9, 12] });
+    expect(sevDe(contexto(l, marbete(5, 15)), 'A03')).toBe('advierte');
+  });
+
+  it('pasa si todas entran en el rango', async () => {
+    const l = await lecturaSana({ dosis: [6, 9, 12] });
+    expect(sevDe(contexto(l, marbete(5, 15)), 'A03')).toBeUndefined();
+  });
+
+  it('con solo el mínimo, juzga solo por abajo', async () => {
+    const l = await lecturaSana({ dosis: [1, 9, 400] });
+    expect(sevDe(contexto(l, marbete(5, null)), 'A03')).toBe('advierte');
+    const alto = await lecturaSana({ dosis: [9, 12, 400] });
+    expect(sevDe(contexto(alto, marbete(5, null)), 'A03')).toBeUndefined();
+  });
+
+  it('con solo el máximo, juzga solo por arriba', async () => {
+    const l = await lecturaSana({ dosis: [1, 9, 40] });
+    expect(sevDe(contexto(l, marbete(null, 15)), 'A03')).toBe('advierte');
+    const bajo = await lecturaSana({ dosis: [1, 2, 3] });
+    expect(sevDe(contexto(bajo, marbete(null, 15)), 'A03')).toBeUndefined();
+  });
+
+  it('SIN rango cargado no evalúa y no reclama nada', async () => {
+    /* La diferencia con M04 es el punto de la regla: el rango del equipo que falta
+       es un dato de perfil que hay que conseguir y se muestra en el paso 1; el
+       marbete que falta no le falta a nadie, porque la app no necesita saber qué
+       producto se aplica. Si esto empezara a devolver `noSePuede`, aparecería en
+       «datos que faltan» un dato que no es del equipo. */
+    const l = await lecturaSana({ dosis: [1, 9, 400] });
+    const salida = auditar(contexto(l, marbete(null, null)), REGLAS);
+    expect(salida.hallazgos.find((h) => h.id === 'A03')).toBeUndefined();
+    expect(salida.noVerificables.filter((x) => x.id === 'A03')).toEqual([]);
+  });
+
+  it('es independiente de M04: el equipo puede aceptar lo que el marbete no', async () => {
+    /* El caso real: 12 L/ha entra holgado en el rango del monitor y se pasa del
+       máximo del marbete. Una regla no tapa a la otra porque no dicen lo mismo. */
+    const l = await lecturaSana({ dosis: [6, 9, 12] });
+    const c = contexto(l, { perfil: PERFIL_COMPLETO, ...marbete(2, 10) });
+    expect(sevDe(c, 'M04')).toBeUndefined();
+    expect(sevDe(c, 'A03')).toBe('advierte');
+  });
+
+  it('marca los polígonos que se salen, para poder verlos en el mapa', async () => {
+    const l = await lecturaSana({ dosis: [6, 9, 40] });
+    const h = auditar(contexto(l, marbete(5, 15)), REGLAS).hallazgos.find((x) => x.id === 'A03');
+    expect(h?.registros).toEqual([3]);
+  });
+
+  it('el texto dice el rango que cargaron y las dosis que se salen', async () => {
+    const l = await lecturaSana({ dosis: [6, 9, 40] });
+    const h = auditar(contexto(l, marbete(5, 15)), REGLAS).hallazgos.find((x) => x.id === 'A03');
+    const d = await cargar('es-AR');
+    let detalle = d[h?.detalle as Clave] ?? '';
+    for (const [k, v] of Object.entries(h?.vars ?? {})) {
+      detalle = detalle.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+    }
+    expect(detalle).toContain('5 \u2013 15');
+    expect(detalle).toContain('40');
+    expect(detalle).not.toContain('{');
   });
 });
 

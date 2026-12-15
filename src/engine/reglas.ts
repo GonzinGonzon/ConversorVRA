@@ -814,6 +814,71 @@ const P11: Regla = {
   },
 };
 
+/* ---------- A03: las dosis entran en el rango del marbete ---------- */
+/* El rango lo carga la persona leyendo la etiqueta del producto. La app no sabe
+   qué se está aplicando y no recomienda dosis: lo único que hace acá es comparar
+   lo que trae el archivo contra los dos números que le dieron, y decir cuáles se
+   salen y en qué polígonos.
+
+   **No es M04 con otro nombre**, y por eso las dos pueden saltar juntas: M04 dice
+   que el EQUIPO no va a poder aplicar esa dosis, y sale del perfil; A03 dice que la
+   dosis está fuera de lo que declara el marbete, que es del producto y lo decide
+   quien lo aplica. Un mismo valor puede estar bien para el monitor y fuera del
+   marbete, o al revés.
+
+   **Sin rango cargado no evalúa, y no devuelve `noSePuede`.** `noSePuede` nombra un
+   dato que falta EN EL PERFIL y lo muestra en el paso 1 como algo que conseguir;
+   esto no es un dato de equipo y que falte no es una carencia del perfil. La regla
+   corre con el mínimo solo, con el máximo solo, o con los dos.
+
+   Se confirma con «Entendido»: la decisión de aplicar igual es de la persona, y
+   queda en la bitácora y en el informe. */
+const A03: Regla = {
+  id: 'A03',
+  porProducto: true,
+  que: 'las dosis entran en el rango del marbete que cargó la persona',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    if (!c.resumen) return nada;
+    const min = c.marbeteMinimo;
+    const max = c.marbeteMaximo;
+    if (min === null && max === null) return nada;
+    const estaFuera = (v: number): boolean => (min !== null && v < min) || (max !== null && v > max);
+    const reparto = delProducto(c.cifras, c.indiceProducto).repartoDosis;
+    const fuera = [...reparto.keys()].sort((a, b) => a - b).filter(estaFuera);
+    if (fuera.length === 0) return nada;
+    // qué polígonos tienen esas dosis, para poder marcarlos en el mapa
+    const registros = c.mapa.registros
+      .filter((_, i) => {
+        const d = (c.mapa.dosis[i] ?? [])[c.indiceProducto];
+        return d !== null && d !== undefined && estaFuera(d);
+      })
+      .map((r) => r.numero);
+    /* El rango se escribe como lo cargó la persona: con un solo extremo no se
+       inventa el otro poniendo 0 o infinito, que diría algo que no dijo. */
+    const rango =
+      min !== null && max !== null
+        ? `${min} – ${max}`
+        : min !== null
+          ? `≥ ${min}`
+          : `≤ ${max}`;
+    return soloHallazgos({
+      id: 'A03',
+      sev: 'advierte',
+      titulo: 'rA03T',
+      detalle: 'rA03D',
+      vars: {
+        n: fuera.length,
+        v: fuera.join(', '),
+        rango,
+        u: c.unidad,
+      },
+      seConfirma: true,
+      registros,
+    });
+  },
+};
+
 export const REGLAS: readonly Regla[] = [
   G01,
   G02,
@@ -832,6 +897,7 @@ export const REGLAS: readonly Regla[] = [
   M04,
   M05,
   A01,
+  A03,
   A06,
   VERIFICACION,
 ];

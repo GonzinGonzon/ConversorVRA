@@ -111,6 +111,8 @@ async function contexto(
     clase: 'mezcla' as const,
     fueraDeZona: 0,
     totalEsperado: null,
+    marbeteMinimo: null,
+    marbeteMaximo: null,
   };
   return {
     lectura: l,
@@ -132,6 +134,8 @@ async function contexto(
     clase: 'mezcla',
     fueraDeZona: 0,
     totalEsperado: null,
+    marbeteMinimo: null,
+    marbeteMaximo: null,
     umbralBalance: CONFIG.umbralBalance,
     excedenteTolerado: CONFIG.excedenteTolerado,
     superposicionMinima: CONFIG.superposicionMinima,

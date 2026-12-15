@@ -58,6 +58,8 @@ const SEGUNDO: Producto = {
   clase: 'producto',
   fueraDeZona: 0,
   totalEsperado: null,
+  marbeteMinimo: null,
+  marbeteMaximo: null,
 };
 
 async function estadoDeDos(
