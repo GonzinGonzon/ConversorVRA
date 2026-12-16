@@ -248,7 +248,10 @@ export function PreguntaL02({ e, set, t, idioma }: Props) {
   };
 
   const confirmar = () => {
-    const limite = estadoDe(cargado.leido, actual, mapaDeTrabajo(e));
+    /* Volver a responder L02 rehace lotes y exclusiones desde el archivo, así que
+       hay que volver a sacar los huecos si ya se habían sacado: si no, la
+       reparación de L08 se deshacía sola y nada lo decía. */
+    const limite = estadoDe(cargado.leido, actual, mapaDeTrabajo(e), cargado.sinHuecos);
     set({ limite });
     const { lotes, exclusiones } = resolver(cargado.leido, actual);
     void registrarDecision(e, set, {

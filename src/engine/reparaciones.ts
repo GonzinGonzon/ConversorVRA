@@ -32,10 +32,13 @@ import {
   arreglarGeometria,
   contarFragmentos,
   eliminarFragmentos,
+  hayHuecosEnElContorno,
   quitarSobreExclusiones,
   recortarAlLimite,
+  sinHuecosEnElContorno,
   unirSolapadosDeIgualDosis,
 } from './limite/recortar';
+import { prepararMedicion, superficieDeLotes } from './limite/medir';
 
 export type IdReparacion =
   | 'arreglar-geometria'
@@ -50,7 +53,9 @@ export type IdReparacion =
   | 'recortar-al-limite'
   | 'quitar-sobre-exclusiones'
   | 'eliminar-fragmentos'
-  | 'unir-solapados';
+  | 'unir-solapados'
+  // la unica que repara el limite y no la prescripcion (L08, P-53)
+  | 'quitar-huecos-del-limite';
 
 export type Familia = 'tecnica' | 'con-costo';
 
@@ -78,7 +83,35 @@ export type Resultado = {
       estado no la acompaña los totales pasan a estar mal sin que nada lo note. Es
       la mitad de la reparación, no un detalle: quien la aplica tiene que guardarla. */
   cambiaUnidad?: Conversion;
+  /** Lo que la reparación cambia en el LÍMITE del lote y no en la prescripción.
+
+      Igual que `cambiaUnidad`, es la reparación entera y no un detalle: el mapa
+      vuelve igual que entró, así que quien la aplica tiene que guardar esto o no
+      pasa nada. */
+  cambiaLimite?: CambioDelLimite;
 };
+
+/** El límite como queda después de repararlo, con lo que costó medido sobre él.
+
+    El presupuesto de error se mide sobre las cifras de la PRESCRIPCIÓN, y una
+    reparación del límite no la toca: medida ahí, daría cero y saldría técnica. El
+    costo está en otro lado y se mide en su lugar, que es la superficie del lote
+    —de ahí salen las cifras de L04 y L07—. La familia se sigue midiendo, no se
+    cree: lo único que cambia es sobre qué se mide. */
+export type CambioDelLimite = {
+  lotes: PoligonoLimite[];
+  /** Hectáreas de los lotes elegidos, antes y después. */
+  haAntes: number;
+  haDespues: number;
+};
+
+/** ¿La reparación mueve la superficie del lote más allá de la tolerancia?
+    Es el `esTecnica` del límite: la misma cuenta, sobre las hectáreas del lote. */
+export function mueveElLote(c: CambioDelLimite | undefined, tolerancia: number): boolean {
+  if (!c) return false;
+  if (!(c.haAntes > 0)) return Math.abs(c.haDespues) > 0;
+  return Math.abs(c.haDespues - c.haAntes) / c.haAntes > tolerancia;
+}
 
 /* ---------- utilidades de geometría ---------- */
 
@@ -401,6 +434,16 @@ const OPCIONES: Record<IdReparacion, Opcion> = {
     familiaDeclarada: 'tecnica',
     resuelve: ['G07'],
   },
+  'quitar-huecos-del-limite': {
+    /* La única que repara el límite. Se declara con costo porque agranda el lote
+       medido, y después se comprueba sobre las hectáreas del lote como todas. */
+    id: 'quitar-huecos-del-limite',
+    titulo: 'oSinHuecosT',
+    detalle: 'oSinHuecosD',
+    familiaDeclarada: 'con-costo',
+    resuelve: ['L08'],
+    nota: 'oSinHuecosN',
+  },
 };
 
 /** Cuánto se mueve el total al redondear las dosis convertidas, en relativo.
@@ -434,6 +477,7 @@ export function aplicar(id: IdReparacion, m: Mapa, e: Entorno): Resultado {
   const antes = medir(m);
   let nuevo: Mapa;
   let cambiaUnidad: Conversion | undefined;
+  let cambiaLimite: CambioDelLimite | undefined;
 
   switch (id) {
     case 'arreglar-geometria':
@@ -479,6 +523,22 @@ export function aplicar(id: IdReparacion, m: Mapa, e: Entorno): Resultado {
     case 'unir-solapados':
       nuevo = unirSolapadosDeIgualDosis(m);
       break;
+    case 'quitar-huecos-del-limite': {
+      const lotes = e.lotes ?? [];
+      if (lotes.length === 0) throw new Error('quitar los huecos necesita el límite del lote');
+      const nuevosLotes = sinHuecosEnElContorno(lotes);
+      // la prescripción no se toca: la copia es para no devolver el mismo objeto
+      nuevo = copiar(m);
+      /* Las dos mediciones salen de la misma proyección aunque se preparen aparte:
+         sacar los huecos solo quita vértices de ADENTRO del contorno, así que la
+         caja que define la proyección es la misma y las hectáreas se comparan. */
+      cambiaLimite = {
+        lotes: nuevosLotes,
+        haAntes: superficieDeLotes(prepararMedicion(m.registros, lotes, [])),
+        haDespues: superficieDeLotes(prepararMedicion(m.registros, nuevosLotes, [])),
+      };
+      break;
+    }
   }
 
   const p = presupuesto(antes, medir(nuevo));
@@ -486,9 +546,14 @@ export function aplicar(id: IdReparacion, m: Mapa, e: Entorno): Resultado {
     opcion: OPCIONES[id],
     mapa: nuevo,
     presupuesto: p,
-    // la familia se mide, no se cree
-    familia: esTecnica(p, e.toleranciaTecnica) ? 'tecnica' : 'con-costo',
+    /* La familia se mide, no se cree. Para las del límite se mide sobre las
+       hectáreas del lote, que es donde está el costo: el mapa vuelve igual. */
+    familia:
+      esTecnica(p, e.toleranciaTecnica) && !mueveElLote(cambiaLimite, e.toleranciaTecnica)
+        ? 'tecnica'
+        : 'con-costo',
     ...(cambiaUnidad ? { cambiaUnidad } : {}),
+    ...(cambiaLimite ? { cambiaLimite } : {}),
   };
 }
 
@@ -508,6 +573,7 @@ export function opcionesPara(ids: readonly string[], e: Entorno): Opcion[] {
     'reproyectar',
     'convertir-unidad',
     'recortar-rango',
+    'quitar-huecos-del-limite',
     'quitar-sobre-exclusiones',
     'recortar-al-limite',
     'eliminar-fragmentos',
@@ -519,6 +585,11 @@ export function opcionesPara(ids: readonly string[], e: Entorno): Opcion[] {
     .filter((o) => (o.id === 'convertir-unidad' ? Boolean(e.conversion) : true))
     .filter((o) => (o.id === 'recortar-al-limite' ? (e.lotes?.length ?? 0) > 0 : true))
     .filter((o) => (o.id === 'quitar-sobre-exclusiones' ? (e.exclusiones?.length ?? 0) > 0 : true))
+    /* Sin huecos no hay nada que sacar. El mapa vuelve igual, así que el filtro de
+       «no cambia nada» de la pantalla no la puede descartar: tiene que salir acá. */
+    .filter((o) =>
+      o.id === 'quitar-huecos-del-limite' ? hayHuecosEnElContorno(e.lotes ?? []) : true,
+    )
     .filter((o) =>
       o.id === 'recortar-rango'
         ? e.perfil?.atributos.minimo !== undefined || e.perfil?.atributos.maximo !== undefined
