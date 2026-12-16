@@ -9,6 +9,7 @@
 import { leerLimite, type Entrada } from '../io/limite/leer-limite';
 import { pareceGrados, type LimiteLeido, type PoligonoLimite } from '../io/limite/modelo';
 import { medirRelacion, prepararMedicion, queSeSuperponen } from '../engine/limite/medir';
+import { sinHuecosEnElContorno } from '../engine/limite/recortar';
 import type { EstadoLimite, RespuestaL02 } from '../engine/contexto';
 import { CONFIG } from '../config/app';
 import type { Mapa } from '../engine/mapa';
@@ -104,16 +105,33 @@ export function resolver(
   return { lotes, exclusiones };
 }
 
-/** Arma el estado con las mediciones hechas, si se pueden hacer. */
+/** Arma el estado con las mediciones hechas, si se pueden hacer.
+
+    `sinHuecos` es la reparación de L08 ya aplicada: se saca acá, antes de medir,
+    para que las hectáreas del lote del informe sean las que de verdad se van a
+    escribir. Se pasa en cada rearmado porque `resolver` siempre parte de `leido`. */
 export function estadoDe(
   l: LimiteLeido,
   respuesta: RespuestaL02 | null,
   mapa: Mapa | null,
+  sinHuecos = false,
 ): EstadoLimite {
   if (!respuesta) {
-    return { clase: 'cargado', leido: l, respuesta: null, lotes: [], exclusiones: [], medida: null };
+    return {
+      clase: 'cargado',
+      leido: l,
+      respuesta: null,
+      lotes: [],
+      exclusiones: [],
+      medida: null,
+      sinHuecos: false,
+    };
   }
-  const { lotes, exclusiones } = resolver(l, respuesta);
+  const resuelto = resolver(l, respuesta);
+  /* Las exclusiones quedan como están: `resolver` ya puso cada hueco ahí, así que
+     sacarlo del contorno no pierde el obstáculo (L06 lo sigue viendo). */
+  const lotes = sinHuecos ? sinHuecosEnElContorno(resuelto.lotes) : resuelto.lotes;
+  const { exclusiones } = resuelto;
 
   let medida = null;
   if (mapa && mapa.registros.length > 0 && (lotes.length > 0 || exclusiones.length > 0)) {
@@ -128,7 +146,17 @@ export function estadoDe(
       medida = null;
     }
   }
-  return { clase: 'cargado', leido: l, respuesta, lotes, exclusiones, medida };
+  return { clase: 'cargado', leido: l, respuesta, lotes, exclusiones, medida, sinHuecos };
+}
+
+/** El mismo límite, con la reparación de L08 puesta o sacada.
+
+    Lo usan aplicar y deshacer. Rehace lotes, exclusiones y mediciones desde el
+    archivo leído, igual que deshacer una reparación rehace el mapa desde el
+    original: así no queda un límite a medias. */
+export function limiteCon(l: EstadoLimite, mapa: Mapa | null, sinHuecos: boolean): EstadoLimite {
+  if (l.clase !== 'cargado' || !l.respuesta) return l;
+  return estadoDe(l.leido, l.respuesta, mapa, sinHuecos);
 }
 
 /** Superficie de cada polígono, para rotular la pregunta L02. */

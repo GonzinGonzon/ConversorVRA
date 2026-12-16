@@ -403,6 +403,9 @@ function limite(i: Informe, t: T, idioma: Idioma): Renglon[] {
       12,
     ),
   ];
+  /* Si se sacaron los huecos, hay que decirlo donde están las hectáreas del lote:
+     sin esta línea, el número no cuadra con el archivo que trajo la persona. */
+  if (l.sinHuecos) out.push(r(t('rep.limSinHuecos'), 'normal', 12));
   const ignorados = Object.values(l.ignorados ?? {}).reduce((a, b) => a + b, 0);
   if (ignorados > 0) out.push(r(t('limIgnored', { n: entero(ignorados, idioma) }), 'apoyo', 12));
   return out;

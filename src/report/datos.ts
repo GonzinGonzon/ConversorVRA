@@ -133,6 +133,12 @@ export type Informe = {
     exclusiones?: number;
     lotesElegidos?: number;
     hectareasDelLote?: number;
+    /** Se sacaron los huecos del contorno porque el equipo no los admite (L08,
+        P-53). Va en el informe porque sin esto las hectáreas del lote de acá no se
+        podrían conciliar con las del archivo original: el lote medido es más grande
+        justo por la superficie de los huecos. Los huecos se siguen escribiendo como
+        exclusiones aparte, así que el obstáculo no se perdió. */
+    sinHuecos?: boolean;
     ignorados?: Record<string, number>;
   };
 
@@ -333,6 +339,7 @@ function datosDelLimite(c: Contexto): Informe['limite'] {
     exclusiones: l.exclusiones.length,
     lotesElegidos: l.lotes.length,
     ...(l.medida ? { hectareasDelLote: redondear(l.medida.haLote) } : {}),
+    ...(l.sinHuecos ? { sinHuecos: true } : {}),
     ignorados: { ...l.leido.ignorados },
   };
 }
