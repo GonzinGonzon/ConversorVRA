@@ -47,6 +47,9 @@ describe('el manifiesto de la app instalable', () => {
     for (const [archivo, lado] of [
       ['public/icono-192.png', 192],
       ['public/icono-512.png', 512],
+      // el maskable es su propio archivo: el escudo va al 78 % sobre el papel de
+      // la marca, porque la mascara circular de Android le comeria la palabra
+      ['public/icono-512-mask.png', 512],
     ] as const) {
       const b = readFileSync(archivo);
       expect([...b.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
