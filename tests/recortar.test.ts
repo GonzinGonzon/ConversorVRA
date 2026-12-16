@@ -11,21 +11,37 @@ import { describe, expect, it } from 'vitest';
 import {
   contarFragmentos,
   eliminarFragmentos,
+  hayHuecosEnElContorno,
   intercambiarEjesDelLimite,
   lineaAPoligono,
   quitarSobreExclusiones,
   recortarAlLimite,
+  sinHuecosEnElContorno,
   unirSolapadosDeIgualDosis,
 } from '../src/engine/limite/recortar';
+import { estadoDe, limiteCon } from '../src/app/limite-app';
 import { aplicar, fragmentosQueDeja, opcionesPara, type Entorno } from '../src/engine/reparaciones';
 import { cambiaAlgo, esTecnica, medir, type Mapa } from '../src/engine/mapa';
 import { reglasQueEmpeoran } from '../src/engine/motor';
 import { buscarSolapes, prepararMedicion } from '../src/engine/limite/medir';
 import { CONFIG } from '../src/config/app';
 import { perfilPorId } from '../src/profiles/cargar';
-import { B0, P0, rect } from './fixtures/limites';
+import { alReves, B0, P0, rect } from './fixtures/limites';
 import type { Anillo, Registro } from '../src/io/shp';
-import type { PoligonoLimite } from '../src/io/limite/modelo';
+import type { LimiteLeido, PoligonoLimite } from '../src/io/limite/modelo';
+
+/** Un límite «leído» armado a mano: estas pruebas no leen archivos, prueban qué
+    pasa con los polígonos ya normalizados. */
+const leido = (poligonos: PoligonoLimite[]): LimiteLeido => ({
+  formato: 'shapefile',
+  nombre: 'limite',
+  poligonos,
+  crs: { clase: 'wgs84', nombre: 'WGS 84', wkt: '' },
+  huella: 'x'.repeat(64),
+  ignorados: { puntos: 0, lineas: 0, remotos: 0, conAltura: 0, vacias: 0 },
+  avisos: [],
+  lineasConvertibles: [],
+});
 
 const lote = (a: Anillo, huecos: Anillo[] = [], n = 1): PoligonoLimite => ({
   n,
@@ -357,13 +373,136 @@ describe('reparaciones del propio límite', () => {
   });
 });
 
+/* ========== P-53: quitar los huecos del contorno del lote (L08, D-140) ========== */
+
+/* Lo que esta reparación tiene de distinto a todas las demás: NO toca la
+   prescripción. El presupuesto de error se mide sobre las cifras del mapa, así que
+   medida ahí da cero y saldría técnica, o sea aplicable sola, que es justo lo que
+   docs/01 §6 no deja para algo que mueve hectáreas. El costo está en la superficie
+   del lote —de ahí salen las cifras de L04 y L07— y es ahí donde se mide.
+
+   B0 son 100 ha. Con un hueco de 100 × 100 m el lote mide 99: sacarlo lo lleva a
+   100, que es un 1 % y queda muy por encima de la tolerancia técnica. */
+describe('P-53: quitar los huecos del contorno del lote', () => {
+  const HUECO = () => alReves(rect(100, 100, 100, 100));
+  const conHueco = (): PoligonoLimite => lote(B0(), [HUECO()]);
+  const entornoConHuecos = () => ({ ...ENTORNO, lotes: [conHueco()] });
+
+  it('deja el contorno exterior y saca los anillos interiores', () => {
+    const [dado] = sinHuecosEnElContorno([conHueco()]);
+    expect(dado?.huecos).toEqual([]);
+    expect(dado?.exterior).toEqual(B0());
+  });
+
+  it('un lote sin huecos vuelve como estaba', () => {
+    const sin = lote(B0());
+    expect(sinHuecosEnElContorno([sin])).toEqual([sin]);
+    expect(hayHuecosEnElContorno([sin])).toBe(false);
+    expect(hayHuecosEnElContorno([conHueco()])).toBe(true);
+  });
+
+  it('no cambia ni una cifra de la prescripción', () => {
+    const r = aplicar('quitar-huecos-del-limite', mapaP0(), entornoConHuecos());
+    expect(cambiaAlgo(r.presupuesto)).toBe(false);
+    expect(ha(r.mapa)).toBeCloseTo(ha(mapaP0()), 6);
+    expect(r.mapa.registros.length).toBe(mapaP0().registros.length);
+  });
+
+  it('mide cuánto crece el lote y por eso queda con costo', () => {
+    const r = aplicar('quitar-huecos-del-limite', mapaP0(), entornoConHuecos());
+    expect(r.cambiaLimite?.haAntes).toBeCloseTo(99, 1);
+    expect(r.cambiaLimite?.haDespues).toBeCloseTo(100, 1);
+    expect(r.familia).toBe('con-costo');
+    /* Y el presupuesto por sí solo la daría técnica: esto es lo que demuestra que
+       la familia sale de la medición del lote y no de lo que la opción declara. */
+    expect(esTecnica(r.presupuesto, CONFIG.toleranciaTecnica)).toBe(true);
+  });
+
+  it('la familia se mide, no se cree: con tolerancia de sobra sale técnica', () => {
+    const r = aplicar('quitar-huecos-del-limite', mapaP0(), {
+      ...entornoConHuecos(),
+      toleranciaTecnica: 1,
+    });
+    expect(r.familia).toBe('tecnica');
+  });
+
+  it('devuelve el límite reparado, no el mapa', () => {
+    const r = aplicar('quitar-huecos-del-limite', mapaP0(), entornoConHuecos());
+    expect(r.cambiaLimite?.lotes).toHaveLength(1);
+    expect(r.cambiaLimite?.lotes[0]?.huecos).toEqual([]);
+  });
+
+  it('se ofrece para L08 solo si hay huecos que sacar', () => {
+    expect(opcionesPara(['L08'], entornoConHuecos()).map((o) => o.id)).toEqual([
+      'quitar-huecos-del-limite',
+    ]);
+    expect(opcionesPara(['L08'], { ...ENTORNO, lotes: [lote(B0())] })).toEqual([]);
+    expect(opcionesPara(['L08'], ENTORNO)).toEqual([]);
+  });
+
+  it('sin límite cargado, aplicarla es un error y no un mapa a medias', () => {
+    expect(() => aplicar('quitar-huecos-del-limite', mapaP0(), ENTORNO)).toThrow(/límite/i);
+  });
+
+  /* La mitad que importa: el hueco sale del contorno pero sigue siendo exclusión.
+     `resolver` ya lo había puesto ahí, así que L06 lo sigue viendo y la salida lo
+     sigue escribiendo. Si se perdiera, la reparación estaría escondiendo un
+     obstáculo real, que es lo contrario de lo que pide P-50. */
+  it('el hueco se sigue informando como exclusión', () => {
+    const l = leido([conHueco()]);
+    const respuesta = { clases: new Map([[1, 'lote' as const]]), elegidos: new Set([1]) };
+    const antes = estadoDe(l, respuesta, mapaP0());
+    const despues = estadoDe(l, respuesta, mapaP0(), true);
+
+    expect(antes.clase === 'cargado' && antes.lotes[0]?.huecos).toHaveLength(1);
+    expect(despues.clase === 'cargado' && despues.lotes[0]?.huecos).toEqual([]);
+    // la exclusión está en las dos, y es el hueco
+    for (const estado of [antes, despues]) {
+      expect(estado.clase === 'cargado' && estado.exclusiones).toHaveLength(1);
+      expect(estado.clase === 'cargado' && estado.exclusiones[0]?.exterior).toEqual(HUECO());
+    }
+  });
+
+  it('el estado recuerda que se sacaron, así volver a responder L02 no las devuelve', () => {
+    const l = leido([conHueco()]);
+    const respuesta = { clases: new Map([[1, 'lote' as const]]), elegidos: new Set([1]) };
+    const puesta = estadoDe(l, respuesta, mapaP0(), true);
+    expect(puesta.clase === 'cargado' && puesta.sinHuecos).toBe(true);
+
+    // rehacer el límite con la marca puesta vuelve a dejarlo sin huecos
+    const rehecho = limiteCon(puesta, mapaP0(), true);
+    expect(rehecho.clase === 'cargado' && rehecho.lotes[0]?.huecos).toEqual([]);
+    // y deshacerla los devuelve, con la marca en false
+    const deshecho = limiteCon(puesta, mapaP0(), false);
+    expect(deshecho.clase === 'cargado' && deshecho.lotes[0]?.huecos).toHaveLength(1);
+    expect(deshecho.clase === 'cargado' && deshecho.sinHuecos).toBe(false);
+  });
+
+  it('el lote que mide la auditoría crece, que es lo que mueve L04 y L07', () => {
+    const l = leido([conHueco()]);
+    const respuesta = { clases: new Map([[1, 'lote' as const]]), elegidos: new Set([1]) };
+    const antes = estadoDe(l, respuesta, mapaP0());
+    const despues = estadoDe(l, respuesta, mapaP0(), true);
+    const haLote = (e: typeof antes) => (e.clase === 'cargado' ? (e.medida?.haLote ?? 0) : 0);
+    expect(haLote(antes)).toBeCloseTo(99, 1);
+    expect(haLote(despues)).toBeCloseTo(100, 1);
+  });
+});
+
 /* ==================== lo que vale para todas ==================== */
 
 describe('ninguna reparación del límite se aplica sola', () => {
   it('todas las que tocan el límite se declaran con costo, menos unir solapados', () => {
-    const conLimite = { ...ENTORNO, lotes: [lote(B0())], exclusiones: [lote(rect(0, 0, 10, 10))] };
-    for (const id of ['L05', 'L06'] as const) {
-      for (const o of opcionesPara([id], conLimite)) {
+    const conLimite = {
+      ...ENTORNO,
+      // con hueco, para que la de L08 también entre en la cuenta
+      lotes: [lote(B0(), [alReves(rect(100, 100, 100, 100))])],
+      exclusiones: [lote(rect(0, 0, 10, 10))],
+    };
+    for (const id of ['L05', 'L06', 'L08'] as const) {
+      const ofrecidas = opcionesPara([id], conLimite);
+      expect(ofrecidas.length, `${id} no ofrece ninguna`).toBeGreaterThan(0);
+      for (const o of ofrecidas) {
         expect(o.familiaDeclarada, `${o.id} no puede aplicarse sola`).toBe('con-costo');
       }
     }
@@ -372,11 +511,16 @@ describe('ninguna reparación del límite se aplica sola', () => {
   it('aplicar() calcula sin tocar el mapa recibido, también las del límite', () => {
     const m = mapaP0();
     const objetos = m.registros.length;
-    const conLimite = { ...ENTORNO, lotes: [lote(rect(0, 0, 500, 500))], exclusiones: [lote(rect(0, 0, 100, 100))] };
+    const conLimite = {
+      ...ENTORNO,
+      lotes: [lote(rect(0, 0, 500, 500), [alReves(rect(100, 100, 100, 100))])],
+      exclusiones: [lote(rect(0, 0, 100, 100))],
+    };
     aplicar('recortar-al-limite', m, conLimite);
     aplicar('quitar-sobre-exclusiones', m, conLimite);
     aplicar('eliminar-fragmentos', m, conLimite);
     aplicar('unir-solapados', m, conLimite);
+    aplicar('quitar-huecos-del-limite', m, conLimite);
     expect(m.registros.length).toBe(objetos);
   });
 });

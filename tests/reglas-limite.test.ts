@@ -65,6 +65,8 @@ type Opciones = {
   responder?: boolean;
   avisos?: string[];
   estado?: EstadoLimite;
+  /** Los huecos del contorno ya sacados, para L08 después de repararla (P-53). */
+  sinHuecos?: boolean;
 };
 
 /** Arma un contexto completo con prescripción leída y límite opcional. */
@@ -100,6 +102,7 @@ async function contexto(
       lotes,
       exclusiones,
       medida,
+      sinHuecos: op.sinHuecos ?? false,
     };
   }
 
@@ -499,6 +502,7 @@ describe('medidas sin superficie', () => {
         lotes: [poli(B0())],
         exclusiones: [],
         medida,
+        sinHuecos: false,
       },
     });
 

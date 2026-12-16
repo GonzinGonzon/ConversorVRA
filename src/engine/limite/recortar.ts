@@ -291,6 +291,27 @@ export function lineaAPoligono(anillo: Anillo): PoligonoLimite {
   return { n: 1, exterior: cerrado, huecos: [], nombre: null };
 }
 
+/** Se queda con el contorno exterior de cada lote y descarta los anillos interiores.
+
+    Para los equipos que no admiten huecos (L08, D-140, P-53). Del T100: con anillos
+    interiores el control decía que las líneas de perímetro se entrecruzan y no podía
+    planificar la ruta; con solo el exterior, salió.
+
+    Las exclusiones NO se tocan, y eso es la mitad de la reparación: `resolver` ya
+    puso cada hueco en la lista de exclusiones, así que lo que el control no sabe
+    leer sale del contorno y el hueco se sigue midiendo en L06, se sigue informando
+    y se sigue escribiendo en la salida como polígono aparte. Borrarlo de verdad
+    sería esconder un obstáculo real.
+
+    El lote medido queda más grande, justo por la superficie de los huecos, y eso
+    mueve las cifras de L04 y L07. Por eso no se aplica sola (regla 3). */
+export const sinHuecosEnElContorno = (lotes: readonly PoligonoLimite[]): PoligonoLimite[] =>
+  lotes.map((p) => (p.huecos.length === 0 ? p : { ...p, huecos: [] }));
+
+/** ¿Hay algún hueco que sacar? Sin esto no se ofrece la reparación. */
+export const hayHuecosEnElContorno = (lotes: readonly PoligonoLimite[]): boolean =>
+  lotes.some((p) => p.huecos.length > 0);
+
 /** Da vuelta los ejes de todos los anillos del límite. */
 export const intercambiarEjesDelLimite = (p: PoligonoLimite): PoligonoLimite => ({
   ...p,

@@ -16,8 +16,10 @@ import {
   fragmentosQueDeja,
   opcionesPara,
   perdidaAlRedondear,
+  type CambioDelLimite,
   type IdReparacion,
 } from '../../engine/reparaciones';
+import { limiteCon } from '../limite-app';
 import { reglasQueEmpeoran } from '../../engine/motor';
 import { cambiaAlgo, delProducto, medir, type Cifras, type Presupuesto } from '../../engine/mapa';
 import { auditoriaDe, contextoCon, entornoDe, mapaDeTrabajo, productosDe } from '../auditoria';
@@ -60,8 +62,11 @@ export function Reparaciones(props: Props) {
       // una opción que no cambia nada en ESTE mapa no se ofrece: simplificar no
       // tiene nada que sacar si los polígonos ya son rectángulos, y reducir clases
       // no hace nada si ya hay tres
-      .filter((x) => !x.ok || cambiaAlgo(x.r.presupuesto));
-  }, [mapa, pendientes.join(','), e.equipo]);
+      /* Las del límite devuelven el mapa igual que entró —el cambio está en los
+         lotes—, así que este filtro las descartaría todas. Que haya algo que
+         reparar en el límite lo decide `opcionesPara`. */
+      .filter((x) => !x.ok || cambiaAlgo(x.r.presupuesto) || Boolean(x.r.cambiaLimite));
+  }, [mapa, pendientes.join(','), e.equipo, e.limite]);
 
   if (!mapa) return null;
 
@@ -109,8 +114,15 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
      parte manchones y sube los polígonos por encima del máximo del equipo. */
   /* Para la conversión de unidad, el estado de «después» lleva la conversión
      puesta: si no, se compararían dosis ya convertidas contra la unidad vieja y
-     M04 avisaría que empeora justo cuando por fin se puede comparar. */
-  const estadoDespues = resultado.cambiaUnidad ? { ...e, conversion: resultado.cambiaUnidad } : e;
+     M04 avisaría que empeora justo cuando por fin se puede comparar.
+     Para la del límite lleva el límite ya reparado, por lo mismo: sin eso, L04 y
+     L07 se medirían contra el lote viejo y se verían iguales. */
+  const limiteDespues = resultado.cambiaLimite ? limiteCon(e.limite, mapaDeTrabajo(e), true) : null;
+  const estadoDespues = {
+    ...e,
+    ...(resultado.cambiaUnidad ? { conversion: resultado.cambiaUnidad } : {}),
+    ...(limiteDespues ? { limite: limiteDespues } : {}),
+  };
   const antes = contextoCon(e, mapaDeTrabajo(e) ?? mapa);
   const despues = contextoCon(estadoDespues, mapa);
   const empeoran = antes && despues ? reglasQueEmpeoran(antes, despues) : [];
@@ -142,13 +154,27 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
          el después de las dosis no se pueden volver a reconstruir. */
       detalle: u
         ? `${t(opcion.titulo)} · ${u.de} -> ${u.a} · x ${fFactor(u.factor, idioma)}`
-        : t(opcion.titulo),
+        : /* La del límite no mueve ni una cifra de la prescripción, así que el antes
+             y el después de la bitácora darían iguales. Lo que cambió son las
+             hectáreas del lote, y van acá o no quedan en ningún lado (regla 11). */
+          resultado.cambiaLimite
+          ? `${t(opcion.titulo)} · ${hectareas(resultado.cambiaLimite.haAntes, idioma)} -> ${hectareas(
+              resultado.cambiaLimite.haDespues,
+              idioma,
+            )} ha`
+          : t(opcion.titulo),
       antes: p.antes,
       despues: p.despues,
     });
     /* La conversión es media reparación en el mapa y media en el estado: las dosis
-       quedan en otra unidad y el estado tiene que decirlo. */
-    set({ mapa, aplicadas: [...e.aplicadas, opcion.id], ...(u ? { conversion: u } : {}) });
+       quedan en otra unidad y el estado tiene que decirlo. La del límite es toda
+       en el estado: el mapa vuelve igual que entró. */
+    set({
+      mapa,
+      aplicadas: [...e.aplicadas, opcion.id],
+      ...(u ? { conversion: u } : {}),
+      ...(limiteDespues ? { limite: limiteDespues } : {}),
+    });
   };
 
   return (
@@ -176,6 +202,7 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
         idioma={idioma}
         productos={productosDe(e)}
         productosDespues={productosDe(estadoDespues)}
+        cambiaLimite={resultado.cambiaLimite}
       />
 
       {familia === 'tecnica' ? <p class="apoyo">{t('repSinCosto')}</p> : null}
@@ -224,6 +251,7 @@ function TablaCosto({
   idioma,
   productos,
   productosDespues,
+  cambiaLimite,
 }: {
   p: Presupuesto;
   t: Props['t'];
@@ -233,6 +261,9 @@ function TablaCosto({
       conversión de unidad, que es la única que cambia la unidad de las dosis: sin
       esto, la columna «después» mostraría los números nuevos con la etiqueta vieja. */
   productosDespues: readonly Producto[];
+  /** Las hectáreas del lote, cuando la reparación es del límite. Sin esta fila la
+      tabla saldría entera en «—» y parecería que no cuesta nada. */
+  cambiaLimite: CambioDelLimite | undefined;
 }) {
   /* El total va en la unidad que corresponda —litros, kilos, semillas— y no en «L»
      como decía antes con cualquier unidad. Con dosis por metro de surco y sin
@@ -313,6 +344,16 @@ function TablaCosto({
     deLasCifras(t('cVert'), (c) => entero(c.vertices, idioma)),
     deLasCifras(t('cHa'), (c) => hectareas(c.hectareas, idioma)),
     ...productos.flatMap((_, i) => filasDelProducto(i)),
+    ...(cambiaLimite
+      ? [
+          {
+            rotulo: t('cLote'),
+            antes: hectareas(cambiaLimite.haAntes, idioma),
+            despues: hectareas(cambiaLimite.haDespues, idioma),
+            delta: hectareas(cambiaLimite.haDespues - cambiaLimite.haAntes, idioma),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -349,7 +390,11 @@ function Aplicadas({ e, set, t, idioma }: Props) {
     const quedan = e.aplicadas.slice(0, -1);
     let m = mapaDeTrabajo({ ...e, mapa: null, aplicadas: [] });
     if (!m) return;
-    const entorno = entornoDe(e);
+    /* El límite también se rehace desde el archivo, y antes que el mapa: si la que
+       se deshizo era la de L08, los huecos tienen que volver, y recortar al límite
+       se tiene que rehacer contra el límite que corresponde y no contra el de ahora. */
+    const limite = limiteCon(e.limite, m, quedan.includes('quitar-huecos-del-limite'));
+    const entorno = entornoDe({ ...e, limite });
     for (const id of quedan) m = aplicar(id as IdReparacion, m, entorno).mapa;
 
     void registrarDecision(e, set, {
@@ -363,6 +408,7 @@ function Aplicadas({ e, set, t, idioma }: Props) {
       mapa: m,
       aplicadas: quedan,
       conversion: quedan.includes('convertir-unidad') ? e.conversion : null,
+      limite,
     });
   };
 

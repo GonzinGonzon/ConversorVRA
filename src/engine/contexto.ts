@@ -51,6 +51,11 @@ export type EstadoLimite =
       exclusiones: PoligonoLimite[];
       /** Las mediciones contra la prescripción, si se pudieron hacer. */
       medida: MedidaDeRelacion | null;
+      /** Los huecos del contorno se sacaron, porque el equipo no los admite
+          (L08, P-53). Vive acá y no solo en `lotes` porque volver a responder L02
+          rehace los lotes desde `leido`: sin esto, la reparación se deshacía sola
+          y el informe seguía diciendo que estaba aplicada. */
+      sinHuecos: boolean;
     };
 
 /** Un producto de la operación: la columna de dosis y todo lo que la acompaña.
