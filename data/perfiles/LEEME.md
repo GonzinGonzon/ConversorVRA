@@ -35,7 +35,9 @@ coinciden, el perfil pasa a «Confirmado».
 | DJI Agras T100 | discrepante | Todo lo específico del T100 (P-15) |
 | Monitor local | **sin perfil** | Elegir el monitor (P-02) |
 
-Los otros tres (Cuffia, Müller, TopXGun) están investigados pero son de v0.2 y v0.3.
+Los otros cuatro (Cuffia, Müller, TopXGun y Case IH AFS Pro 700) están investigados pero
+no son de v0.1. El Pro 700 entró el 16-12-2026 con la carpeta y el medio documentados y
+los atributos de dosis vacíos, que es lo que no tiene fuente.
 Cuffia está acá porque es el caso de ejemplo del proyecto: 312 polígonos contra
 un límite de 50.
 
