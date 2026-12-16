@@ -5,6 +5,9 @@ dist-ssr/
 .DS_Store
 .vite/
 coverage/
+
+# Herramientas locales (config del editor y de la vista previa). Nunca al repo.
+.claude/
 # salida de verificaciones que se regenera
 scripts/.cache/
 
