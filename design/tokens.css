@@ -43,8 +43,11 @@
   --dose-3: #31A354;
   --dose-edge: #000000;
 
-  /* marca de Espinal: reemplazar por el color dominante del logo cuando esté el archivo (assets/espinal/) */
-  --espinal: var(--ink);
+  /* Marca de Espinal: el verde oliva del sitio (`--olive` de espinal.com.ar, donde
+     es el color de los botones, las píldoras y el foco). Se saca de ahí y no se
+     elige acá: la marca es una sola (P-10, decidido por Gon).
+     Contraste con --inkT blanco: 8,5:1 (medido). */
+  --espinal: #465219;
 }
 
 :root[data-theme="dark"] {
@@ -70,6 +73,12 @@
   --seal-fillT: #000000;
 
   --dose-edge: #F3F5F6;
+
+  /* En oscuro, --inkT es casi negro, así que el oliva del sitio deja el texto
+     ilegible encima. Va el verde claro de la misma paleta (`--vigor` de
+     espinal.com.ar): mismo color de marca, un escalón más arriba.
+     Contraste con --inkT #0F1317: 4,7:1 (medido). */
+  --espinal: #6E8A2E;
 }
 
 @media (prefers-reduced-motion: reduce) {
