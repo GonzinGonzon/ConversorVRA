@@ -17,6 +17,7 @@ import {
 } from './flujo';
 import { auditoriaDe, bloqueos, perfilDe } from './auditoria';
 import { estadoAlArrancar, guardarSesion, olvidarSesion } from './sesion';
+import { aplicarActualizacion, consultar, vigilarActualizacion } from './actualizacion';
 import { registrarDecision } from './bitacora-app';
 import { Pasadas } from '../ui/Pasadas';
 import { PieEspinal } from '../ui/Espinal';
@@ -46,6 +47,7 @@ export function App() {
   const [dic, setDic] = useState<Diccionario | null>(null);
   const [estado, setEstado] = useState<Estado>(estadoAlArrancar);
   const [guiaAbierta, setGuiaAbierta] = useState(false);
+  const [hayVersionNueva, setHayVersionNueva] = useState(false);
 
   useEffect(() => {
     let vigente = true;
@@ -70,15 +72,23 @@ export function App() {
   ultimo.current = estado;
   useEffect(() => {
     const alCambiarLaVista = () => {
-      if (document.visibilityState === 'hidden') guardarSesion(ultimo.current);
-      else olvidarSesion();
+      if (document.visibilityState === 'hidden') {
+        guardarSesion(ultimo.current);
+        return;
+      }
+      olvidarSesion();
+      /* Volver a la app es el momento de preguntar si hay version nueva: el que la
+         tiene instalada y nunca la cierra no la pregunta de ninguna otra forma. */
+      void consultar();
     };
     const alIrse = () => guardarSesion(ultimo.current);
     document.addEventListener('visibilitychange', alCambiarLaVista);
     window.addEventListener('pagehide', alIrse);
+    const dejarDeVigilar = vigilarActualizacion(setHayVersionNueva);
     return () => {
       document.removeEventListener('visibilitychange', alCambiarLaVista);
       window.removeEventListener('pagehide', alIrse);
+      dejarDeVigilar();
     };
   }, []);
 
@@ -165,6 +175,20 @@ export function App() {
         <div class="franja-experto" role="status">
           <strong>{t('expertOn')}</strong>
           <span>{t('expertHint')}</span>
+        </div>
+      ) : null}
+
+      {/* La version nueva ya esta bajada y esperando: entra cuando la persona lo
+          pide, no sola (`actualizacion.ts`). Va arriba de la cabecera para que se
+          vea, y es una cinta y no un cartel que tape: nadie tiene que actualizar
+          para seguir trabajando. */}
+      {hayVersionNueva ? (
+        <div class="cinta" role="status">
+          <strong>{t('nuevaVersionT')}</strong>
+          <span class="apoyo">{t('nuevaVersionD')}</span>
+          <button type="button" data-primario onClick={() => aplicarActualizacion(estado)}>
+            {t('nuevaVersion')}
+          </button>
         </div>
       ) : null}
 

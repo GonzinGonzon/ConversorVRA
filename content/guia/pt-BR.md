@@ -203,6 +203,8 @@ Não mostre nomes de talhões nem de clientes nas fotos. Com duas verificações
 
 **Funciona sem internet?** Sim. Instale pelo navegador e ele fica disponível sem conexão.
 
+**Ele se atualiza sozinho se eu tiver instalado?** Sim, e você decide quando. Quando há uma versão nova, o app a baixa em segundo plano e avisa com uma faixa no alto. Você aperta «Atualizar» e ela entra na hora, mesmo sem sinal, porque já está baixada. Se não apertar, ela entra sozinha na próxima vez que você abrir o app do zero. Nunca trocamos o app no meio de um trabalho.
+
 **Vocês guardam os meus mapas?** Não. Eles não saem do seu dispositivo.
 
 **O meu monitor não está na lista?** Ainda não. Escreva para nós e o adicionamos.

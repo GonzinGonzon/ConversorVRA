@@ -81,3 +81,41 @@ describe('lo que el service worker guarda', () => {
     );
   });
 });
+
+/* ==================== el relevo lo decide la persona ==================== */
+
+describe('la version nueva espera en vez de tomar el control sola', () => {
+  /* **Por que hace falta esta prueba** (D-207). El `install` llamaba a
+     `skipWaiting()`, asi que el service worker nuevo entraba de una: borraba el
+     cache viejo y dejaba a la pagina abierta corriendo codigo cuyos trozos que se
+     cargan solos —pdf-lib para el informe, el diccionario del idioma— ya no estaban
+     ni en el cache ni en el servidor. Medido el 17-12-2026 con dos builds: publicada
+     una version nueva, el `index-*.js` de la anterior da 404.
+
+     Quien tocara «descargar el informe» justo despues de una publicacion se quedaba
+     sin informe. Si alguien vuelve a poner `skipWaiting()` en el `install`, vuelve
+     eso, y es de los errores que no se ven probando: hace falta publicar dos veces
+     con alguien usandola en el medio. */
+  const fuente = serviceWorker('0.0.1', BUILD);
+
+  it('el install no toma el control: baja la version y espera', () => {
+    const install = fuente.slice(
+      fuente.indexOf("addEventListener('install'"),
+      fuente.indexOf("addEventListener('message'"),
+    );
+    expect(install).toContain('addAll(ARCHIVOS)');
+    expect(install).not.toContain('skipWaiting');
+  });
+
+  it('solo toma el control cuando la app se lo pide', () => {
+    expect(fuente).toContain("addEventListener('message'");
+    expect(fuente).toContain('TOMA_EL_CONTROL');
+    expect(fuente).toContain('self.skipWaiting()');
+    /* el unico skipWaiting del archivo es el del mensaje */
+    expect(fuente.split('skipWaiting').length - 1).toBe(1);
+  });
+
+  it('navegar se sigue respondiendo desde el cache: esto se usa sin señal', () => {
+    expect(fuente).toContain("caches.match('./')");
+  });
+});
