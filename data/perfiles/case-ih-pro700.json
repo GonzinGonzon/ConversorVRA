@@ -1,0 +1,46 @@
+{
+  "id": "case-ih-pro700",
+  "version": "0.1.0",
+  "marca": "Case IH",
+  "modelos": [
+    "AFS Pro 700"
+  ],
+  "tipo": "monitor",
+  "salida": {
+    "etiqueta": "PRO700",
+    "formatos": [
+      "shapefile",
+      "iso-xml"
+    ],
+    "carpeta": "Shapefile",
+    "medio": [
+      "usb"
+    ]
+  },
+  "geometria": {},
+  "atributos": {},
+  "ceroYFueraDeZona": {},
+  "requisitosExternos": [
+    "software del monitor versión 30 o superior para leer shapefiles; con software más viejo los shapefiles tienen que ir adentro de un archivo .cn1"
+  ],
+  "fuentes": [
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "VRAFY, prescripciones para Case Pro700 y New Holland Intelliview 4",
+      "enlace": "https://vrafy.helpjuice.com/prescription-formatting/cnh-v30-newer-prescriptions",
+      "fecha": "2026-04-17",
+      "nota": "Carpeta Shapefile creada en la raíz del pendrive, con S mayúscula y sin «s» final. Adentro van .shp, .shx y .dbf; el .prj es opcional."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "VRAFY, guia comun de formatos por pantalla",
+      "enlace": "https://vrafy.helpjuice.com/prescription-formatting/common-display-prescription-formatting-guide",
+      "fecha": "2026-03-02",
+      "nota": "El Pro 700 lee del pendrive y no de tarjeta SD. Acepta shapefile o .CN1 en ISO-XML."
+    }
+  ],
+  "verificacion": {
+    "estado": "discrepante",
+    "discrepancia": "Las dos páginas de la misma fuente no coinciden en la versión mínima de software: la del Pro 700 dice que el shapefile anda de la versión 30 en adelante, y la tabla comparativa dice que la función «Import 2» es de la 32 o más nueva. Falta confirmarlo parado en un monitor. Aparte, no hay ninguna fuente del nombre de la columna de dosis ni de la unidad que acepta: por eso los atributos quedan vacíos y las reglas que los necesitan informan que no se pudo verificar."
+  }
+}

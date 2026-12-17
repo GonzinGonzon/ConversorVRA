@@ -1,13 +1,12 @@
 /* Cáscara de la app: cabecera, avance, pasos, cajón de guía y pie.
    El flujo vive en flujo.ts; cada paso es una pantalla de pantallas/. */
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { cargar, IDIOMAS, traductor, type Diccionario, type Idioma } from '../i18n/index';
 import { aplicarIdioma, aplicarTema, idiomaInicial, temaInicial, type Tema } from './preferencias';
 import { NOMBRE } from '../config/app';
 import {
   CLAVE_AVANZAR,
   CLAVE_PASO,
-  ESTADO_INICIAL,
   PASOS_NUMERADOS,
   anterior,
   motivoBloqueo,
@@ -17,6 +16,8 @@ import {
   type Paso,
 } from './flujo';
 import { auditoriaDe, bloqueos, perfilDe } from './auditoria';
+import { estadoAlArrancar, guardarSesion, olvidarSesion } from './sesion';
+import { aplicarActualizacion, consultar, vigilarActualizacion } from './actualizacion';
 import { registrarDecision } from './bitacora-app';
 import { Pasadas } from '../ui/Pasadas';
 import { PieEspinal } from '../ui/Espinal';
@@ -44,8 +45,9 @@ export function App() {
   const [idioma, setIdioma] = useState<Idioma>(() => idiomaInicial());
   const [tema, setTema] = useState<Tema>(() => temaInicial());
   const [dic, setDic] = useState<Diccionario | null>(null);
-  const [estado, setEstado] = useState<Estado>(ESTADO_INICIAL);
+  const [estado, setEstado] = useState<Estado>(estadoAlArrancar);
   const [guiaAbierta, setGuiaAbierta] = useState(false);
+  const [hayVersionNueva, setHayVersionNueva] = useState(false);
 
   useEffect(() => {
     let vigente = true;
@@ -59,6 +61,36 @@ export function App() {
   }, [idioma]);
 
   useEffect(() => aplicarTema(tema), [tema]);
+
+  /* El proceso de la sesion suspendida (`sesion.ts`).
+
+     Se anota al dejar de ver la pagina, que es justo cuando el sistema del celular
+     puede descartarla, y se borra al volver a verla. No se anota en cada tecla:
+     seria escribir en el disco todo el tiempo para nada, y dejaria algo escrito
+     mientras la app se usa, que es lo que no tiene que pasar. */
+  const ultimo = useRef(estado);
+  ultimo.current = estado;
+  useEffect(() => {
+    const alCambiarLaVista = () => {
+      if (document.visibilityState === 'hidden') {
+        guardarSesion(ultimo.current);
+        return;
+      }
+      olvidarSesion();
+      /* Volver a la app es el momento de preguntar si hay version nueva: el que la
+         tiene instalada y nunca la cierra no la pregunta de ninguna otra forma. */
+      void consultar();
+    };
+    const alIrse = () => guardarSesion(ultimo.current);
+    document.addEventListener('visibilitychange', alCambiarLaVista);
+    window.addEventListener('pagehide', alIrse);
+    const dejarDeVigilar = vigilarActualizacion(setHayVersionNueva);
+    return () => {
+      document.removeEventListener('visibilitychange', alCambiarLaVista);
+      window.removeEventListener('pagehide', alIrse);
+      dejarDeVigilar();
+    };
+  }, []);
 
   const set = useCallback(
     (parche: Partial<Estado>) => setEstado((v) => ({ ...v, ...parche })),
@@ -143,6 +175,20 @@ export function App() {
         <div class="franja-experto" role="status">
           <strong>{t('expertOn')}</strong>
           <span>{t('expertHint')}</span>
+        </div>
+      ) : null}
+
+      {/* La version nueva ya esta bajada y esperando: entra cuando la persona lo
+          pide, no sola (`actualizacion.ts`). Va arriba de la cabecera para que se
+          vea, y es una cinta y no un cartel que tape: nadie tiene que actualizar
+          para seguir trabajando. */}
+      {hayVersionNueva ? (
+        <div class="cinta" role="status">
+          <strong>{t('nuevaVersionT')}</strong>
+          <span class="apoyo">{t('nuevaVersionD')}</span>
+          <button type="button" data-primario onClick={() => aplicarActualizacion(estado)}>
+            {t('nuevaVersion')}
+          </button>
         </div>
       ) : null}
 

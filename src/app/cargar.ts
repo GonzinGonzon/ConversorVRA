@@ -29,12 +29,20 @@ export const opcionesDeLectura = (e: Estado): OpcionesLectura => ({
 
     El error se guarda y no se tira: la pantalla lo muestra sin pedir perdón, con
     qué pasó y cómo arreglarlo (docs/02). */
-export async function cargarLectura(set: Parche, tarea: () => Promise<Lectura>): Promise<void> {
+export async function cargarLectura(
+  set: Parche,
+  tarea: () => Promise<Lectura>,
+  esEjemplo = false,
+): Promise<void> {
   set({ leyendo: true, errorArchivo: null });
   try {
     const lectura = await tarea();
     set({
       lectura,
+      esEjemplo,
+      /* La nota de «retomaste donde estabas» pide el archivo: con el archivo
+         adentro ya no tiene nada que decir. */
+      retomada: false,
       leyendo: false,
       errorArchivo: null,
       columna: columnaSugerida(lectura) ?? '',
@@ -42,6 +50,7 @@ export async function cargarLectura(set: Parche, tarea: () => Promise<Lectura>):
   } catch (err) {
     set({
       lectura: null,
+      esEjemplo: false,
       leyendo: false,
       errorArchivo: {
         mensaje: err instanceof Error ? err.message : String(err),
@@ -57,4 +66,13 @@ export const cargarArchivos = (e: Estado, set: Parche, archivos: readonly File[]
 
 /** El lote de muestra, generado en el dispositivo. */
 export const cargarEjemplo = (e: Estado, set: Parche): Promise<void> =>
-  cargarLectura(set, () => leerEntradas(loteDeEjemplo(), opcionesDeLectura(e)));
+  cargarLectura(set, () => leerEntradas(loteDeEjemplo(), opcionesDeLectura(e)), true);
+
+/** Lo que hay que borrar del estado para que el lote de muestra no se arrastre a un
+    trabajo de verdad. Si lo cargado es un archivo de la persona no se toca: volver
+    a la portada para cambiar de equipo con el mismo archivo es un camino que existe
+    (M9, bloque 4). */
+export const sinElEjemplo = (e: Estado): Partial<Estado> =>
+  e.esEjemplo
+    ? { lectura: null, esEjemplo: false, errorArchivo: null, crsDeclarado: null, mapa: null, aplicadas: [], conversion: null, limite: { clase: 'no-cargado' } }
+    : {};

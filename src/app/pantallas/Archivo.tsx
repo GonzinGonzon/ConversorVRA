@@ -40,6 +40,13 @@ export function Archivo(props: Props) {
         <p>{t('aLead')}</p>
       </div>
 
+      {/* Se retomo lo declarado de la vez anterior (`sesion.ts`). Va antes que todo
+          lo demas: explica por que el equipo y los numeros estan puestos y el
+          archivo no. Se va sola cuando el archivo entra. */}
+      {e.retomada && !e.lectura ? (
+        <Banda sev="informa" rotulo={t('retomadaT')}>{t('retomadaD')}</Banda>
+      ) : null}
+
       {e.leyendo ? <p aria-live="polite">{t('arcLeyendo')}</p> : null}
 
       {e.errorArchivo ? (

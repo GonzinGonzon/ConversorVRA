@@ -40,7 +40,25 @@ const CSP = [
    mandarlos (regla 1 de CLAUDE.md).
 
    Solo responde pedidos GET del mismo origen. Un pedido a otro dominio ni se mira,
-   que es lo que corresponde a una app que no habla con nadie (regla 2). */
+   que es lo que corresponde a una app que no habla con nadie (regla 2).
+
+   **Por qué no llama a `skipWaiting()` solo** (D-207, Gon preguntó el 17-12-2026 si
+   la app instalada se actualiza). Lo llamaba, y el relevo instantáneo rompía a quien
+   estuviera usándola: el `activate` borra el caché viejo, pero la página abierta
+   sigue corriendo el código viejo, y sus trozos que se cargan solos —pdf-lib para el
+   informe, el diccionario del idioma— ya no están ni en el caché ni en el servidor.
+   Medido el 17-12-2026 sobre dos builds: publicada una versión nueva, el
+   `index-*.js` de la anterior da 404. Alguien pidiendo el informe en el lote se
+   quedaba sin informe, y sin entender por qué.
+
+   Ahora el service worker nuevo baja la versión y ESPERA. Toma el control cuando no
+   queda ninguna pestaña abierta —o sea, la próxima vez que se abre la app— o cuando
+   la persona aprieta «Actualizar», que es lo que manda el mensaje de abajo. Mientras
+   tanto, la que está abierta sigue andando con su caché entero.
+
+   Navegar se sigue respondiendo desde el caché y no desde la red: esto se usa en el
+   lote, donde la señal es mala o no hay, y esperar a que la red falle para recién ahí
+   mostrar la app sería cambiar el caso de todos los días por el de la publicación. */
 export const serviceWorker = (version: string, archivos: readonly string[]): string => {
   const lista = ['./', ...archivos];
   /* El nombre del cache sale del contenido del build y no de la version escrita a
@@ -66,12 +84,15 @@ const CACHE = 'app-v${version}-${huella}';
 const ARCHIVOS = ${JSON.stringify(lista, null, 2)};
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) => c.addAll(ARCHIVOS))
-      .then(() => self.skipWaiting()),
-  );
+  /* Baja la version nueva y se queda esperando. Aca NO se toma el control: la
+     prueba de tests/service-worker.ts lo fija mirando este bloque. */
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)));
+});
+
+/* La unica forma de adelantar el relevo es que la persona lo pida con el boton
+   «Actualizar». La app manda este mensaje y recien ahi se toma el control. */
+self.addEventListener('message', (e) => {
+  if (e.data === 'TOMA_EL_CONTROL') self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {

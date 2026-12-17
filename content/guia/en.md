@@ -39,11 +39,13 @@ There are several ways. Use whichever is closest at hand.
 - **Upload a .zip.** If the map came compressed, load the .zip as it is. We open it on your device.
 - **From your phone.** The system picker shows your downloads, your Drive and the files that arrived by email or WhatsApp.
 - **From a USB drive or a microSD card.** Plug it in and pick the files from there. If your phone does not detect it, copy the files to Downloads and load them from there.
-- **Try a sample.** "Use the sample field" loads a sample map so you can walk through the flow without your own data.
+- **Try a sample.** "Use the sample field" loads a sample map so you can walk through the flow without your own data. When you later start a real job from the home screen, the sample clears itself: it never gets mixed in with yours.
 
 **If something is missing.** Without the .shp, .shx or .dbf the map cannot be read. Without the .prj we do not guess the coordinate system: ask whoever made the map for the file, or state which one it is. What you state is recorded in the report.
 
 For now we accept shapefiles. The files never leave your device.
+
+**If you see "You're back where you left off".** It means the phone closed the app while you were doing something else. The equipment and the data you had entered come back in place; the file does not, because it is never stored. Choose it again and carry on from where you were.
 
 ## Field boundary (optional) {#limite-del-lote}
 
@@ -170,7 +172,13 @@ This list can be printed.
 
 ## Privacy {#privacidad}
 
-Everything is processed on your device. There are no accounts, no analytics and no history. The only things remembered are the language and the theme, and they are stored on this device only. You keep the report.
+Everything is processed on your device. There are no accounts, no analytics and no history. You keep the report.
+
+What **stays stored** here is only what you chose for yourself: the language, the theme and any equipment profiles you saved. Nothing else.
+
+While you have a job open, the app **notes which stage you are at** — the equipment, the column, the unit, the totals — so that switching to another application does not restart it. That is written only once the app leaves the screen, and it **is erased as soon as you come back**. While you are using it nothing about that job is written, and when you finish nothing is left either.
+
+**Your prescription is never stored**, in any form: not the file, not the map, not the boundary, not the log, not your name. So if the phone closed the app, when you return the equipment and the numbers are where they were and you choose the file again.
 
 ## What it does not do {#limites}
 
@@ -194,6 +202,8 @@ Do not show field or client names in the photos. With two independent verificati
 **Does it cost anything?** No. It is sustained by voluntary contributions.
 
 **Does it work offline?** Yes. Install it from the browser and it stays available without a connection.
+
+**Does it update itself once installed?** Yes, and you decide when. When there is a new version, the app downloads it in the background and tells you with a ribbon at the top. You press "Update" and it applies instantly, even with no signal, because it is already downloaded. If you do not press it, it applies by itself the next time you open the app from scratch. We never swap it on you in the middle of a job.
 
 **Do you keep my maps?** No. They never leave your device.
 

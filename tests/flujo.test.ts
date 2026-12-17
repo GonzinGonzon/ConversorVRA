@@ -17,6 +17,7 @@ import {
 import { leerEntradas, type Lectura } from '../src/io/leer';
 import { loteDeEjemplo } from '../src/io/ejemplo';
 import { CONFIG } from '../src/config/app';
+import { sinElEjemplo } from '../src/app/cargar';
 
 /* El archivo real hace falta para probar lo que el paso Archivo habilita. Las
    reglas y los hallazgos se prueban aparte, en tests/reglas.test.ts. */
@@ -93,5 +94,32 @@ describe('el flujo completo se puede recorrer', () => {
 
   it('con un archivo cargado, el paso Archivo deja seguir', () => {
     expect(motivoBloqueo(con({ pantalla: 'archivo', lectura: LECTURA }), false)).toBeNull();
+  });
+});
+
+/* ==================== el lote de ejemplo no se arrastra ==================== */
+
+describe('el lote de ejemplo aparece solo si lo piden', () => {
+  /* Pasaba de verdad: el que probaba el ejemplo, volvia a la portada y entraba a
+     «revisar un archivo que me mandaron» llegaba al paso 2 con el lote de muestra
+     ya cargado y sus numeros en el paso 3, como si fuera suyo (Gon, 17-12-2026). */
+  it('empezar un trabajo de verdad lo saca', () => {
+    const parche = sinElEjemplo(con({ lectura: LECTURA, esEjemplo: true }));
+    expect(parche.lectura).toBeNull();
+    expect(parche.esEjemplo).toBe(false);
+  });
+
+  it('con el ejemplo cargado tambien se van el mapa y el limite de ese recorrido', () => {
+    const parche = sinElEjemplo(con({ lectura: LECTURA, esEjemplo: true }));
+    expect(parche.mapa).toBeNull();
+    expect(parche.aplicadas).toEqual([]);
+    expect(parche.conversion).toBeNull();
+    expect(parche.limite).toEqual({ clase: 'no-cargado' });
+  });
+
+  /* Volver a la portada para cambiar de equipo con el MISMO archivo es un camino
+     que existe (M9, bloque 4): un archivo de la persona no se toca. */
+  it('un archivo de la persona se queda', () => {
+    expect(sinElEjemplo(con({ lectura: LECTURA, esEjemplo: false }))).toEqual({});
   });
 });
