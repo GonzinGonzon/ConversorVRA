@@ -49,6 +49,8 @@ For now we accept shapefiles. The files never leave your device.
 
 ## Field boundary (optional) {#limite-del-lote}
 
+**The boundary must be in the same coordinate system as the prescription.** This is the costliest mistake and the hardest to see: if the prescription is in degrees and the boundary in UTM (metres), the metres are read as degrees, the field lands somewhere else on the planet and everything reads as "outside the field". It happened with real files: 0 ha inside, 21 ha outside and a field of 36 thousand million hectares, with no error message at all. We now check it and, if they do not match, we do not let you go on. We offer a button to put the boundary in the prescription's system; it moves the boundary, never the prescription, and it is recorded in the log. We also block when the field area is impossible, in case the .prj lies or is missing.
+
 The field boundary is the outline of the field where you will apply. Loading it is optional. Without it, the rest of the review works the same.
 
 **What it checks**

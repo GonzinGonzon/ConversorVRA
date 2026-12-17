@@ -49,6 +49,8 @@ Por enquanto aceitamos shapefile. Os arquivos não saem do seu dispositivo.
 
 ## Limite do talhão (opcional) {#limite-del-lote}
 
+**O limite tem que estar no mesmo sistema de coordenadas que a prescrição.** É o erro mais caro e o mais difícil de ver: se a prescrição vem em graus e o limite em UTM (metros), os metros são lidos como graus, o talhão cai em outro lugar do planeta e tudo dá «fora do talhão». Aconteceu com arquivos reais: 0 ha dentro, 21 ha fora e um talhão de 36 mil milhões de hectares, sem nenhuma mensagem de erro. Agora conferimos e, se não coincidirem, não deixamos você seguir. Oferecemos um botão para colocar o limite no sistema da prescrição; move o limite, nunca a prescrição, e fica anotado no registro. Também bloqueamos quando a superfície do talhão é impossível, caso o .prj minta ou falte.
+
 O limite do talhão é o contorno da área onde você vai aplicar. Carregá-lo é opcional. Sem ele, o resto da revisão funciona igual.
 
 **O que verifica**

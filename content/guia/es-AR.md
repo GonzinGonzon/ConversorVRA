@@ -49,6 +49,8 @@ Por ahora aceptamos shapefile. Los archivos no salen de tu dispositivo.
 
 ## Límite del lote (opcional) {#limite-del-lote}
 
+**El límite tiene que estar en el mismo sistema de coordenadas que la prescripción.** Es el error que más caro sale y el más difícil de ver: si la prescripción viene en grados y el límite en UTM (metros), los metros se leen como grados, el lote cae en otro lugar del planeta y todo da «fuera del lote». Pasó con archivos reales: 0 ha adentro, 21 ha afuera y un lote de 36 mil millones de hectáreas, sin ningún cartel de error. Ahora lo revisamos y, si no coinciden, no te dejamos seguir. Te ofrecemos un botón para poner el límite en el sistema de la prescripción; mueve el límite, nunca la prescripción, y queda anotado en el registro. También bloqueamos si el lote da una superficie imposible, por si el .prj miente o falta.
+
 El límite del lote es el contorno del campo donde vas a aplicar. Cargarlo es opcional. Sin él, el resto de la revisión funciona igual.
 
 **Qué revisa**

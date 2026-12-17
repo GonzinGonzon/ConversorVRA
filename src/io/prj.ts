@@ -92,3 +92,39 @@ export function describir(crs: Crs): string {
 /** Solo WGS84 pasa la regla G02 sin intervención. */
 export const esWgs84 = (crs: Crs): boolean =>
   crs.clase === 'wgs84' || (crs.clase === 'declarado' && crs.epsg === 4326);
+
+/** En qué unidad están las coordenadas: grados o metros. `null` cuando no se sabe
+    y no se adivina (regla: nunca suponer el CRS). */
+export function unidadDe(crs: Crs): 'grados' | 'metros' | null {
+  if (crs.clase === 'wgs84' || crs.clase === 'geografico') return 'grados';
+  if (crs.clase === 'proyectado') return 'metros';
+  if (crs.clase === 'declarado') return crs.epsg === 4326 ? 'grados' : null;
+  return null;
+}
+
+/** Cómo se llevan dos sistemas entre sí. Separado de la regla para poder probarlo
+    sin montar un contexto entero. */
+export type Compatibilidad = 'iguales' | 'distintos' | 'no-se-sabe';
+
+/** ¿La prescripción y el límite están en el mismo espacio de coordenadas?
+
+    Lo decisivo es la unidad: grados contra metros es el caso que rompe todo en
+    silencio, porque los metros se leen como grados y el lote se va a otro
+    hemisferio. Con la misma unidad y EPSG conocidos, se comparan los códigos. */
+export function compatibles(a: Crs, b: Crs): Compatibilidad {
+  const ua = unidadDe(a);
+  const ub = unidadDe(b);
+  if (ua && ub && ua !== ub) return 'distintos';
+  const ea = epsgDe(a);
+  const eb = epsgDe(b);
+  if (ea !== null && eb !== null) return ea === eb ? 'iguales' : 'distintos';
+  if (ua === 'grados' && ub === 'grados') return 'iguales';
+  /* Muchos .prj de Esri no traen AUTHORITY, así que no hay EPSG con qué comparar.
+     El mismo WKT es el mismo sistema: compararlo normalizado es exacto, no una
+     aproximación. Dos WKT distintos sin EPSG no se declaran distintos, porque
+     escribir el mismo sistema de dos maneras es común. */
+  const aw = 'wkt' in a ? a.wkt : '';
+  const bw = 'wkt' in b ? b.wkt : '';
+  if (aw && bw && aw.replace(/\s+/g, '') === bw.replace(/\s+/g, '')) return 'iguales';
+  return 'no-se-sabe';
+}

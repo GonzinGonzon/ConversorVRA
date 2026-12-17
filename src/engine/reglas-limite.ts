@@ -12,9 +12,17 @@
    trae el estado «en orden» de cada regla además del problema. */
 
 import { limiteUsable, nada, noEvaluada, noSePuede, soloHallazgos, type Regla } from './contexto';
+import { compatibles } from '../io/prj';
+import { CONFIG } from '../config/app';
 
 /** Dos decimales con coma, que es como se escriben las hectáreas en este proyecto. */
 const ha2 = (n: number): string => n.toFixed(2).replace('.', ',');
+/** Cómo se nombra un CRS en un hallazgo. Sin adivinar: si no trae nombre, se dice
+    que no lo trae. */
+function describirCrs(crs: { clase: string; nombre?: string }): string {
+  return crs.nombre ?? crs.clase;
+}
+
 const pct1 = (n: number): string => `${(n * 100).toFixed(1).replace('.', ',')} %`;
 
 /* ---------- G07: la prescripción solapada consigo misma ---------- */
@@ -398,7 +406,80 @@ const L08: Regla = {
   },
 };
 
-export const REGLAS_LIMITE: readonly Regla[] = [G07, L01, L02, L03, L04, L05, L06, L07, L08];
+/* ---------- L09: el límite y la prescripción, en el mismo sistema ---------- */
+/* El análisis entero —recortes, superficies, distancias al borde— proyecta las dos
+   capas juntas dando por hecho que vienen en grados. Si el límite viene en UTM,
+   sus metros se leen como grados y el lote aterriza en otro hemisferio. Con los
+   archivos reales de un cliente eso daba «0 ha adentro, 21,34 ha afuera» y un
+   lote de 36.924.913.301 ha, sin un solo error (D-213). Por eso bloquea: seguir
+   sería firmar un informe cuyos números no significan nada. */
+const L09: Regla = {
+  id: 'L09',
+  que: 'el límite está en el mismo sistema de coordenadas que la prescripción',
+  aplicaA: 'relacion',
+  requiere: ['limite'],
+  evaluar: (c) => {
+    const l = limiteUsable(c);
+    if (!l) return nada;
+    const r = compatibles(c.lectura.crs, l.leido.crs);
+    if (r === 'iguales') return nada;
+    if (r === 'no-se-sabe') {
+      /* Uno de los dos no declara lo suficiente. No se adivina (regla 6), pero
+         tampoco se da por bueno: se avisa y la persona decide. */
+      return soloHallazgos({
+        id: 'L09',
+        sev: 'advierte',
+        alcance: 'limite',
+        titulo: 'fL09dT',
+        detalle: 'fL09dD',
+        seConfirma: true,
+        resolverEn: 'limite',
+        resolverCon: 'limFix',
+      });
+    }
+    return soloHallazgos({
+      id: 'L09',
+      sev: 'bloquea',
+      alcance: 'limite',
+      titulo: 'fL09T',
+      detalle: 'fL09D',
+      vars: { p: c.lectura.crsTexto, l: describirCrs(l.leido.crs) },
+      seConfirma: false,
+      resolverEn: 'limite',
+      resolverCon: 'limCrs',
+    });
+  },
+};
+
+/* ---------- L10: la superficie del lote tiene que ser creíble ---------- */
+/* La red de seguridad de L09. Un .prj puede mentir o faltar, y entonces los dos
+   sistemas «coinciden» y el desastre pasa igual. Una superficie imposible lo
+   delata sin depender de lo que declare ningún archivo. */
+const L10: Regla = {
+  id: 'L10',
+  que: 'la superficie del lote es creíble',
+  aplicaA: 'relacion',
+  requiere: ['limite'],
+  evaluar: (c) => {
+    const l = limiteUsable(c);
+    if (!l?.medida) return nada;
+    const ha = l.medida.haLote;
+    if (!Number.isFinite(ha) || ha <= CONFIG.loteMaximoHa) return nada;
+    return soloHallazgos({
+      id: 'L10',
+      sev: 'bloquea',
+      alcance: 'limite',
+      titulo: 'fL10T',
+      detalle: 'fL10D',
+      vars: { ha: Math.round(ha).toLocaleString('es-AR'), max: CONFIG.loteMaximoHa.toLocaleString('es-AR') },
+      seConfirma: false,
+      resolverEn: 'limite',
+      resolverCon: 'limCrs',
+    });
+  },
+};
+
+export const REGLAS_LIMITE: readonly Regla[] = [G07, L01, L02, L03, L04, L05, L06, L07, L08, L09, L10];
 
 /** Las que `docs/06` marca con ★ para v0.1. */
 export const CON_ESTRELLA_LIMITE = ['G07', 'L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07'] as const;
