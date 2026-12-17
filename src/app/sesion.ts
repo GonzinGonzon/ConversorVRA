@@ -1,0 +1,174 @@
+/* Retomar donde se habia quedado, despues de saltar a otra aplicacion.
+
+   En el celular, cambiar de app puede hacer que el sistema descarte la pagina. Al
+   volver, antes se arrancaba de cero: el equipo elegido, la columna, la unidad, el
+   total esperado y todo lo demas habia que escribirlo otra vez. Eso es lo que Gon
+   pidio arreglar (17-12-2026).
+
+   Se guarda SOLO lo que la persona declaro: el paso, el equipo y los numeros. No se
+   guarda el archivo, ni su geometria, ni el mapa de trabajo, ni la bitacora, ni el
+   nombre del responsable. Por eso al volver hay que elegir el archivo de nuevo, y
+   por eso «sin historial» sigue siendo cierto: de la prescripcion del cliente no
+   queda nada en el dispositivo.
+
+   Que el archivo tambien sobreviva es otra decision, porque eso si seria dejar los
+   datos del lote guardados: la decide Gon.
+
+   Como en `preferencias.ts`, cada lectura y escritura va dentro de try: sin
+   almacenamiento la app funciona igual, solo que sin retomar. */
+
+import { CONFIG } from '../config/app';
+import { perfilPorId } from '../profiles/cargar';
+import { ESTADO_INICIAL, type Estado, type Paso } from './flujo';
+
+/** Version del formato guardado. Si cambian los campos, se descarta lo viejo en vez
+    de intentar migrarlo: es comodidad, no un dato que haya que conservar. */
+const VERSION = 1;
+
+/** Lo unico que se guarda. Son declaraciones de la persona sobre el trabajo, no
+    datos del lote. */
+type Guardado = {
+  v: number;
+  paso: Paso;
+  alcanzado: number;
+  tipo: Estado['tipo'];
+  equipo: string | null;
+  firmware: string;
+  columna: string;
+  unidad: string;
+  distanciaSurco: number | null;
+  clase: Estado['clase'];
+  fueraDeZona: number | null;
+  totalEsperado: number | null;
+  marbeteMinimo: number | null;
+  marbeteMaximo: number | null;
+  producto2: Estado['producto2'];
+  destino: Estado['destino'];
+  modoExperto: boolean;
+};
+
+const CLAVE = CONFIG.clavesGuardadas.sesion;
+
+const DESTINOS: readonly string[] = ['usb', 'sd', 'compartir', 'descargar'];
+
+/** Hasta que paso se puede volver sin el archivo. Mas adelante las pantallas miran
+    la lectura, que no esta: dejar la navegacion abierta hasta el paso 7 seria
+    ofrecer pantallas vacias. */
+const TOPE_SIN_ARCHIVO = 2;
+
+/** ¿Hay algo que valga la pena retomar? En la portada, o con el flujo recien
+    empezado y nada escrito, no se guarda nada: no hay a que volver. */
+function valeLaPena(e: Estado): boolean {
+  if (e.pantalla === 'inicio' && e.alcanzado === 0) return false;
+  return e.alcanzado > 0 || e.equipo !== null;
+}
+
+export function guardarSesion(e: Estado): void {
+  try {
+    if (!valeLaPena(e)) {
+      localStorage.removeItem(CLAVE);
+      return;
+    }
+    const g: Guardado = {
+      v: VERSION,
+      paso: e.volverA,
+      alcanzado: e.alcanzado,
+      tipo: e.tipo,
+      equipo: e.equipo,
+      firmware: e.firmware,
+      columna: e.columna,
+      unidad: e.unidad,
+      distanciaSurco: e.distanciaSurco,
+      clase: e.clase,
+      fueraDeZona: e.fueraDeZona,
+      totalEsperado: e.totalEsperado,
+      marbeteMinimo: e.marbeteMinimo,
+      marbeteMaximo: e.marbeteMaximo,
+      producto2: e.producto2,
+      destino: e.destino,
+      modoExperto: e.modoExperto,
+    };
+    localStorage.setItem(CLAVE, JSON.stringify(g));
+  } catch {
+    /* sin almacenamiento: esta sesion no se va a poder retomar */
+  }
+}
+
+export function olvidarSesion(): void {
+  try {
+    localStorage.removeItem(CLAVE);
+  } catch {
+    /* nada que olvidar */
+  }
+}
+
+/** El estado con el que arranca la app: el inicial, o el inicial mas lo que habia
+    guardado de la vez anterior.
+
+    Lo que vuelve del almacenamiento no se cree: un equipo que ya no esta en el
+    catalogo, o un JSON de otra version, se descarta y la app arranca como siempre. */
+export function estadoAlArrancar(): Estado {
+  let g: Partial<Guardado> | null = null;
+  try {
+    const texto = localStorage.getItem(CLAVE);
+    g = texto ? (JSON.parse(texto) as Partial<Guardado>) : null;
+  } catch {
+    g = null;
+  }
+  if (!g || g.v !== VERSION) return ESTADO_INICIAL;
+
+  /* Un perfil propio no se guarda —vive solo en la sesion—, asi que su id no se
+     puede resolver al volver. Se deja sin equipo y se elige de nuevo. */
+  const equipo = typeof g.equipo === 'string' && perfilPorId(g.equipo) ? g.equipo : null;
+  const alcanzado = Math.min(Math.max(numero(g.alcanzado) ?? 0, 0), TOPE_SIN_ARCHIVO);
+  if (alcanzado === 0 && !equipo) return ESTADO_INICIAL;
+
+  /* Sin el archivo no se puede volver mas alla del paso 2, aunque la persona
+     hubiera llegado al 6: ahi es donde tiene que elegirlo otra vez. */
+  const paso: Paso = alcanzado >= 2 ? 'archivo' : 'equipo';
+
+  return {
+    ...ESTADO_INICIAL,
+    retomada: true,
+    pantalla: paso,
+    volverA: paso,
+    alcanzado,
+    tipo: g.tipo === 'maquina' || g.tipo === 'dron' || g.tipo === 'avion' ? g.tipo : null,
+    equipo,
+    firmware: texto(g.firmware) ?? ESTADO_INICIAL.firmware,
+    columna: texto(g.columna) ?? ESTADO_INICIAL.columna,
+    unidad: texto(g.unidad) ?? ESTADO_INICIAL.unidad,
+    distanciaSurco: numero(g.distanciaSurco),
+    clase: g.clase === 'producto' ? 'producto' : 'mezcla',
+    fueraDeZona: numero(g.fueraDeZona),
+    totalEsperado: numero(g.totalEsperado),
+    marbeteMinimo: numero(g.marbeteMinimo),
+    marbeteMaximo: numero(g.marbeteMaximo),
+    producto2: producto(g.producto2),
+    destino: DESTINOS.includes(g.destino as string) ? (g.destino as Estado['destino']) : 'usb',
+    modoExperto: g.modoExperto === true,
+  };
+}
+
+const numero = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null;
+
+const texto = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+
+/** El segundo producto vuelve entero o no vuelve: medio producto declarado seria
+    peor que ninguno. */
+function producto(v: unknown): Estado['producto2'] {
+  if (!v || typeof v !== 'object') return null;
+  const p = v as Record<string, unknown>;
+  if (typeof p['columna'] !== 'string' || typeof p['unidad'] !== 'string') return null;
+  return {
+    columna: p['columna'],
+    unidad: p['unidad'],
+    distanciaSurco: numero(p['distanciaSurco']),
+    clase: p['clase'] === 'producto' ? 'producto' : 'mezcla',
+    fueraDeZona: numero(p['fueraDeZona']),
+    totalEsperado: numero(p['totalEsperado']),
+    marbeteMinimo: numero(p['marbeteMinimo']),
+    marbeteMaximo: numero(p['marbeteMaximo']),
+  };
+}

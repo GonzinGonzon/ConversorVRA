@@ -1,6 +1,6 @@
 import { Pasadas } from '../../ui/Pasadas';
 import { Instalar } from '../../ui/Instalar';
-import { cargarEjemplo } from '../cargar';
+import { cargarEjemplo, sinElEjemplo } from '../cargar';
 import { BloqueEspinal } from '../../ui/Espinal';
 import { PedirEquipo } from '../../ui/PedirEquipo';
 import type { Props } from './tipos';
@@ -17,6 +17,15 @@ export function Inicio({ e, set, t, ir }: Props) {
     ir('archivo');
   };
 
+  /* Los dos caminos de trabajo arrancan sin el lote de muestra. El que lo probo
+     primero y despues entra a revisar un archivo suyo llegaba al paso 2 con el
+     ejemplo ya cargado y los numeros del ejemplo en el paso 3: parecia su archivo
+     (Gon, 17-12-2026). Un archivo de la persona no se toca. */
+  const aTrabajar = () => {
+    set(sinElEjemplo(e));
+    ir('equipo');
+  };
+
   return (
     <>
       <section class="portada">
@@ -30,11 +39,11 @@ export function Inicio({ e, set, t, ir }: Props) {
 
       <section aria-label={t('home')}>
         <div class="caminos">
-          <button type="button" class="tarjeta" onClick={() => ir('equipo')}>
+          <button type="button" class="tarjeta" onClick={aTrabajar}>
             <h3>{t('p1t')}</h3>
             <p>{t('p1d')}</p>
           </button>
-          <button type="button" class="tarjeta" onClick={() => ir('equipo')}>
+          <button type="button" class="tarjeta" onClick={aTrabajar}>
             <h3>{t('p2t')}</h3>
             <p>{t('p2d')}</p>
           </button>

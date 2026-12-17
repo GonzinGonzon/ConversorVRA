@@ -1,13 +1,12 @@
 /* Cáscara de la app: cabecera, avance, pasos, cajón de guía y pie.
    El flujo vive en flujo.ts; cada paso es una pantalla de pantallas/. */
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { cargar, IDIOMAS, traductor, type Diccionario, type Idioma } from '../i18n/index';
 import { aplicarIdioma, aplicarTema, idiomaInicial, temaInicial, type Tema } from './preferencias';
 import { NOMBRE } from '../config/app';
 import {
   CLAVE_AVANZAR,
   CLAVE_PASO,
-  ESTADO_INICIAL,
   PASOS_NUMERADOS,
   anterior,
   motivoBloqueo,
@@ -17,6 +16,7 @@ import {
   type Paso,
 } from './flujo';
 import { auditoriaDe, bloqueos, perfilDe } from './auditoria';
+import { estadoAlArrancar, guardarSesion } from './sesion';
 import { registrarDecision } from './bitacora-app';
 import { Pasadas } from '../ui/Pasadas';
 import { PieEspinal } from '../ui/Espinal';
@@ -44,7 +44,7 @@ export function App() {
   const [idioma, setIdioma] = useState<Idioma>(() => idiomaInicial());
   const [tema, setTema] = useState<Tema>(() => temaInicial());
   const [dic, setDic] = useState<Diccionario | null>(null);
-  const [estado, setEstado] = useState<Estado>(ESTADO_INICIAL);
+  const [estado, setEstado] = useState<Estado>(estadoAlArrancar);
   const [guiaAbierta, setGuiaAbierta] = useState(false);
 
   useEffect(() => {
@@ -59,6 +59,26 @@ export function App() {
   }, [idioma]);
 
   useEffect(() => aplicarTema(tema), [tema]);
+
+  /* Retomar donde se habia quedado (`sesion.ts`).
+
+     Se guarda al dejar de ver la pagina, que es justo el momento en el que el
+     sistema del celular puede descartarla: al pasar a otra aplicacion. No se guarda
+     en cada tecla, que seria escribir en el disco todo el tiempo para nada. */
+  const ultimo = useRef(estado);
+  ultimo.current = estado;
+  useEffect(() => {
+    const alOcultarse = () => {
+      if (document.visibilityState === 'hidden') guardarSesion(ultimo.current);
+    };
+    const alIrse = () => guardarSesion(ultimo.current);
+    document.addEventListener('visibilitychange', alOcultarse);
+    window.addEventListener('pagehide', alIrse);
+    return () => {
+      document.removeEventListener('visibilitychange', alOcultarse);
+      window.removeEventListener('pagehide', alIrse);
+    };
+  }, []);
 
   const set = useCallback(
     (parche: Partial<Estado>) => setEstado((v) => ({ ...v, ...parche })),
