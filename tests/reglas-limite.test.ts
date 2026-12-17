@@ -127,6 +127,7 @@ async function contexto(
     distanciaSurco: null,
     perfil: null,
     limite,
+    midiendoLimite: false,
     solapes:
       mapa.registros.length > 1
         ? buscarSolapes(medicion, mapa.registros.map((r) => r.numero), mapa.dosis)

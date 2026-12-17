@@ -87,6 +87,7 @@ function contexto(l: Lectura, extra: Partial<Contexto> = {}): Contexto {
     areaDeTrabajo: AREA,
     limite: { clase: 'no-cargado' },
     solapes: [],
+    midiendoLimite: false,
     excedenteTolerado: CONFIG.excedenteTolerado,
     superposicionMinima: CONFIG.superposicionMinima,
     salteados: new Set(),

@@ -20,8 +20,8 @@ import {
 import { resumirColumna, type Lectura } from '../io/leer';
 import { mapaDe, medir, type Mapa } from '../engine/mapa';
 import type { Entorno } from '../engine/reparaciones';
-import { medirRelacion, prepararMedicion } from '../engine/limite/medir';
 import { generacionDeSolapes, solapesDe } from './solapes';
+import { generacionDeMedicion, medicionDe, type Medicion } from './limite-medido';
 import type { Estado } from './flujo';
 
 export { bloqueos, bloqueosQueFrenan, porConfirmar };
@@ -180,19 +180,23 @@ export function columnaSugerida(l: Lectura): string | null {
    propio estado es exacto, no una aproximación: el mismo estado da el mismo
    contexto, siempre. Es un WeakMap, así que los estados viejos se van solos.
 
-   La generación de solapes entra en la cuenta porque el worker contesta más tarde
-   SIN que cambie el estado: sin eso, un contexto guardado con `solapes: null` se
-   quedaría en «todavía no se sabe» para siempre. */
+   Las generaciones del worker entran en la cuenta porque contesta más tarde SIN
+   que cambie el estado: sin eso, un contexto guardado con `solapes: null` o con el
+   límite a medio medir se quedaría en «todavía no se sabe» para siempre. */
 const contextoGuardado = new WeakMap<Estado, { gen: number; contexto: Contexto | null }>();
+
+/* Las dos cuentas del worker, en un número. Si cualquiera contestó, lo guardado
+   quedó viejo. */
+const generacionDelHilo = () => generacionDeSolapes() + generacionDeMedicion();
 
 export function contextoDe(e: Estado): Contexto | null {
   const guardado = contextoGuardado.get(e);
-  if (guardado && guardado.gen === generacionDeSolapes()) return guardado.contexto;
+  if (guardado && guardado.gen === generacionDelHilo()) return guardado.contexto;
   const contexto = armarContexto(e);
   /* La generación se anota DESPUÉS de armar: armarlo puede calcular los solapes
      ahí mismo (cuando no hay worker) y eso ya la sube. Leyéndola antes, el
      contexto recién hecho nacía viejo y se rehacía en la llamada siguiente. */
-  contextoGuardado.set(e, { gen: generacionDeSolapes(), contexto });
+  contextoGuardado.set(e, { gen: generacionDelHilo(), contexto });
   return contexto;
 }
 
@@ -217,6 +221,7 @@ function armarContexto(e: Estado): Contexto | null {
     resumen: resumenDosis(e),
     conversion: e.conversion,
     limite: limiteMedidoContra(e.limite, mapa),
+    midiendoLimite: midiendoElLimite(e.limite, mapa),
     solapes: solapesDelEstado(e),
     umbralBalance: CONFIG.umbralBalance,
     excedenteTolerado: CONFIG.excedenteTolerado,
@@ -238,38 +243,37 @@ function armarContexto(e: Estado): Contexto | null {
    de las dosis: escribir un número no mueve un polígono. Con 956 registros cuesta
    1,66 s, así que se guarda contra el mapa, cuya identidad solo cambia cuando el
    mapa cambia de verdad (una reparación, otra columna). */
-const medicionGuardada = new WeakMap<
-  object,
-  { lotes: unknown; exclusiones: unknown; medida: Estado['limite'] }
->();
+/* La medición contra el límite sale de `limite-medido.ts`, que la calcula en el
+   worker y la guarda contra el mapa (D-216).
 
+   Puede estar `'calculando'`, y eso NO es «no se pudo medir»: es «todavía no se
+   sabe». Al estado le llega `medida: null` en los dos casos, porque el estado solo
+   guarda el resultado; cuál de los dos pasó lo dice `midiendoLimite`, que es lo
+   que miran L04 a L07 para poner el motivo correcto. */
 function limiteMedidoContra(limite: Estado['limite'], mapa: Mapa): Estado['limite'] {
-  if (limite.clase !== 'cargado' || !limite.respuesta) return limite;
-  const guardada = medicionGuardada.get(mapa);
-  if (guardada && guardada.lotes === limite.lotes && guardada.exclusiones === limite.exclusiones) {
-    return guardada.medida;
-  }
-  const medida = medirLimiteAhora(limite, mapa);
-  medicionGuardada.set(mapa, { lotes: limite.lotes, exclusiones: limite.exclusiones, medida });
-  return medida;
+  const m = medicionDelEstado(limite, mapa);
+  if (m === 'nada-que-medir') return limite;
+  return { ...(limite as Extract<Estado['limite'], { clase: 'cargado' }>), medida: m === 'calculando' ? null : m };
 }
 
-function medirLimiteAhora(limite: Estado['limite'], mapa: Mapa): Estado['limite'] {
-  if (limite.clase !== 'cargado' || !limite.respuesta) return limite;
-  if (mapa.registros.length === 0) return { ...limite, medida: null };
-  if (limite.lotes.length === 0 && limite.exclusiones.length === 0) {
-    return { ...limite, medida: null };
-  }
-  try {
-    const medida = medirRelacion(
-      prepararMedicion(mapa.registros, limite.lotes, limite.exclusiones),
-      mapa.registros.map((r) => r.numero),
-    );
-    return { ...limite, medida };
-  } catch {
-    // una geometría que el recortador no pueda procesar deja las reglas sin medir
-    return { ...limite, medida: null };
-  }
+const midiendoElLimite = (limite: Estado['limite'], mapa: Mapa): boolean =>
+  medicionDelEstado(limite, mapa) === 'calculando';
+
+/** `'nada-que-medir'` es «no hay límite cargado, o no hay contra qué medirlo». */
+function medicionDelEstado(
+  limite: Estado['limite'],
+  mapa: Mapa,
+): Medicion | 'nada-que-medir' {
+  if (limite.clase !== 'cargado' || !limite.respuesta) return 'nada-que-medir';
+  if (mapa.registros.length === 0) return null;
+  if (limite.lotes.length === 0 && limite.exclusiones.length === 0) return null;
+  return medicionDe(
+    mapa as unknown as object,
+    mapa.registros,
+    limite.lotes,
+    limite.exclusiones,
+    mapa.registros.map((r) => r.numero),
+  );
 }
 
 /* G07 mira la prescripcion contra si misma, asi que no necesita el limite.

@@ -33,6 +33,7 @@ export const CLAVE_MOTIVO: Record<Motivo, Clave> = {
   'falta-L02': 'noEvalL02',
   'sin-superficie': 'noEvalSinSup',
   'solapes-calculandose': 'noEvalCalc',
+  'limite-midiendose': 'noEvalMide',
   'limite-descartado': 'noEvalDesc',
 };
 

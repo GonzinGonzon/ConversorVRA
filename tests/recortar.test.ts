@@ -297,6 +297,7 @@ describe('F-R17: si una reparación hace saltar otra regla, se avisa antes', () 
       },
       limite: { clase: 'no-cargado' as const },
       solapes: [],
+      midiendoLimite: false,
       columna: 'dosis',
       resumen: resumirColumna(l, 'dosis'),
       unidad: 'L/ha',

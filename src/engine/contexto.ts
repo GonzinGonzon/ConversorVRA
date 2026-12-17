@@ -28,6 +28,8 @@ export type Motivo =
   | 'sin-superficie'
   /** La búsqueda de solapes todavía está corriendo (D-210). */
   | 'solapes-calculandose'
+  /** La prescripción todavía se está midiendo contra el límite (D-216). */
+  | 'limite-midiendose'
   | 'limite-descartado';
 
 /* ---------- el límite del lote ---------- */
@@ -100,6 +102,13 @@ export type Contexto = {
       dar por aprobado lo que no se miró sería el peor error que puede cometer
       esta herramienta. */
   solapes: readonly Solape[] | null;
+
+  /** ¿El worker todavía está midiendo la prescripción contra el límite? (D-216)
+
+      Existe porque `limite.medida` vale `null` tanto cuando no se pudo medir como
+      cuando todavía no se midió, y las reglas tienen que decir cuál de las dos
+      pasó: una es un problema del archivo y la otra es esperar un segundo. */
+  midiendoLimite: boolean;
 
   /** Todos los productos de la operación, en orden. Siempre hay al menos uno. */
   productos: readonly Producto[];

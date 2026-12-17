@@ -183,7 +183,7 @@ const L04: Regla = {
   evaluar: (c) => {
     const l = limiteUsable(c);
     if (!l) return nada;
-    if (!l.medida) return noEvaluada('L04', 'falta-L02');
+    if (!l.medida) return noEvaluada('L04', c.midiendoLimite ? 'limite-midiendose' : 'falta-L02');
     const { haDentro, haTratadas } = l.medida;
     /* Sin superficie tratada no hay nada que comparar: queda sin evaluar y el
        informe lo dice. Antes devolvia «nada», que es aprobar en silencio. */
@@ -238,7 +238,7 @@ const L05: Regla = {
   evaluar: (c) => {
     const l = limiteUsable(c);
     if (!l) return nada;
-    if (!l.medida) return noEvaluada('L05', 'falta-L02');
+    if (!l.medida) return noEvaluada('L05', c.midiendoLimite ? 'limite-midiendose' : 'falta-L02');
     const { haFuera, haTratadas, registrosFuera, distanciaMaximaM } = l.medida;
 
     /* Con 0 ha tratadas no se reviso nada. Decir «toda la dosis esta dentro del
@@ -304,7 +304,7 @@ const L06: Regla = {
   evaluar: (c) => {
     const l = limiteUsable(c);
     if (!l) return nada;
-    if (!l.medida) return noEvaluada('L06', 'falta-L02');
+    if (!l.medida) return noEvaluada('L06', c.midiendoLimite ? 'limite-midiendose' : 'falta-L02');
     const { haSobreExclusiones, registrosSobreExclusion } = l.medida;
 
     if (l.exclusiones.length === 0) return nada;
@@ -345,7 +345,7 @@ const L07: Regla = {
   evaluar: (c) => {
     const l = limiteUsable(c);
     if (!l) return nada;
-    if (!l.medida) return noEvaluada('L07', 'falta-L02');
+    if (!l.medida) return noEvaluada('L07', c.midiendoLimite ? 'limite-midiendose' : 'falta-L02');
     const { haDentro, haLote, haSinPoligono } = l.medida;
     if (haLote === 0) return nada;
     return soloHallazgos({
