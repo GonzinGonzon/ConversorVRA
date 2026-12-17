@@ -509,7 +509,10 @@ function puedeHaberSolape(a: Multi, b: Multi, ca: Caja, cb: Caja): boolean {
 export type SolapeGeometrico = { i: number; j: number; ha: number };
 
 /** La búsqueda cara: todas las figuras contra todas, con los dos descartes. */
-export function solapesGeometricos(c: Contexto): SolapeGeometrico[] {
+/** Para avisar por dónde va. Se llama con la fracción hecha, de 0 a 1. */
+export type Avance = (parte: number) => void;
+
+export function solapesGeometricos(c: Contexto, avisar?: Avance): SolapeGeometrico[] {
   const encontrados: SolapeGeometrico[] = [];
   const n = c.prescripcion.length;
   /* Dos figuras cuyas cajas no se tocan no pueden solaparse, así que el corte de
@@ -517,7 +520,12 @@ export function solapesGeometricos(c: Contexto): SolapeGeometrico[] {
      recorte exacto no cambia ningún hallazgo: con el archivo real de un cliente,
      956 registros son 456.490 pares y la caja descarta 453.668 (medido). */
   const cajas = c.prescripcion.map((m) => cajaPlana(m.flat()));
+  /* El avance se mide sobre i, no sobre los pares: la vuelta de afuera es la que
+     la persona puede entender como «va por la mitad». Se avisa cada 2% para no
+     inundar de mensajes al hilo de la pantalla. */
+  const cada = Math.max(1, Math.floor(n / 50));
   for (let i = 0; i < n; i++) {
+    if (avisar && i % cada === 0) avisar(i / n);
     for (let j = i + 1; j < n; j++) {
       const ca = cajas[i] as Caja;
       const cb = cajas[j] as Caja;
@@ -532,6 +540,7 @@ export function solapesGeometricos(c: Contexto): SolapeGeometrico[] {
       encontrados.push({ i, j, ha: aHa(m2) });
     }
   }
+  if (avisar) avisar(1);
   return encontrados;
 }
 

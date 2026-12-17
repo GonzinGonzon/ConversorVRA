@@ -107,7 +107,7 @@ Ejemplo con números inventados, lote de 500 ha: zona A, 80 ha a 3 L/ha son 240 
 
 Los colores se parecen a los de las etiquetas de agroquímicos porque son los que ya conocés. Acá no hablan de toxicidad.
 
-**Cuándo la app está pensando.** Con archivos grandes, buscar los polígonos que se pisan entre sí lleva unos segundos. Mientras dura, aparece arriba una banda amarilla que dice «Estamos calculando» y el botón de seguir queda apagado: todavía falta una verificación, así que el archivo no está revisado del todo y no te dejamos avanzar como si lo estuviera. Cuando termina, la banda se pone verde y se va sola. Podés seguir cargando datos mientras tanto; la cuenta corre aparte y no traba la pantalla.
+**Cuándo la app está pensando.** Con archivos grandes, buscar los polígonos que se pisan entre sí lleva unos segundos. Mientras dura, aparece arriba una banda amarilla que dice «Estamos calculando» y el botón de seguir queda apagado: todavía falta una verificación, así que el archivo no está revisado del todo y no te dejamos avanzar como si lo estuviera. Mientras calcula, la banda muestra por dónde va, en porcentaje. Queda pegada arriba de todo, así que no se te pierde aunque bajes en la página. Cuando termina, la banda se pone verde y se va sola. Podés seguir cargando datos mientras tanto; la cuenta corre aparte y no traba la pantalla.
 
 **Sellos de verificación.** Van junto al nombre del equipo y tienen forma de sello, para no confundirlos con las bandas.
 

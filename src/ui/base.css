@@ -1697,7 +1697,45 @@ button[data-primario]:disabled {
    Banda ya trae el icono y el texto, que es lo que hace que el color no vaya solo
    (regla 9). */
 .franja-pensando {
+  /* Pegada arriba de todo: el aviso de que la app está trabajando no sirve si se
+     va con el scroll justo cuando la persona baja a tocar algo (pedido de Gon,
+     17-12-2026). `sticky` y no `fixed` para que no tape contenido. */
+  position: sticky;
+  top: 0;
+  z-index: 50;
   padding: var(--e2) var(--riel-lado);
   background: var(--panel);
   border-bottom: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}
+
+/* La barra de avance. El número va al lado en texto: una barra sola no dice
+   cuánto falta a quien no la ve bien (regla 9). */
+.avance {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  margin-top: var(--e1);
+}
+
+.avance-riel {
+  flex: 1;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  overflow: hidden;
+}
+
+.avance-barra {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  transition: width 0.2s linear;
+}
+
+.avance-cifra {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85em;
+  white-space: nowrap;
 }

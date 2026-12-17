@@ -20,12 +20,15 @@ import type { Registro } from '../../io/shp';
 export type PedidoSolapes = { id: number; registros: Registro[] };
 export type RespuestaSolapes =
   | { id: number; clase: 'listo'; pares: SolapeGeometrico[] }
+  | { id: number; clase: 'avance'; parte: number }
   | { id: number; clase: 'falla' };
 
 self.addEventListener('message', (e: MessageEvent<PedidoSolapes>) => {
   const { id, registros } = e.data;
   try {
-    const pares = solapesGeometricos(prepararMedicion(registros, [], []));
+    const avisar = (parte: number) =>
+      (self as unknown as Worker).postMessage({ id, clase: 'avance', parte } as RespuestaSolapes);
+    const pares = solapesGeometricos(prepararMedicion(registros, [], []), avisar);
     (self as unknown as Worker).postMessage({ id, clase: 'listo', pares } as RespuestaSolapes);
   } catch {
     /* Una geometría que el recortador no pueda procesar no puede tumbar la

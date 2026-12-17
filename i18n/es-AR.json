@@ -596,6 +596,7 @@
   "noEvalCalc": "Todavía se están buscando los polígonos que se pisan entre sí. Esperá a que termine para dar el archivo por revisado.",
   "pensandoT": "Estamos calculando",
   "pensandoD": "Buscando polígonos que se pisen entre sí. Esperá a que termine: hasta entonces el archivo no está revisado del todo.",
+  "avancePct": "Vamos {p}%",
   "libreT": "Listo, podés seguir",
   "libreD": "Terminó de calcular. Ya podés cargar datos y avanzar.",
   "h7": "Esperá a que termine de calcular.",

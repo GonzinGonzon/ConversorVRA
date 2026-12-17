@@ -596,6 +596,7 @@
   "noEvalCalc": "The search for overlapping polygons is still running. Wait for it to finish before treating the file as checked.",
   "pensandoT": "We are calculating",
   "pensandoD": "Looking for polygons that overlap each other. Wait for it to finish: until then the file is not fully checked.",
+  "avancePct": "{p}% done",
   "libreT": "Done, you can carry on",
   "libreD": "The calculation finished. You can enter data and move on.",
   "h7": "Wait for the calculation to finish.",

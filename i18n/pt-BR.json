@@ -596,6 +596,7 @@
   "noEvalCalc": "A busca por polígonos que se sobrepõem ainda está em andamento. Espere terminar antes de dar o arquivo por conferido.",
   "pensandoT": "Estamos calculando",
   "pensandoD": "Procurando polígonos que se sobrepõem. Espere terminar: até lá o arquivo não está totalmente conferido.",
+  "avancePct": "Vamos {p}%",
   "libreT": "Pronto, você pode seguir",
   "libreD": "O cálculo terminou. Já dá para inserir dados e avançar.",
   "h7": "Espere o cálculo terminar.",

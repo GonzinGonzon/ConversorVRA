@@ -107,7 +107,7 @@ Example with invented numbers, 500 ha field: zone A, 80 ha at 3 L/ha is 240 L. Z
 
 The colors resemble those of agrochemical labels because those are the ones you already know. Here they say nothing about toxicity.
 
-**When the app is thinking.** With large files, looking for polygons that overlap each other takes a few seconds. While it runs, a yellow band at the top says "We are calculating" and the continue button is off: one check is still missing, so the file is not fully reviewed and we do not let you move on as if it were. When it finishes, the band turns green and disappears on its own. You can keep entering data meanwhile; the calculation runs apart and does not freeze the screen.
+**When the app is thinking.** With large files, looking for polygons that overlap each other takes a few seconds. While it runs, a yellow band at the top says "We are calculating" and the continue button is off: one check is still missing, so the file is not fully reviewed and we do not let you move on as if it were. While it runs, the band shows how far along it is, as a percentage. It stays pinned at the top, so it does not disappear when you scroll down the page. When it finishes, the band turns green and disappears on its own. You can keep entering data meanwhile; the calculation runs apart and does not freeze the screen.
 
 **Verification seals.** They sit next to the equipment name and are shaped like a seal, so they are not mistaken for the bands.
 

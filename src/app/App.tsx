@@ -18,7 +18,7 @@ import {
 import { auditoriaDe, bloqueos, perfilDe } from './auditoria';
 import { estadoAlArrancar, guardarSesion, olvidarSesion } from './sesion';
 import { aplicarActualizacion, consultar, vigilarActualizacion } from './actualizacion';
-import { alSaberse, calculando } from './solapes';
+import { alSaberse, avanceDeSolapes, calculando } from './solapes';
 import { Banda } from '../ui/Banda';
 import { registrarDecision } from './bitacora-app';
 import { Pasadas } from '../ui/Pasadas';
@@ -56,6 +56,7 @@ export function App() {
   const [pensando, setPensando] = useState(false);
   const [reciénLibre, setReciénLibre] = useState(false);
   const [, repintar] = useState(0);
+  const avance = avanceDeSolapes();
 
   useEffect(() => {
     let vigente = true;
@@ -228,6 +229,21 @@ export function App() {
         <div class="franja-pensando" aria-live="polite">
           <Banda sev={pensando ? 'advierte' : 'listo'} rotulo={t(pensando ? 'pensandoT' : 'libreT')}>
             {t(pensando ? 'pensandoD' : 'libreD')}
+            {pensando && avance !== null ? (
+              <div
+                class="avance"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(avance * 100)}
+                aria-label={t('pensandoT')}
+              >
+                <div class="avance-riel">
+                  <div class="avance-barra" style={{ width: `${Math.round(avance * 100)}%` }} />
+                </div>
+                <span class="avance-cifra">{t('avancePct', { p: String(Math.round(avance * 100)) })}</span>
+              </div>
+            ) : null}
           </Banda>
         </div>
       ) : null}

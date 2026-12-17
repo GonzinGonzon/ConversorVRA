@@ -35,6 +35,9 @@ let generacion = 0;
 let worker: Worker | null = null;
 let siguienteId = 1;
 const enVuelo = new Map<number, object>();
+/* Por dónde va, de 0 a 1. Es solo para el aviso de pantalla: nada de la auditoría
+   depende de esto. */
+let parteHecha = 0;
 
 /** Avisar cuando llega una respuesta, para volver a pintar. */
 export function alSaberse(fn: () => void): () => void {
@@ -51,10 +54,16 @@ function elWorker(): Worker | null {
     worker = new Worker(new URL('../engine/limite/solapes.worker.ts', import.meta.url), {
       type: 'module',
     });
-    worker.addEventListener('message', (e: MessageEvent<{ id: number; clase: string; pares?: SolapeGeometrico[] }>) => {
+    worker.addEventListener('message', (e: MessageEvent<{ id: number; clase: string; pares?: SolapeGeometrico[]; parte?: number }>) => {
       const clave = enVuelo.get(e.data.id);
       if (!clave) return;
+      if (e.data.clase === 'avance') {
+        parteHecha = e.data.parte ?? 0;
+        avisar();
+        return;
+      }
       enVuelo.delete(e.data.id);
+      parteHecha = 0;
       const antes = porArchivo.get(clave);
       /* Una geometría que el recortador no pueda procesar se anota como lista y
          sin pares, igual que antes: no se puede dejar la auditoría colgada. */
@@ -119,6 +128,10 @@ export const generacionDeSolapes = (): number => generacion;
     se recalcula, sin depender de cuánto tarda una máquina cargada. */
 export const yaSeSabe = (lectura: object): boolean =>
   porArchivo.get(lectura)?.clase === 'listo';
+
+/** Por dónde va la búsqueda, de 0 a 1, o null si no hay ninguna en curso. Es solo
+    para la barra de avance: ninguna regla mira esto. */
+export const avanceDeSolapes = (): number | null => (enVuelo.size > 0 ? parteHecha : null);
 
 /** ¿Hay algún archivo con la búsqueda en curso? Es lo que mira el aviso de color. */
 export const calculando = (): boolean => enVuelo.size > 0;

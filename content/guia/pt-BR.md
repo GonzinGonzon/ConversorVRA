@@ -107,7 +107,7 @@ Exemplo com números inventados, talhão de 500 ha: zona A, 80 ha a 3 L/ha são 
 
 As cores lembram as dos rótulos de agroquímicos porque são as que você já conhece. Aqui elas não falam de toxicidade.
 
-**Quando o app está pensando.** Com arquivos grandes, procurar os polígonos que se sobrepõem leva alguns segundos. Enquanto isso, aparece no alto uma faixa amarela que diz «Estamos calculando» e o botão de seguir fica apagado: ainda falta uma verificação, então o arquivo não está totalmente conferido e não deixamos você avançar como se estivesse. Quando termina, a faixa fica verde e some sozinha. Você pode continuar inserindo dados enquanto isso; a conta roda à parte e não trava a tela.
+**Quando o app está pensando.** Com arquivos grandes, procurar os polígonos que se sobrepõem leva alguns segundos. Enquanto isso, aparece no alto uma faixa amarela que diz «Estamos calculando» e o botão de seguir fica apagado: ainda falta uma verificação, então o arquivo não está totalmente conferido e não deixamos você avançar como se estivesse. Enquanto calcula, a faixa mostra o quanto já foi, em porcentagem. Fica presa no alto, então não some quando você desce na página. Quando termina, a faixa fica verde e some sozinha. Você pode continuar inserindo dados enquanto isso; a conta roda à parte e não trava a tela.
 
 **Selos de verificação.** Ficam junto ao nome do equipamento e têm forma de selo, para não serem confundidos com as faixas.
 
