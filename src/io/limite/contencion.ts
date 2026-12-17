@@ -28,10 +28,50 @@ export function puntoEnAnillo(p: readonly [number, number], anillo: Anillo): boo
   return dentro;
 }
 
-/** Un punto del anillo que sirva para probar contención: el primer vértice alcanza
-    mientras los anillos no se crucen, que es lo que esta misma función ayuda a ver. */
-const puntoDe = (anillo: Anillo): readonly [number, number] =>
-  (anillo[0] ?? [0, 0]) as readonly [number, number];
+/* Un punto JUSTO SOBRE el borde no está ni adentro ni afuera, y el conteo de
+   cruces decide por azar según de qué lado cayó el redondeo. No es un caso raro:
+   cuando el recorte al límite parte un polígono, los huecos quedan con vértices
+   exactamente sobre el exterior, y ahí el primer vértice miente la mitad de las
+   veces. Con el archivo de un cliente eso promovía 9 huecos de un polígono de 229
+   anillos a exteriores: los huecos se rellenaban y se comían los polígonos de otra
+   dosis que vivían adentro (D-215). */
+const EN_EL_BORDE = 1e-9; // grados; ~0,1 mm
+
+/** ¿El punto cae sobre alguna arista del anillo? */
+function sobreElBorde(p: readonly [number, number], anillo: Anillo): boolean {
+  const n = anillo.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const a = anillo[i] as readonly [number, number];
+    const b = anillo[j] as readonly [number, number];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const largo2 = dx * dx + dy * dy;
+    if (largo2 === 0) {
+      if (Math.abs(p[0] - a[0]) <= EN_EL_BORDE && Math.abs(p[1] - a[1]) <= EN_EL_BORDE) return true;
+      continue;
+    }
+    let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / largo2;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const cx = a[0] + t * dx - p[0];
+    const cy = a[1] + t * dy - p[1];
+    if (cx * cx + cy * cy <= EN_EL_BORDE * EN_EL_BORDE) return true;
+  }
+  return false;
+}
+
+/** ¿El anillo `a` está adentro del anillo `b`?
+
+    Se prueban los vértices de `a` SALTEANDO los que caen sobre el borde de `b`, y
+    manda el primero que sí decide. Si todos están sobre el borde, los dos anillos
+    son el mismo contorno y ninguno rodea al otro. */
+function anilloDentroDe(a: Anillo, b: Anillo): boolean {
+  for (const v of a) {
+    const p = v as readonly [number, number];
+    if (sobreElBorde(p, b)) continue;
+    return puntoEnAnillo(p, b);
+  }
+  return false;
+}
 
 export type Clasificacion = {
   poligonos: PoligonoLimite[];
@@ -52,11 +92,10 @@ export function clasificarPorContencion(anillos: readonly Anillo[]): Clasificaci
 
   // cuántos anillos rodean a cada uno
   const rodeanA = anillos.map((a, i) => {
-    const p = puntoDe(a);
     const dentroDe: number[] = [];
     for (let j = 0; j < anillos.length; j++) {
       if (i === j) continue;
-      if (puntoEnAnillo(p, anillos[j] as Anillo)) dentroDe.push(j);
+      if (anilloDentroDe(a, anillos[j] as Anillo)) dentroDe.push(j);
     }
     return dentroDe;
   });
