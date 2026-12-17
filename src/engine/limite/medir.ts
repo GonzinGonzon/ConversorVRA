@@ -357,8 +357,15 @@ export function buscarSolapes(
 ): Solape[] {
   const solapes: Solape[] = [];
   const n = c.prescripcion.length;
+  /* Dos figuras cuyas cajas no se tocan no pueden solaparse, así que el corte de
+     ese par da vacío siempre. Descartarlo con cuatro comparaciones en vez de un
+     recorte exacto no cambia ningun hallazgo y es lo que hace que esto se pueda
+     correr en cada tecla: con el lote de ejemplo, 312 registros son 48.516 pares
+     y el recorte de todos tardaba 1,1 s (medido). */
+  const cajas = c.prescripcion.map((m) => cajaPlana(m.flat()));
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
+      if (!seCruzan(cajas[i] as Caja, cajas[j] as Caja)) continue;
       const corte = cortar(c.prescripcion[i] as Multi, c.prescripcion[j] as Multi);
       if (corte.length === 0) continue;
       const m2 = Math.abs(areaPlana(corte));
