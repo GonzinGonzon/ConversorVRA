@@ -18,6 +18,11 @@
    en el dispositivo no hay nada escrito de este trabajo.** Solo lo hay en el hueco
    en que la app no esta en pantalla, que es exactamente el hueco que cubre.
 
+   El modo experto NO se anota, a proposito. La guia y el propio interruptor dicen
+   que al recargar vuelve a estar apagado, y esa promesa vale mas que ahorrarle un
+   clic a quien lo usa: es el modo que deja seguir pese a un bloqueo, y el unico
+   ajuste donde «volvio solo» es un peligro y no una comodidad.
+
    Aparte, lo anotado son las DECLARACIONES de la persona —paso, equipo, numeros— y
    nunca la prescripcion del cliente: ni el archivo, ni su geometria, ni el mapa de
    trabajo, ni el limite, ni la bitacora, ni el nombre del responsable. Por eso al
@@ -53,7 +58,6 @@ type Guardado = {
   marbeteMaximo: number | null;
   producto2: Estado['producto2'];
   destino: Estado['destino'];
-  modoExperto: boolean;
 };
 
 const CLAVE = CONFIG.clavesGuardadas.sesion;
@@ -100,7 +104,6 @@ export function guardarSesion(e: Estado): void {
       marbeteMaximo: e.marbeteMaximo,
       producto2: e.producto2,
       destino: e.destino,
-      modoExperto: e.modoExperto,
     };
     localStorage.setItem(CLAVE, JSON.stringify(g));
   } catch {
@@ -166,7 +169,6 @@ export function estadoAlArrancar(): Estado {
     marbeteMaximo: numero(g.marbeteMaximo),
     producto2: producto(g.producto2),
     destino: DESTINOS.includes(g.destino as string) ? (g.destino as Estado['destino']) : 'usb',
-    modoExperto: g.modoExperto === true,
   };
 }
 

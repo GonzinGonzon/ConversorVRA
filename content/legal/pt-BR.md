@@ -27,7 +27,9 @@ Quem usa o programa assume o risco de usá-lo. Na medida em que a lei permitir, 
 
 Tudo é processado no seu dispositivo. O arquivo do seu talhão **não sai do navegador**: não há servidor, não há envio, não há contas, não há histórico.
 
-A única coisa guardada no seu dispositivo é o idioma e o tema, por comodidade. Limpar os dados do site apaga isso.
+O que fica guardado no seu dispositivo é só o idioma, o tema e os perfis de equipamento que tiver salvo, por comodidade. Limpar os dados do site apaga isso.
+
+Enquanto você tem um trabalho aberto, o app anota em que etapa está — equipamento, coluna, unidade, totais — para que suspendê-lo não reinicie tudo. É escrito quando o app sai da tela e apagado assim que você volta. A sua prescrição nunca é anotada.
 
 Não há analytics, não há cookies e não há pedidos a serviços de terceiros enquanto você usa a ferramenta. Os links para a Espinal e para as contribuições são links comuns: você só sai do app quando clica neles.
 

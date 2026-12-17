@@ -27,7 +27,9 @@ Es lo mismo que dicen las secciones 15 y 16 de la licencia AGPL-3.0, escrito en 
 
 Todo se procesa en tu dispositivo. El archivo de tu lote **no sale del navegador**: no hay servidor, no hay subida, no hay cuentas, no hay historial.
 
-Lo único que se guarda en tu dispositivo es el idioma y el tema, por comodidad. Se borra limpiando los datos del sitio.
+Lo único que queda guardado en tu dispositivo es el idioma, el tema y los perfiles de equipo que hayas guardado, por comodidad. Se borra limpiando los datos del sitio.
+
+Mientras tenés un trabajo abierto, la app anota en qué etapa vas —equipo, columna, unidad, totales— para que suspenderla no lo reinicie. Se escribe cuando la app deja de estar en pantalla y se borra apenas volvés. Tu prescripción no se anota nunca.
 
 No hay analítica, no hay cookies, no hay pedidos a servicios de terceros mientras usás la herramienta. Los enlaces a Espinal y a los aportes son enlaces comunes: recién salís de la app cuando los apretás.
 
