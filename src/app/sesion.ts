@@ -1,18 +1,27 @@
-/* Retomar donde se habia quedado, despues de saltar a otra aplicacion.
+/* El proceso de la sesion de trabajo, para que suspenderla no la reinicie.
 
    En el celular, cambiar de app puede hacer que el sistema descarte la pagina. Al
-   volver, antes se arrancaba de cero: el equipo elegido, la columna, la unidad, el
-   total esperado y todo lo demas habia que escribirlo otra vez. Eso es lo que Gon
-   pidio arreglar (17-12-2026).
+   volver se arrancaba de cero: el equipo elegido, la columna, la unidad, el total
+   esperado y todo lo demas habia que escribirlo otra vez.
 
-   Se guarda SOLO lo que la persona declaro: el paso, el equipo y los numeros. No se
-   guarda el archivo, ni su geometria, ni el mapa de trabajo, ni la bitacora, ni el
-   nombre del responsable. Por eso al volver hay que elegir el archivo de nuevo, y
-   por eso «sin historial» sigue siendo cierto: de la prescripcion del cliente no
-   queda nada en el dispositivo.
+   **Esto no es guardar informacion en el dispositivo, y la diferencia la hace la
+   vida util del registro** (Gon, 17-12-2026). Lo anotado existe UNICAMENTE mientras
+   la sesion esta suspendida:
 
-   Que el archivo tambien sobreviva es otra decision, porque eso si seria dejar los
-   datos del lote guardados: la decide Gon.
+   - se escribe cuando la pagina se oculta, que es cuando el sistema puede matarla;
+   - se borra al volver a verla, haya sobrevivido la pagina o no;
+   - se borra al arrancar, apenas se lee: retomar lo consume;
+   - no se escribe fuera de una sesion abierta, asi que terminar en el paso 7 o
+     volver a la portada tampoco deja nada.
+
+   La propiedad que sale de ahi es la que importa: **mientras la app se esta usando,
+   en el dispositivo no hay nada escrito de este trabajo.** Solo lo hay en el hueco
+   en que la app no esta en pantalla, que es exactamente el hueco que cubre.
+
+   Aparte, lo anotado son las DECLARACIONES de la persona —paso, equipo, numeros— y
+   nunca la prescripcion del cliente: ni el archivo, ni su geometria, ni el mapa de
+   trabajo, ni el limite, ni la bitacora, ni el nombre del responsable. Por eso al
+   retomar hay que elegir el archivo de nuevo (P-75).
 
    Como en `preferencias.ts`, cada lectura y escritura va dentro de try: sin
    almacenamiento la app funciona igual, solo que sin retomar. */
@@ -56,16 +65,21 @@ const DESTINOS: readonly string[] = ['usb', 'sd', 'compartir', 'descargar'];
     ofrecer pantallas vacias. */
 const TOPE_SIN_ARCHIVO = 2;
 
-/** ¿Hay algo que valga la pena retomar? En la portada, o con el flujo recien
-    empezado y nada escrito, no se guarda nada: no hay a que volver. */
-function valeLaPena(e: Estado): boolean {
-  if (e.pantalla === 'inicio' && e.alcanzado === 0) return false;
+/** ¿Hay una sesion de trabajo abierta?
+
+    En la portada no la hay todavia y en el paso 7 ya no: el trabajo termino y no
+    hay a que volver. Por eso suspender desde ahi no anota nada, y si habia algo
+    anotado lo borra. */
+function sesionEnCurso(e: Estado): boolean {
+  if (e.volverA === 'inicio' || e.volverA === 'cierre') return false;
   return e.alcanzado > 0 || e.equipo !== null;
 }
 
+/** Anota el proceso de la sesion. Se llama al ocultarse la pagina y nada mas: es
+    el unico momento en que hace falta. Sin sesion abierta, borra. */
 export function guardarSesion(e: Estado): void {
   try {
-    if (!valeLaPena(e)) {
+    if (!sesionEnCurso(e)) {
       localStorage.removeItem(CLAVE);
       return;
     }
@@ -94,6 +108,8 @@ export function guardarSesion(e: Estado): void {
   }
 }
 
+/** Borra lo anotado. Se llama al volver a ver la pagina y al terminar de leerlo:
+    el registro no sobrevive a la vuelta. */
 export function olvidarSesion(): void {
   try {
     localStorage.removeItem(CLAVE);
@@ -102,8 +118,8 @@ export function olvidarSesion(): void {
   }
 }
 
-/** El estado con el que arranca la app: el inicial, o el inicial mas lo que habia
-    guardado de la vez anterior.
+/** El estado con el que arranca la app: el inicial, o el inicial mas el proceso que
+    habia quedado anotado de una sesion suspendida. Leerlo lo borra.
 
     Lo que vuelve del almacenamiento no se cree: un equipo que ya no esta en el
     catalogo, o un JSON de otra version, se descarta y la app arranca como siempre. */
@@ -115,6 +131,10 @@ export function estadoAlArrancar(): Estado {
   } catch {
     g = null;
   }
+  /* Retomar CONSUME lo anotado: se borra antes de usarlo, pase lo que pase despues.
+     Va aca y no al final para que un dato roto, que sale por un `return` de los de
+     abajo, tampoco quede dando vueltas. */
+  olvidarSesion();
   if (!g || g.v !== VERSION) return ESTADO_INICIAL;
 
   /* Un perfil propio no se guarda —vive solo en la sesion—, asi que su id no se

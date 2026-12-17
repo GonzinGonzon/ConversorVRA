@@ -1,6 +1,11 @@
-/* Retomar donde se habia quedado (Gon, 17-12-2026).
+/* El proceso de la sesion suspendida (Gon, 17-12-2026).
 
-   Lo que mas importa de este archivo son las dos pruebas del final. Lo guardado es
+   Lo que mas importa de este archivo es el bloque de la vida util. Anotar el
+   proceso no es guardar informacion en el dispositivo, y lo que hace la diferencia
+   es cuando se borra: lo anotado vive unicamente mientras la sesion esta
+   suspendida. Las pruebas de ahi son las que cuidan esa propiedad.
+
+   Despues importan las de la entrada. Lo guardado es
    texto que se puede editar a mano en las herramientas del navegador, asi que lo
    que vuelve de ahi es una ENTRADA y no un dato nuestro: un equipo que no existe,
    un paso 7 sin archivo o un segundo producto a medias tienen que quedar afuera,
@@ -132,16 +137,63 @@ describe('lo que NO se guarda', () => {
     expect(e.responsable).toBe('');
   });
 
-  it('en la portada no se guarda nada: no hay a que volver', () => {
+  it('en la portada no se anota nada: no hay sesion abierta', () => {
     guardarSesion(ESTADO_INICIAL);
     expect(falso.datos.has(CLAVE)).toBe(false);
     expect(estadoAlArrancar()).toEqual(ESTADO_INICIAL);
   });
 
-  it('olvidar borra lo guardado', () => {
+  it('olvidar borra lo anotado', () => {
     guardarSesion(enMarcha());
     olvidarSesion();
     expect(estadoAlArrancar()).toEqual(ESTADO_INICIAL);
+  });
+});
+
+/* ==================== la vida util de lo anotado ==================== */
+
+describe('lo anotado vive solo mientras la sesion esta suspendida', () => {
+  /* Esta es la propiedad entera, en una prueba: mientras la app se esta usando, en
+     el dispositivo no hay nada escrito de este trabajo. */
+  it('retomar lo consume: se borra apenas se lee', () => {
+    guardarSesion(enMarcha());
+    expect(falso.datos.has(CLAVE)).toBe(true);
+    const primera = estadoAlArrancar();
+    expect(primera.equipo).toBe('trimble-fmx-tmx2050');
+    expect(falso.datos.has(CLAVE)).toBe(false);
+    expect(estadoAlArrancar()).toEqual(ESTADO_INICIAL);
+  });
+
+  it('un registro roto tampoco queda dando vueltas', () => {
+    falso.datos.set(CLAVE, '{no es json');
+    expect(estadoAlArrancar()).toEqual(ESTADO_INICIAL);
+    expect(falso.datos.has(CLAVE)).toBe(false);
+  });
+
+  it('otra version del formato se descarta Y se borra', () => {
+    falso.datos.set(CLAVE, JSON.stringify({ v: 99, alcanzado: 3, equipo: 'trimble-fmx-tmx2050' }));
+    expect(estadoAlArrancar()).toEqual(ESTADO_INICIAL);
+    expect(falso.datos.has(CLAVE)).toBe(false);
+  });
+
+  it('terminado el trabajo no se anota, y lo anotado se borra', () => {
+    guardarSesion(enMarcha());
+    expect(falso.datos.has(CLAVE)).toBe(true);
+    guardarSesion(enMarcha({ volverA: 'cierre', pantalla: 'cierre', alcanzado: 7 }));
+    expect(falso.datos.has(CLAVE)).toBe(false);
+  });
+
+  it('vuelto a la portada tampoco: la sesion se cerro', () => {
+    guardarSesion(enMarcha());
+    guardarSesion(enMarcha({ volverA: 'inicio', pantalla: 'inicio' }));
+    expect(falso.datos.has(CLAVE)).toBe(false);
+  });
+
+  it('suspender dos veces seguidas deja una sola anotacion, la ultima', () => {
+    guardarSesion(enMarcha({ totalEsperado: 100 }));
+    guardarSesion(enMarcha({ totalEsperado: 200 }));
+    expect(falso.datos.size).toBe(1);
+    expect(estadoAlArrancar().totalEsperado).toBe(200);
   });
 });
 
@@ -184,16 +236,6 @@ describe('lo que vuelve del almacenamiento es una entrada, no un dato nuestro', 
   it('un perfil propio no vuelve: vive solo en la sesion', () => {
     guardarSesion(enMarcha({ equipo: 'propio-algo' }));
     expect(estadoAlArrancar().equipo).toBeNull();
-  });
-
-  it('otra version del formato se descarta entera', () => {
-    guardarCrudo({ v: 99, alcanzado: 3, equipo: 'trimble-fmx-tmx2050', totalEsperado: 7 });
-    expect(estadoAlArrancar()).toEqual(ESTADO_INICIAL);
-  });
-
-  it('un texto que no es JSON se descarta', () => {
-    falso.datos.set(CLAVE, '{no es json');
-    expect(estadoAlArrancar()).toEqual(ESTADO_INICIAL);
   });
 
   it('los numeros que no son numeros quedan sin declarar', () => {
