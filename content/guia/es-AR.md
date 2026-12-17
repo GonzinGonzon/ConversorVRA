@@ -203,6 +203,8 @@ No muestres nombres de campos ni de clientes en las fotos. Con dos verificacione
 
 **¿Funciona sin internet?** Sí. Instalala desde el navegador y queda disponible sin conexión.
 
+**¿Se actualiza sola si la tengo instalada?** Sí, y vos decidís cuándo. Cuando hay una versión nueva, la app la baja en segundo plano y te avisa con una cinta arriba. Apretás «Actualizar» y entra al instante, incluso sin señal, porque ya está bajada. Si no la apretás, entra sola la próxima vez que abrís la app desde cero. Nunca te la cambiamos en el medio de un trabajo.
+
 **¿Guardan mis mapas?** No. No salen de tu dispositivo.
 
 **¿Mi monitor no está en la lista?** Todavía no. Escribinos y lo sumamos.

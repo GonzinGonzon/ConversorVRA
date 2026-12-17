@@ -203,6 +203,8 @@ Do not show field or client names in the photos. With two independent verificati
 
 **Does it work offline?** Yes. Install it from the browser and it stays available without a connection.
 
+**Does it update itself once installed?** Yes, and you decide when. When there is a new version, the app downloads it in the background and tells you with a ribbon at the top. You press "Update" and it applies instantly, even with no signal, because it is already downloaded. If you do not press it, it applies by itself the next time you open the app from scratch. We never swap it on you in the middle of a job.
+
 **Do you keep my maps?** No. They never leave your device.
 
 **Is my monitor not on the list?** Not yet. Write to us and we will add it.
