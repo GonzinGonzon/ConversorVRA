@@ -29,6 +29,9 @@ type Guardado =
 const porArchivo = new WeakMap<object, Guardado>();
 
 const oyentes = new Set<() => void>();
+/* Sube cada vez que llega una respuesta. Quien guarde algo que dependa de los
+   solapes tiene que mirarla: si cambió, lo guardado quedó viejo (D-211). */
+let generacion = 0;
 let worker: Worker | null = null;
 let siguienteId = 1;
 const enVuelo = new Map<number, object>();
@@ -60,6 +63,7 @@ function elWorker(): Worker | null {
         registros: antes?.registros ?? 0,
         pares: e.data.pares ?? [],
       });
+      generacion++;
       avisar();
     });
     return worker;
@@ -93,6 +97,7 @@ export function solapesDe(
     try {
       const pares = solapesGeometricos(prepararMedicion(registros as Registro[], [], []));
       porArchivo.set(lectura, { clase: 'listo', registros: registros.length, pares });
+      generacion++;
       return conDosis(pares, numeros, dosis as never);
     } catch {
       porArchivo.set(lectura, { clase: 'listo', registros: registros.length, pares: [] });
@@ -106,6 +111,9 @@ export function solapesDe(
   w.postMessage({ id, registros });
   return null;
 }
+
+/** En qué generación de respuestas vamos. */
+export const generacionDeSolapes = (): number => generacion;
 
 /** ¿Ya está calculado lo de este archivo? Para que una prueba pueda fijar que no
     se recalcula, sin depender de cuánto tarda una máquina cargada. */

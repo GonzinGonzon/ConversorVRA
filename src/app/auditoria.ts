@@ -21,7 +21,7 @@ import { resumirColumna, type Lectura } from '../io/leer';
 import { mapaDe, medir, type Mapa } from '../engine/mapa';
 import type { Entorno } from '../engine/reparaciones';
 import { medirRelacion, prepararMedicion } from '../engine/limite/medir';
-import { solapesDe } from './solapes';
+import { generacionDeSolapes, solapesDe } from './solapes';
 import type { Estado } from './flujo';
 
 export { bloqueos, porConfirmar };
@@ -149,7 +149,35 @@ export function columnaSugerida(l: Lectura): string | null {
   return noId ?? nombres[0] ?? null;
 }
 
+/* El contexto se arma UNA VEZ por estado (D-211).
+
+   `contextoDe` se llamaba de nuevo en cada pintado y varias veces por pintado: dos
+   para la pantalla y una más adentro de `auditoriaDe`. Con el lote de ejemplo eso
+   era 0,7 ms y no se notaba; con un archivo real y el límite cargado, cada armado
+   mide la prescripción contra el límite y eso tarda 1,66 s, así que una tecla
+   costaba casi 5 segundos de cuentas repetidas (medido el 17-12-2026).
+
+   El estado es inmutable: cada cambio hace uno nuevo. Así que guardarlo contra el
+   propio estado es exacto, no una aproximación: el mismo estado da el mismo
+   contexto, siempre. Es un WeakMap, así que los estados viejos se van solos.
+
+   La generación de solapes entra en la cuenta porque el worker contesta más tarde
+   SIN que cambie el estado: sin eso, un contexto guardado con `solapes: null` se
+   quedaría en «todavía no se sabe» para siempre. */
+const contextoGuardado = new WeakMap<Estado, { gen: number; contexto: Contexto | null }>();
+
 export function contextoDe(e: Estado): Contexto | null {
+  const guardado = contextoGuardado.get(e);
+  if (guardado && guardado.gen === generacionDeSolapes()) return guardado.contexto;
+  const contexto = armarContexto(e);
+  /* La generación se anota DESPUÉS de armar: armarlo puede calcular los solapes
+     ahí mismo (cuando no hay worker) y eso ya la sube. Leyéndola antes, el
+     contexto recién hecho nacía viejo y se rehacía en la llamada siguiente. */
+  contextoGuardado.set(e, { gen: generacionDeSolapes(), contexto });
+  return contexto;
+}
+
+function armarContexto(e: Estado): Contexto | null {
   if (!e.lectura) return null;
   const mapa = mapaDeTrabajo(e);
   if (!mapa) return null;
@@ -187,7 +215,27 @@ export function contextoDe(e: Estado): Contexto | null {
    reglas L04 y L05 seguían mostrando los números viejos: decían que había 52 ha
    afuera cuando ya no quedaba ninguna. Cada reparación vuelve a correr la
    auditoría (docs/06 §6), así que la medición tiene que seguir al mapa. */
+/* Medir la prescripción contra el límite depende de la geometría y del límite, no
+   de las dosis: escribir un número no mueve un polígono. Con 956 registros cuesta
+   1,66 s, así que se guarda contra el mapa, cuya identidad solo cambia cuando el
+   mapa cambia de verdad (una reparación, otra columna). */
+const medicionGuardada = new WeakMap<
+  object,
+  { lotes: unknown; exclusiones: unknown; medida: Estado['limite'] }
+>();
+
 function limiteMedidoContra(limite: Estado['limite'], mapa: Mapa): Estado['limite'] {
+  if (limite.clase !== 'cargado' || !limite.respuesta) return limite;
+  const guardada = medicionGuardada.get(mapa);
+  if (guardada && guardada.lotes === limite.lotes && guardada.exclusiones === limite.exclusiones) {
+    return guardada.medida;
+  }
+  const medida = medirLimiteAhora(limite, mapa);
+  medicionGuardada.set(mapa, { lotes: limite.lotes, exclusiones: limite.exclusiones, medida });
+  return medida;
+}
+
+function medirLimiteAhora(limite: Estado['limite'], mapa: Mapa): Estado['limite'] {
   if (limite.clase !== 'cargado' || !limite.respuesta) return limite;
   if (mapa.registros.length === 0) return { ...limite, medida: null };
   if (limite.lotes.length === 0 && limite.exclusiones.length === 0) {

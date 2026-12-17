@@ -5,6 +5,7 @@ import { mapaDe } from '../src/engine/mapa';
 import { ESTADO_INICIAL, type Estado } from '../src/app/flujo';
 import { contextoDe } from '../src/app/auditoria';
 import { yaSeSabe } from '../src/app/solapes';
+import { auditoriaDe } from '../src/app/auditoria';
 
 import { CONFIG } from '../src/config/app';
 
@@ -53,5 +54,35 @@ describe('el contexto no rehace la geometria en cada tecla', () => {
     const a = contextoDe(e)?.solapes;
     const b = contextoDe({ ...e, fueraDeZona: 9 })?.solapes;
     expect(b).toEqual(a);
+  });
+
+  it('el mismo estado da el MISMO contexto, no uno nuevo cada vez', async () => {
+    /* Se llamaba de nuevo en cada pintado y tres veces por pintado: dos para la
+       pantalla y una adentro de `auditoriaDe`. Con un archivo real y el limite
+       cargado, cada armado mide la prescripcion contra el limite (1,66 s), asi que
+       una tecla costaba casi 5 segundos de cuentas repetidas (D-211). */
+    const lectura = await leerEntradas(loteDeEjemplo({ cuantos: 60 }), { area: AREA });
+    const mapa = mapaDe(lectura, [resumirColumna(lectura, 'dosis')]);
+    const e: Estado = {
+      ...ESTADO_INICIAL, equipo: null, lectura, mapa,
+      columna: 'dosis', unidad: 'L/ha', fueraDeZona: 0,
+    };
+    const a = contextoDe(e);
+    expect(contextoDe(e)).toBe(a);
+    auditoriaDe(e);
+    expect(contextoDe(e)).toBe(a);
+  });
+
+  it('un estado distinto da un contexto distinto: el cache no tapa un cambio', async () => {
+    const lectura = await leerEntradas(loteDeEjemplo({ cuantos: 40 }), { area: AREA });
+    const mapa = mapaDe(lectura, [resumirColumna(lectura, 'dosis')]);
+    const e: Estado = {
+      ...ESTADO_INICIAL, equipo: null, lectura, mapa,
+      columna: 'dosis', unidad: 'L/ha', fueraDeZona: 0,
+    };
+    const a = contextoDe(e);
+    const b = contextoDe({ ...e, fueraDeZona: 7 });
+    expect(b).not.toBe(a);
+    expect(b?.fueraDeZona).toBe(7);
   });
 });
