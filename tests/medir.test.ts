@@ -392,3 +392,62 @@ describe('qué polígonos del límite toca la prescripción', () => {
     ]);
   });
 });
+
+/* ========== el descarte barato no se puede comer un solape ========== */
+
+describe('el descarte previo al recorte exacto (D-209)', () => {
+  /* **Por que estas pruebas.** Antes de recortar con aritmetica exacta se decide
+     con aritmetica comun si el par puede llegar a solaparse, porque un recorte
+     cuesta 7 ms y con 956 registros eran 35 segundos de pantalla congelada.
+
+     El descarte se apoya en una regla de topologia: si dos interiores se
+     superponen, o los bordes se cruzan de verdad, o uno esta adentro del otro.
+     Estas pruebas fijan los casos donde un descarte mal hecho se comeria un
+     hallazgo, que es lo unico que no se puede negociar por velocidad. */
+
+  it('uno adentro del otro, sin que los bordes se toquen', () => {
+    const c = prepararMedicion(
+      [registro(rect(0, 0, 500, 500), 1), registro(rect(100, 100, 100, 100), 2)], [], []);
+    const s = buscarSolapes(c, [1, 2], [[20], [40]]);
+    expect(s).toHaveLength(1);
+    expect(s[0]!.ha).toBeCloseTo(1, 1);
+  });
+
+  it('dos figuras IGUALES: todos los vertices caen sobre el borde del otro', () => {
+    /* El caso que ni el cruce ni el vertice adentro detectan, y que atrapa la
+       comparacion de cajas. Figuras repetidas son un hallazgo de verdad. */
+    const c = prepararMedicion(
+      [registro(rect(0, 0, 200, 200), 1), registro(rect(0, 0, 200, 200), 2)], [], []);
+    const s = buscarSolapes(c, [1, 2], [[20], [40]]);
+    expect(s).toHaveLength(1);
+    expect(s[0]!.ha).toBeCloseTo(4, 1);
+  });
+
+  it('solape parcial: los bordes se cruzan de verdad', () => {
+    const c = prepararMedicion(
+      [registro(rect(0, 0, 200, 200), 1), registro(rect(100, 100, 200, 200), 2)], [], []);
+    const s = buscarSolapes(c, [1, 2], [[20], [40]]);
+    expect(s).toHaveLength(1);
+    expect(s[0]!.ha).toBeCloseTo(1, 1);
+  });
+
+  it('vecinas que comparten el borde entero NO son hallazgo', () => {
+    /* El caso de todos los dias en una prescripcion en grilla, y el que hacia que
+       el descarte no sirviera: se tocan, pero los interiores no se pisan. */
+    const c = prepararMedicion(
+      [registro(rect(0, 0, 100, 100), 1), registro(rect(100, 0, 100, 100), 2)], [], []);
+    expect(buscarSolapes(c, [1, 2], [[20], [40]])).toHaveLength(0);
+  });
+
+  it('vecinas que se tocan solo en una esquina NO son hallazgo', () => {
+    const c = prepararMedicion(
+      [registro(rect(0, 0, 100, 100), 1), registro(rect(100, 100, 100, 100), 2)], [], []);
+    expect(buscarSolapes(c, [1, 2], [[20], [40]])).toHaveLength(0);
+  });
+
+  it('dos figuras lejos no son hallazgo', () => {
+    const c = prepararMedicion(
+      [registro(rect(0, 0, 100, 100), 1), registro(rect(5000, 5000, 100, 100), 2)], [], []);
+    expect(buscarSolapes(c, [1, 2], [[20], [40]])).toHaveLength(0);
+  });
+});

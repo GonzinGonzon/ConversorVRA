@@ -23,6 +23,8 @@ import {
   sugerenciaL02,
 } from '../app/limite-app';
 import { registrarDecision } from '../app/bitacora-app';
+import { reproyectarLimite, sePuedeReproyectar } from '../io/limite/reproyectar';
+import { compatibles, describir } from '../io/prj';
 import { mapaDeTrabajo } from '../app/auditoria';
 import type { RespuestaL02 } from '../engine/contexto';
 import type { Props } from '../app/pantallas/tipos';
@@ -74,6 +76,32 @@ export function RecuadroLimite({ e, set, t, idioma }: Props) {
   };
 
   const cargado = e.limite.clase === 'cargado' ? e.limite : null;
+
+  /* Poner el límite en el sistema de la prescripción. No corre solo: mueve
+     geometría, así que lo aprieta la persona y queda en el registro (D-213). Se
+     ofrece solo cuando hace falta Y se puede: un botón que no va a funcionar es
+     peor que no tenerlo. */
+  const hayQueReproyectar =
+    cargado !== null &&
+    e.lectura !== null &&
+    compatibles(e.lectura.crs, cargado.leido.crs) === 'distintos' &&
+    sePuedeReproyectar(cargado.leido.crs, e.lectura.crs);
+
+  const reproyectar = () => {
+    if (!cargado || !e.lectura) return;
+    const nuevo = reproyectarLimite(cargado.leido, e.lectura.crs);
+    if (!nuevo) {
+      setError({ mensaje: t('limReproyNo'), detalle: '' });
+      return;
+    }
+    const respuesta: RespuestaL02 | null = esSimple(nuevo) ? respuestaInicial(nuevo) : null;
+    set({ limite: estadoDe(nuevo, respuesta, mapaDeTrabajo(e)) });
+    void registrarDecision(e, set, {
+      tipo: 'valor-declarado',
+      sobre: 'limite',
+      detalle: t('limReproyOk', { c: e.lectura.crsTexto }),
+    });
+  };
 
   return (
     <section class="limite">
@@ -135,6 +163,18 @@ export function RecuadroLimite({ e, set, t, idioma }: Props) {
                 <li key={a}>{a}</li>
               ))}
             </ul>
+          ) : null}
+
+          {hayQueReproyectar ? (
+            <Banda sev="bloquea" rotulo={t('fL09T')}>
+              {t('fL09D', { p: e.lectura?.crsTexto ?? '', l: describir(cargado.leido.crs) })}
+              <div class="fila">
+                <button type="button" data-primario onClick={reproyectar}>
+                  {t('limReproy')}
+                </button>
+              </div>
+              <p class="nota">{t('limReproyD')}</p>
+            </Banda>
           ) : null}
 
           <div class="fila">

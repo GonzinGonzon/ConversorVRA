@@ -37,6 +37,12 @@ export const CONFIG = {
       regla L04 advierte. Con 0 % bloquea el limite, que no cambio. */
   superposicionMinima: 0.9,
 
+  /** Más que esto y el lote no puede ser un lote: algo se leyó mal, casi siempre
+      un límite en metros tomado como grados. Es la red de L10. 100.000 ha son
+      1.000 km²: más grande que cualquier lote real y mucho más chico que el
+      disparate que produce un CRS equivocado (36 mil millones de ha, medido). */
+  loteMaximoHa: 100_000,
+
   /** Que fraccion de lo tratado tiene que caer dentro de un poligono del limite
       para preseleccionarlo como lote de este trabajo (L02). Los lotes comparten
       alambrado y la prescripcion pisa al vecino por unos metros cuadrados: sin

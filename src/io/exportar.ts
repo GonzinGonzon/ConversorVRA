@@ -240,10 +240,26 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
     ajustes.push('Este equipo no declara en qué carpeta va el archivo: queda en la raíz.');
   }
 
+  /* El límite NO va en la carpeta de la prescripción.
+
+     El monitor lee la carpeta de la Rx esperando prescripciones; un segundo
+     shapefile ahí adentro se presta a que alguien aplique el límite como si fuera
+     la receta. Quién espera qué carpeta lo dice el perfil y nadie más: para los
+     dos DJI, la fuente del perfil separa `ShapeFile` (el límite de la misión) de
+     `Rx` (las dosis). El campo `carpetaLimite` ya estaba declarado ahí, pero
+     ningún código lo leía: estaba de adorno y todo caía junto (D-208).
+
+     Cuando el perfil no declara dónde va, el límite queda en la RAÍZ y no en la
+     carpeta del equipo. Inventarle una carpeta a un monitor del que no tenemos
+     fuente sería peor que dejarlo afuera: la raíz es donde ya va el informe, no
+     es parte de la estructura que el monitor lee, y el informe aclara dónde quedó
+     (regla 6: ningún dato de equipo sin fuente). */
+  const carpetaDelLimite = perfil?.salida.carpetaLimite ?? null;
+
   const archivos: ArchivoDeSalida[] = [];
-  const agregar = async (nombre: string, datos: Uint8Array) => {
+  const agregar = async (nombre: string, datos: Uint8Array, donde: string | null = carpeta) => {
     archivos.push({
-      ruta: carpeta ? `${carpeta}/${nombre}` : nombre,
+      ruta: donde ? `${donde}/${nombre}` : nombre,
       datos,
       huella: await huella(datos),
     });
@@ -258,17 +274,23 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
   // --- mapa de prueba ---
   let figuras: Figura[] | undefined;
   let nombreDelMapaDePrueba: string | undefined;
-  if (op.conMapaDePrueba !== false) {
+  /* El mapa de prueba NO sale salvo que lo pidan. Antes salía siempre y terminaba
+     adentro de la carpeta de la Rx, donde el monitor busca prescripciones: cinco
+     polígonos de juguete al lado de la receta de verdad (Gon, 17-12-2026). */
+  if (op.conMapaDePrueba === true) {
     const centro = centroDe(op.mapa);
     if (centro) {
       const dosis = [...new Set(op.mapa.dosis.map((d) => d[0]).filter((d): d is number => d !== null && d !== undefined))];
       const prueba = escribirMapaDePrueba(opcionesSegunPerfil(perfil, centro, dosis));
       const basePrueba = acortar(`${base}_prueba`, largoMaximo ?? 60);
-      await agregar(`${basePrueba}.shp`, prueba.shp);
-      await agregar(`${basePrueba}.shx`, prueba.shx);
-      await agregar(`${basePrueba}.dbf`, prueba.dbf);
-      await agregar(`${basePrueba}.cpg`, prueba.cpg);
-      if (prueba.prj) await agregar(`${basePrueba}.prj`, prueba.prj);
+      /* A la raíz, nunca a la carpeta de la receta: son cinco polígonos de juguete
+         y adentro de `Rx` cualquiera los puede aplicar creyendo que es la
+         prescripción. */
+      await agregar(`${basePrueba}.shp`, prueba.shp, null);
+      await agregar(`${basePrueba}.shx`, prueba.shx, null);
+      await agregar(`${basePrueba}.dbf`, prueba.dbf, null);
+      await agregar(`${basePrueba}.cpg`, prueba.cpg, null);
+      if (prueba.prj) await agregar(`${basePrueba}.prj`, prueba.prj, null);
       figuras = prueba.figuras;
       nombreDelMapaDePrueba = basePrueba;
     }
@@ -279,14 +301,17 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
   if (op.limite && (op.limite.lotes.length > 0 || op.limite.exclusiones.length > 0)) {
     const l = escribirLimite(op.limite);
     const baseLimite = acortar(`${base}_limite`, largoMaximo ?? 60);
-    await agregar(`${baseLimite}.shp`, l.shp);
-    await agregar(`${baseLimite}.shx`, l.shx);
-    await agregar(`${baseLimite}.dbf`, l.dbf);
-    await agregar(`${baseLimite}.cpg`, l.cpg);
-    if (l.prj) await agregar(`${baseLimite}.prj`, l.prj);
+    const d = carpetaDelLimite;
+    await agregar(`${baseLimite}.shp`, l.shp, d);
+    await agregar(`${baseLimite}.shx`, l.shx, d);
+    await agregar(`${baseLimite}.dbf`, l.dbf, d);
+    await agregar(`${baseLimite}.cpg`, l.cpg, d);
+    if (l.prj) await agregar(`${baseLimite}.prj`, l.prj, d);
     nombreDelLimite = baseLimite;
     ajustes.push(
-      `Se escribió el límite del lote aparte: ${op.limite.lotes.length} lotes y ${op.limite.exclusiones.length} exclusiones.`,
+      d
+        ? `El límite del lote va aparte, en ${d}: ${op.limite.lotes.length} lotes y ${op.limite.exclusiones.length} exclusiones. No va junto a la receta.`
+        : `El límite del lote va aparte, en la raíz: ${op.limite.lotes.length} lotes y ${op.limite.exclusiones.length} exclusiones. Este equipo no declara en qué carpeta lo espera, así que no se lo mete junto a la receta.`,
     );
     /* El del límite se avisa aparte porque es otro archivo con su propio .cpg, y
        es el que más fácil lo necesita: lleva el nombre del lote, que lo escribe

@@ -154,7 +154,9 @@ describe('misma entrada, mismas salidas y mismas huellas', () => {
 
   it('el mapa de prueba también es reproducible', async () => {
     const m = await mapaDeEjemplo(10);
-    const op = { mapa: m, perfil: null, fecha: new Date('2026-12-06T12:00:00'), nombreOriginal: 'x', columnas: ['dosis'] };
+    /* El mapa de prueba ya no sale solo (D-208): esta prueba es del escritor, asi
+       que lo pide. */
+    const op = { mapa: m, perfil: null, fecha: new Date('2026-12-06T12:00:00'), nombreOriginal: 'x', columnas: ['dosis'], conMapaDePrueba: true };
     const a = await exportar(op);
     const b = await exportar(op);
     const dePrueba = (e: typeof a) => e.archivos.filter((x) => x.ruta.includes('_prueba'));
@@ -341,7 +343,7 @@ describe('el mapa de prueba responde las cinco preguntas de docs/01 §8', () => 
 
   it('se lee con el mismo lector', async () => {
     const m = await mapaDeEjemplo(5);
-    const e = await exportar({ mapa: m, perfil: null, fecha: new Date('2026-12-06T12:00:00'), nombreOriginal: 'lote', columnas: ['dosis'] });
+    const e = await exportar({ mapa: m, perfil: null, fecha: new Date('2026-12-06T12:00:00'), nombreOriginal: 'lote', columnas: ['dosis'], conMapaDePrueba: true });
     const prueba = e.archivos.filter((a) => a.ruta.includes('_prueba'));
     const leido = await leerEntradas(
       prueba.map((a) => ({ nombre: a.ruta.split('/').pop() as string, datos: a.datos })),
@@ -389,5 +391,67 @@ describe('el aviso cuando el .dbf sale en UTF-8', () => {
     /* Dice cuál de los dos archivos, porque cada uno tiene su propio .cpg. */
     expect(dicho).toMatch(/del límite/);
     expect(dicho).not.toMatch(/de la prescripción/);
+  });
+});
+
+/* ==================== el limite no va con la receta ==================== */
+
+describe('el limite y el mapa de prueba no entran a la carpeta de la receta', () => {
+  /* **Por que** (D-208). Todo caia en la carpeta de la prescripcion: la receta, el
+     limite del lote y cinco poligonos de juguete del mapa de prueba. El monitor lee
+     esa carpeta esperando recetas, asi que cualquiera de los otros dos se puede
+     aplicar creyendo que es la prescripcion. `carpetaLimite` ya estaba en el esquema
+     y en los perfiles DJI, pero ningun codigo la leia. */
+  const unLimite = {
+    lotes: [
+      { n: 1, nombre: 'Lote 1', exterior: [[-65.9, -33.6], [-65.8, -33.6], [-65.8, -33.5], [-65.9, -33.6]], huecos: [] },
+    ],
+    exclusiones: [],
+  } as unknown as NonNullable<Parameters<typeof exportar>[0]['limite']>;
+
+  it('el limite va a la carpeta que declara el perfil, no a la de la receta', async () => {
+    const m = await mapaDeEjemplo(5);
+    /* largoNombre 8 acorta y se come el sufijo `_limite`; acá importa la carpeta. */
+    const perfil = {
+      ...PERFIL_COMPLETO,
+      salida: { ...PERFIL_COMPLETO.salida, carpeta: 'DJI/Rx', carpetaLimite: 'DJI/ShapeFile', largoNombre: 60 },
+    };
+    const e = await exportar({
+      mapa: m, perfil, fecha: new Date('2026-12-06T12:00:00'),
+      nombreOriginal: 'lote', columnas: ['dosis'], limite: unLimite,
+    });
+    const limite = e.archivos.filter((a) => a.ruta.includes('_limite'));
+    expect(limite.length).toBeGreaterThan(0);
+    for (const a of limite) expect(a.ruta.startsWith('DJI/ShapeFile/')).toBe(true);
+    for (const a of e.archivos.filter((x) => !x.ruta.includes('_limite'))) {
+      expect(a.ruta.startsWith('DJI/Rx/')).toBe(true);
+    }
+  });
+
+  it('sin carpetaLimite el limite queda en la raiz y no con la receta', async () => {
+    const m = await mapaDeEjemplo(5);
+    const perfil = { ...PERFIL_COMPLETO, salida: { ...PERFIL_COMPLETO.salida, largoNombre: 60 } };
+    const e = await exportar({
+      mapa: m, perfil, fecha: new Date('2026-12-06T12:00:00'),
+      nombreOriginal: 'lote', columnas: ['dosis'], limite: unLimite,
+    });
+    /* Inventarle una carpeta a un equipo del que no tenemos fuente seria peor:
+       la raiz no es parte de la estructura que el monitor lee (regla 6). */
+    for (const a of e.archivos.filter((x) => x.ruta.includes('_limite'))) {
+      expect(a.ruta).not.toContain('/');
+    }
+    expect(e.ajustes.join(' ')).toContain('en la raíz');
+  });
+
+  it('el mapa de prueba no sale salvo que lo pidan, y nunca con la receta', async () => {
+    const m = await mapaDeEjemplo(5);
+    const perfil = { ...PERFIL_COMPLETO, salida: { ...PERFIL_COMPLETO.salida, largoNombre: 60 } };
+    const base = { mapa: m, perfil, fecha: new Date('2026-12-06T12:00:00'), nombreOriginal: 'lote', columnas: ['dosis'] };
+    const sin = await exportar(base);
+    expect(sin.archivos.some((a) => a.ruta.includes('_prueba'))).toBe(false);
+    const con = await exportar({ ...base, conMapaDePrueba: true });
+    const prueba = con.archivos.filter((a) => a.ruta.includes('_prueba'));
+    expect(prueba.length).toBeGreaterThan(0);
+    for (const a of prueba) expect(a.ruta).not.toContain('/');
   });
 });

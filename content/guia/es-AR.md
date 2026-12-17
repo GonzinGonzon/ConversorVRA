@@ -49,6 +49,8 @@ Por ahora aceptamos shapefile. Los archivos no salen de tu dispositivo.
 
 ## Límite del lote (opcional) {#limite-del-lote}
 
+**El límite tiene que estar en el mismo sistema de coordenadas que la prescripción.** Es el error que más caro sale y el más difícil de ver: si la prescripción viene en grados y el límite en UTM (metros), los metros se leen como grados, el lote cae en otro lugar del planeta y todo da «fuera del lote». Pasó con archivos reales: 0 ha adentro, 21 ha afuera y un lote de 36 mil millones de hectáreas, sin ningún cartel de error. Ahora lo revisamos y, si no coinciden, no te dejamos seguir. Te ofrecemos un botón para poner el límite en el sistema de la prescripción; mueve el límite, nunca la prescripción, y queda anotado en el registro. También bloqueamos si el lote da una superficie imposible, por si el .prj miente o falta.
+
 El límite del lote es el contorno del campo donde vas a aplicar. Cargarlo es opcional. Sin él, el resto de la revisión funciona igual.
 
 **Qué revisa**
@@ -106,6 +108,8 @@ Ejemplo con números inventados, lote de 500 ha: zona A, 80 ha a 3 L/ha son 240 
 - Verde, Listo: está en orden.
 
 Los colores se parecen a los de las etiquetas de agroquímicos porque son los que ya conocés. Acá no hablan de toxicidad.
+
+**Cuándo la app está pensando.** Con archivos grandes, buscar los polígonos que se pisan entre sí lleva unos segundos. Mientras dura, aparece arriba una banda amarilla que dice «Estamos calculando» y el botón de seguir queda apagado: todavía falta una verificación, así que el archivo no está revisado del todo y no te dejamos avanzar como si lo estuviera. Mientras calcula, la banda muestra por dónde va, en porcentaje. Queda pegada arriba de todo, así que no se te pierde aunque bajes en la página. Cuando termina, la banda se pone verde y se va sola. Podés seguir cargando datos mientras tanto; la cuenta corre aparte y no traba la pantalla.
 
 **Sellos de verificación.** Van junto al nombre del equipo y tienen forma de sello, para no confundirlos con las bandas.
 

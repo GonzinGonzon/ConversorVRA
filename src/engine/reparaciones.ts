@@ -326,6 +326,11 @@ export type Entorno = {
   /** WKT del archivo, si lo trae, para poder reproyectar. */
   wktOrigen?: string;
 
+  /** Cuántos solapes son de la MISMA dosis. Unir solo puede con esos: con los de
+      dosis distinta el mapa cambia de forma y el bloqueo sigue ahí, así que
+      ofrecer la opción es ofrecer un botón que no arregla nada (D-214). */
+  solapesIguales?: number;
+
   /** La conversión de unidad que haría falta: de la unidad en la que están las
       dosis del mapa de trabajo a la que pide el equipo.
 
@@ -582,6 +587,10 @@ export function opcionesPara(ids: readonly string[], e: Entorno): Opcion[] {
     .map((id) => OPCIONES[id])
     .filter((o) => o.resuelve.some((r) => ids.includes(r)))
     .filter((o) => (o.id === 'reproyectar' ? Boolean(e.wktOrigen) : true))
+    /* Unir los de igual dosis no toca los de dosis distinta. Si no hay ninguno de
+       los primeros, la opción no resuelve nada: cambia la forma del mapa, el
+       bloqueo queda igual, y la persona aprieta y «no pasa nada» (D-214). */
+    .filter((o) => (o.id === 'unir-solapados' ? (e.solapesIguales ?? 0) > 0 : true))
     .filter((o) => (o.id === 'convertir-unidad' ? Boolean(e.conversion) : true))
     .filter((o) => (o.id === 'recortar-al-limite' ? (e.lotes?.length ?? 0) > 0 : true))
     .filter((o) => (o.id === 'quitar-sobre-exclusiones' ? (e.exclusiones?.length ?? 0) > 0 : true))

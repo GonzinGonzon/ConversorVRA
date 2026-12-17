@@ -26,6 +26,8 @@ export type Motivo =
   | 'falta-L02'
   /** No hay superficie tratada que comparar contra el límite. */
   | 'sin-superficie'
+  /** La búsqueda de solapes todavía está corriendo (D-210). */
+  | 'solapes-calculandose'
   | 'limite-descartado';
 
 /* ---------- el límite del lote ---------- */
@@ -91,8 +93,13 @@ export type Contexto = {
 
   /** El límite del lote es opcional (D-46). Sin él, las reglas L quedan no evaluadas. */
   limite: EstadoLimite;
-  /** Solapes de la prescripción consigo misma (G07). */
-  solapes: readonly Solape[];
+  /** Solapes de la prescripción consigo misma (G07).
+
+      `null` NO es «no hay»: es «todavía no se sabe», porque la búsqueda está
+      corriendo en otro hilo (D-210). G07 se declara no verificable, nunca limpia:
+      dar por aprobado lo que no se miró sería el peor error que puede cometer
+      esta herramienta. */
+  solapes: readonly Solape[] | null;
 
   /** Todos los productos de la operación, en orden. Siempre hay al menos uno. */
   productos: readonly Producto[];

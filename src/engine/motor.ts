@@ -27,6 +27,7 @@ const CLAVE_MOTIVO = {
   'sin-limite': 'noEvalSin',
   'falta-L02': 'noEvalL02',
   'sin-superficie': 'noEvalSinSup',
+  'solapes-calculandose': 'noEvalCalc',
   'limite-descartado': 'noEvalDesc',
 } as const;
 
@@ -123,6 +124,17 @@ export function auditar(c: Contexto, reglas: readonly Regla[] = TODAS): Auditori
 }
 
 export const bloqueos = (h: readonly Hallazgo[]) => h.filter((x) => x.sev === 'bloquea');
+
+/** Los bloqueos que todavía frenan el paso: los salteados en modo experto ya no.
+
+    El hallazgo NO se saca de la auditoría ni del informe. Saltearlo es una
+    decisión, no una desaparición: el informe lo sigue mostrando como bloqueo y la
+    bitácora dice quién lo salteó y por qué (regla 11). Lo único que cambia es que
+    el flujo deja seguir, que es para lo que existe el modo experto. */
+export const bloqueosQueFrenan = (
+  h: readonly Hallazgo[],
+  salteados: ReadonlySet<string>,
+): Hallazgo[] => bloqueos(h).filter((x) => !salteados.has(x.id));
 
 /* Qué reglas empeoran si se aplica una reparación (caso F-R17 de docs/06 §8).
 

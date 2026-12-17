@@ -294,7 +294,10 @@ describe('la salida: prescripción, mapa de prueba e informe', () => {
     const s = await generarSalida(e, t, 'es-AR', CUANDO);
     expect(s).not.toBeNull();
     const rutas = s!.archivos.map((a) => a.ruta);
-    expect(rutas.filter((r) => r.endsWith('.shp')).length).toBe(2); // prescripción y prueba
+    /* Una sola .shp: la prescripcion. El mapa de prueba ya no sale solo (D-208),
+       porque terminaba adentro de la carpeta que el monitor lee como recetas. */
+    expect(rutas.filter((r) => r.endsWith('.shp')).length).toBe(1);
+    expect(rutas.some((r) => r.includes('_prueba'))).toBe(false);
     expect(rutas.some((r) => r.endsWith('.pdf'))).toBe(true);
     expect(rutas.some((r) => r.endsWith('.json'))).toBe(true);
     // el informe va en la raíz: el monitor no tiene nada que hacer con un PDF
@@ -313,10 +316,12 @@ describe('la salida: prescripción, mapa de prueba e informe', () => {
     }
   });
 
-  it('la hoja imprimible trae las cinco figuras y lo que hay que tocar', async () => {
+  it('la hoja imprimible dice lo que hay que tocar, y sin mapa de prueba no lista figuras', async () => {
     const e = await estadoDeEjemplo();
     const s = (await generarSalida(e, t, 'es-AR', CUANDO))!;
-    expect(s.hoja.figuras).toHaveLength(5);
+    /* Sin mapa de prueba no hay figuras que tildar; el resto de la hoja (columna,
+       unidad, fuera de zona, huella) sigue siendo lo que la persona lleva al lote. */
+    expect(s.hoja.figuras).toHaveLength(0);
     expect(s.hoja.columna).toBe('dosis');
     expect(s.hoja.unidad).toBe('L/ha');
     expect(s.hoja.fueraDeZona).toBe(0);

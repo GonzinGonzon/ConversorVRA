@@ -49,6 +49,8 @@ Por enquanto aceitamos shapefile. Os arquivos não saem do seu dispositivo.
 
 ## Limite do talhão (opcional) {#limite-del-lote}
 
+**O limite tem que estar no mesmo sistema de coordenadas que a prescrição.** É o erro mais caro e o mais difícil de ver: se a prescrição vem em graus e o limite em UTM (metros), os metros são lidos como graus, o talhão cai em outro lugar do planeta e tudo dá «fora do talhão». Aconteceu com arquivos reais: 0 ha dentro, 21 ha fora e um talhão de 36 mil milhões de hectares, sem nenhuma mensagem de erro. Agora conferimos e, se não coincidirem, não deixamos você seguir. Oferecemos um botão para colocar o limite no sistema da prescrição; move o limite, nunca a prescrição, e fica anotado no registro. Também bloqueamos quando a superfície do talhão é impossível, caso o .prj minta ou falte.
+
 O limite do talhão é o contorno da área onde você vai aplicar. Carregá-lo é opcional. Sem ele, o resto da revisão funciona igual.
 
 **O que verifica**
@@ -106,6 +108,8 @@ Exemplo com números inventados, talhão de 500 ha: zona A, 80 ha a 3 L/ha são 
 - Verde, Pronto: está em ordem.
 
 As cores lembram as dos rótulos de agroquímicos porque são as que você já conhece. Aqui elas não falam de toxicidade.
+
+**Quando o app está pensando.** Com arquivos grandes, procurar os polígonos que se sobrepõem leva alguns segundos. Enquanto isso, aparece no alto uma faixa amarela que diz «Estamos calculando» e o botão de seguir fica apagado: ainda falta uma verificação, então o arquivo não está totalmente conferido e não deixamos você avançar como se estivesse. Enquanto calcula, a faixa mostra o quanto já foi, em porcentagem. Fica presa no alto, então não some quando você desce na página. Quando termina, a faixa fica verde e some sozinha. Você pode continuar inserindo dados enquanto isso; a conta roda à parte e não trava a tela.
 
 **Selos de verificação.** Ficam junto ao nome do equipamento e têm forma de selo, para não serem confundidos com as faixas.
 

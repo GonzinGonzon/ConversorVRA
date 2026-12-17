@@ -74,6 +74,10 @@ export function HojaDePrueba({
         </tbody>
       </table>
 
+      {/* Sin mapa de prueba no hay figuras que tildar, asi que la seccion entera
+          no va: un croquis vacio con una tabla sin filas es peor que nada. */}
+      {d.figuras.length > 0 ? (
+        <>
       <h2>{t('hoja.figuras')}</h2>
       <div class="hoja-croquis">
         <Croquis figuras={d.figuras} t={t} idioma={idioma} />
@@ -100,6 +104,8 @@ export function HojaDePrueba({
           </tbody>
         </table>
       </div>
+        </>
+      ) : null}
 
       <h2>{t('hoja.pasos')}</h2>
       <ol class="hoja-pasos">

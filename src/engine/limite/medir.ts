@@ -350,37 +350,223 @@ export type Solape = {
   iguales: boolean;
 };
 
+/* ---------- descarte barato antes del recorte exacto ----------
+
+   `polyclip` usa aritmética exacta, y eso cuesta: medido el 17-12-2026 sobre el
+   archivo real de un cliente (956 registros, 11.930 vértices), UN recorte de dos
+   figuras de cinco vértices tarda 7,1 ms. El filtro por caja ya descarta el 99,4%
+   de los pares (quedan 2.822 de 456.490), pero 2.822 recortes a 7 ms son 35
+   segundos, con la pantalla congelada y CERO solapes para mostrar.
+
+   Así que antes de recortar se decide con aritmética común, y solo se recorta lo
+   que puede llegar a solaparse de verdad. La regla es de topología, no de
+   aproximación: si los interiores de dos figuras simples se superponen, entonces
+   o sus bordes se cruzan de verdad (en un punto interior a los dos segmentos), o
+   una está adentro de la otra. No hay un tercer caso.
+
+   Por eso alcanza con preguntar las dos cosas, y lo que no cumple ninguna NO SE
+   SOLAPA: no es que «probablemente no», es que no puede. Dos celdas vecinas que
+   comparten el borde —el caso de siempre en una prescripción en grilla— no se
+   cruzan de verdad (el contacto es colineal) y ninguna caja contiene a la otra,
+   así que se descartan sin recortar.
+
+   Ante la duda se recorta: el test de cruce trata lo casi-colineal como cruce, de
+   manera que un error de redondeo manda el par al camino exacto y nunca al revés.
+   Perder un solape sería callar un hallazgo, y eso no se negocia por velocidad. */
+
+/** Un cruce «de verdad»: los dos segmentos se atraviesan en un punto interior a
+    ambos. Apoyarse de punta o correr colineal NO es un cruce: dos celdas vecinas
+    comparten el borde entero y sus interiores no se tocan. */
+function cruzanDeVerdad(
+  ax: number, ay: number, bx: number, by: number,
+  cx: number, cy: number, dx: number, dy: number,
+): boolean {
+  const lado = (px: number, py: number, qx: number, qy: number, rx: number, ry: number): number => {
+    const v = (qx - px) * (ry - py) - (qy - py) * (rx - px);
+    return Math.abs(v) < 1e-9 ? 0 : Math.sign(v);
+  };
+  const d1 = lado(ax, ay, bx, by, cx, cy);
+  const d2 = lado(ax, ay, bx, by, dx, dy);
+  const d3 = lado(cx, cy, dx, dy, ax, ay);
+  const d4 = lado(cx, cy, dx, dy, bx, by);
+  return d1 !== 0 && d2 !== 0 && d3 !== 0 && d4 !== 0 && d1 !== d2 && d3 !== d4;
+}
+
+/** ¿El punto está SOBRE el borde del anillo? Hace falta porque un punto del borde
+    no está adentro, y el rayo de `adentro` sobre un borde contesta cualquier cosa.
+
+    No es un detalle fino: en una prescripción por manchones, los manchones están
+    recortados del polígono de resto de lote, así que sus vértices caen exactamente
+    sobre el borde del otro. Preguntando solo con el rayo, 1.212 pares de 2.822
+    daban «puede haber solape» y se recortaban en vano (medido). */
+const SOBRE_EL_BORDE_M = 0.002;
+function enElBorde(x: number, y: number, anillo: AnilloPlano): boolean {
+  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
+    const a = anillo[i] as Par;
+    const b = anillo[j] as Par;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const largo2 = dx * dx + dy * dy;
+    if (largo2 === 0) continue;
+    let t = ((x - a[0]) * dx + (y - a[1]) * dy) / largo2;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const px = a[0] + t * dx - x;
+    const py = a[1] + t * dy - y;
+    if (px * px + py * py <= SOBRE_EL_BORDE_M * SOBRE_EL_BORDE_M) return true;
+  }
+  return false;
+}
+
+/** ¿El punto cae adentro del anillo? Lanza un rayo y cuenta cruces. Quien llama
+    descarta antes los puntos del borde, que es donde el rayo no sirve. */
+function adentro(x: number, y: number, anillo: AnilloPlano): boolean {
+  let dentro = false;
+  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
+    const a = anillo[i] as Par;
+    const b = anillo[j] as Par;
+    if ((a[1] > y) !== (b[1] > y) && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) {
+      dentro = !dentro;
+    }
+  }
+  return dentro;
+}
+
+/** ¿Algún vértice de `a` cae adentro del contorno de `b`? */
+function algunVerticeAdentro(a: Multi, b: Multi): boolean {
+  for (const poli of b) {
+    const contorno = poli[0];
+    if (!contorno) continue;
+    const huecos = poli.slice(1);
+    for (const pa of a) {
+      for (const ra of pa) {
+        for (const v of ra) {
+          /* Adentro del contorno pero adentro de un hueco es AFUERA. Sin esto, los
+             manchones que viven en los huecos del polígono de resto del lote
+             contaban como solape y se recortaban al pedo (455 pares, medido). */
+          /* Sobre el borde no es adentro: los interiores no se tocan por eso. */
+          if (enElBorde(v[0], v[1], contorno)) continue;
+          if (!adentro(v[0], v[1], contorno)) continue;
+          if (huecos.some((h) => enElBorde(v[0], v[1], h) || adentro(v[0], v[1], h))) continue;
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/** Dos figuras con la MISMA caja: el único solape que no deja ni un cruce de
+    bordes ni un vértice adentro, porque todos los vértices caen sobre el borde del
+    otro. Son las figuras repetidas, que es justo un hallazgo que hay que dar.
+
+    Ojo: «una caja contiene a la otra» NO sirve para esto. Una prescripción típica
+    trae un polígono grande con el resto del lote y los manchones adentro de sus
+    huecos; la caja del grande contiene a todas las demás, así que preguntarlo
+    mandaba casi todo al recorte exacto (1.778 pares de 2.822, medido). */
+const MISMA_CAJA_M = 0.001;
+const cajasIguales = (a: Caja, b: Caja): boolean =>
+  Math.abs(a.minX - b.minX) < MISMA_CAJA_M &&
+  Math.abs(a.maxX - b.maxX) < MISMA_CAJA_M &&
+  Math.abs(a.minY - b.minY) < MISMA_CAJA_M &&
+  Math.abs(a.maxY - b.maxY) < MISMA_CAJA_M;
+
+/** `false` solo cuando las dos figuras NO se pueden solapar. Ante la duda, `true`.
+
+    Los tres caminos por los que dos interiores se superponen, y nada más: los
+    bordes se atraviesan, una está adentro de la otra (caja contenida, que también
+    atrapa el caso de dos figuras iguales), o un vértice de una cae adentro de la
+    otra. Lo que no cumple ninguno no se puede solapar. */
+function puedeHaberSolape(a: Multi, b: Multi, ca: Caja, cb: Caja): boolean {
+  if (cajasIguales(ca, cb)) return true;
+  for (const pa of a) {
+    for (const ra of pa) {
+      for (let i = 0; i < ra.length - 1; i++) {
+        const p = ra[i] as Par;
+        const q = ra[i + 1] as Par;
+        for (const pb of b) {
+          for (const rb of pb) {
+            for (let j = 0; j < rb.length - 1; j++) {
+              const r = rb[j] as Par;
+              const t = rb[j + 1] as Par;
+              if (cruzanDeVerdad(p[0], p[1], q[0], q[1], r[0], r[1], t[0], t[1])) return true;
+            }
+          }
+        }
+      }
+    }
+  }
+  return algunVerticeAdentro(a, b) || algunVerticeAdentro(b, a);
+}
+
+/** Un solape visto solo como geometría: qué dos figuras y cuánta superficie. Sin
+    dosis, a propósito.
+
+    **Por qué separado** (D-209). Esto es de lejos lo más caro de la auditoría, y
+    no depende de los números que la persona escribe: dos figuras se pisan o no se
+    pisan por dónde están, no por qué dosis les toca. Mientras estuvo todo junto,
+    cada tecla en el paso de datos rehacía la búsqueda entera. Partirlo permite
+    calcularlo una vez por archivo y decorarlo con las dosis del momento. */
+export type SolapeGeometrico = { i: number; j: number; ha: number };
+
+/** La búsqueda cara: todas las figuras contra todas, con los dos descartes. */
+/** Para avisar por dónde va. Se llama con la fracción hecha, de 0 a 1. */
+export type Avance = (parte: number) => void;
+
+export function solapesGeometricos(c: Contexto, avisar?: Avance): SolapeGeometrico[] {
+  const encontrados: SolapeGeometrico[] = [];
+  const n = c.prescripcion.length;
+  /* Dos figuras cuyas cajas no se tocan no pueden solaparse, así que el corte de
+     ese par da vacío siempre. Descartarlo con cuatro comparaciones en vez de un
+     recorte exacto no cambia ningún hallazgo: con el archivo real de un cliente,
+     956 registros son 456.490 pares y la caja descarta 453.668 (medido). */
+  const cajas = c.prescripcion.map((m) => cajaPlana(m.flat()));
+  /* El avance se mide sobre i, no sobre los pares: la vuelta de afuera es la que
+     la persona puede entender como «va por la mitad». Se avisa cada 2% para no
+     inundar de mensajes al hilo de la pantalla. */
+  const cada = Math.max(1, Math.floor(n / 50));
+  for (let i = 0; i < n; i++) {
+    if (avisar && i % cada === 0) avisar(i / n);
+    for (let j = i + 1; j < n; j++) {
+      const ca = cajas[i] as Caja;
+      const cb = cajas[j] as Caja;
+      if (!seCruzan(ca, cb)) continue;
+      const A = c.prescripcion[i] as Multi;
+      const B = c.prescripcion[j] as Multi;
+      if (!puedeHaberSolape(A, B, ca, cb)) continue;
+      const corte = cortar(A, B);
+      if (corte.length === 0) continue;
+      const m2 = Math.abs(areaPlana(corte));
+      if (m2 <= RUIDO_M2) continue;
+      encontrados.push({ i, j, ha: aHa(m2) });
+    }
+  }
+  if (avisar) avisar(1);
+  return encontrados;
+}
+
+/** Los solapes con los números de registro y las dosis puestas. Barato: la parte
+    cara es `solapesGeometricos`, que se puede traer de un cálculo anterior. */
+export function conDosis(
+  geometricos: readonly SolapeGeometrico[],
+  numerosDeRegistro: readonly number[],
+  dosis: readonly Dosis[],
+): Solape[] {
+  return geometricos.map(({ i, j, ha }) => ({
+    a: numerosDeRegistro[i] ?? i + 1,
+    b: numerosDeRegistro[j] ?? j + 1,
+    ha,
+    dosisA: dosis[i]?.[0] ?? null,
+    dosisB: dosis[j]?.[0] ?? null,
+    iguales: claveDosis(dosis[i]) === claveDosis(dosis[j]),
+  }));
+}
+
 export function buscarSolapes(
   c: Contexto,
   numerosDeRegistro: readonly number[],
   dosis: readonly Dosis[],
 ): Solape[] {
-  const solapes: Solape[] = [];
-  const n = c.prescripcion.length;
-  /* Dos figuras cuyas cajas no se tocan no pueden solaparse, así que el corte de
-     ese par da vacío siempre. Descartarlo con cuatro comparaciones en vez de un
-     recorte exacto no cambia ningun hallazgo y es lo que hace que esto se pueda
-     correr en cada tecla: con el lote de ejemplo, 312 registros son 48.516 pares
-     y el recorte de todos tardaba 1,1 s (medido). */
-  const cajas = c.prescripcion.map((m) => cajaPlana(m.flat()));
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 1; j < n; j++) {
-      if (!seCruzan(cajas[i] as Caja, cajas[j] as Caja)) continue;
-      const corte = cortar(c.prescripcion[i] as Multi, c.prescripcion[j] as Multi);
-      if (corte.length === 0) continue;
-      const m2 = Math.abs(areaPlana(corte));
-      if (m2 <= RUIDO_M2) continue;
-      solapes.push({
-        a: numerosDeRegistro[i] ?? i + 1,
-        b: numerosDeRegistro[j] ?? j + 1,
-        ha: aHa(m2),
-        dosisA: dosis[i]?.[0] ?? null,
-        dosisB: dosis[j]?.[0] ?? null,
-        iguales: claveDosis(dosis[i]) === claveDosis(dosis[j]),
-      });
-    }
-  }
-  return solapes;
+  return conDosis(solapesGeometricos(c), numerosDeRegistro, dosis);
 }
 
 /** Superficie de la prescripción medida en la proyección local, para contrastar

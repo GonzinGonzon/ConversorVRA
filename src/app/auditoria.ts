@@ -4,7 +4,7 @@
    archivo es el único que conoce a los dos. Si mañana cambia la interfaz, las
    reglas no se tocan. */
 
-import { auditar, bloqueos, porConfirmar, type Auditoria } from '../engine/motor';
+import { auditar, bloqueos, bloqueosQueFrenan, porConfirmar, type Auditoria } from '../engine/motor';
 import { totalDeProducto as totalDelContexto } from '../engine/reglas';
 import type { Contexto, Producto } from '../engine/contexto';
 import { CONFIG } from '../config/app';
@@ -20,10 +20,11 @@ import {
 import { resumirColumna, type Lectura } from '../io/leer';
 import { mapaDe, medir, type Mapa } from '../engine/mapa';
 import type { Entorno } from '../engine/reparaciones';
-import { buscarSolapes, medirRelacion, prepararMedicion } from '../engine/limite/medir';
+import { medirRelacion, prepararMedicion } from '../engine/limite/medir';
+import { generacionDeSolapes, solapesDe } from './solapes';
 import type { Estado } from './flujo';
 
-export { bloqueos, porConfirmar };
+export { bloqueos, bloqueosQueFrenan, porConfirmar };
 export type { Auditoria };
 export type { Hallazgo } from '../engine/contexto';
 
@@ -97,11 +98,30 @@ export function resumenesDe(e: Estado) {
   return productosDe(e).map((p) => resumenDeColumna(e, p.columna));
 }
 
+/* Mientras no hubo reparaciones, `e.mapa` es null y el mapa de trabajo se deriva
+   de la lectura. Eso devolvía un objeto NUEVO en cada llamada, y como la medición
+   contra el límite se guarda contra el mapa, la clave nunca coincidía: con el
+   límite cargado, cada tecla volvía a medir 1,6 s (medido en el navegador con el
+   archivo de Gon, 17-12-2026).
+
+   El mapa derivado depende solo de la lectura y de qué columnas se eligieron.
+   Escribir un total no cambia ninguna de las dos, así que se devuelve el mismo
+   objeto hasta que alguna cambie de verdad. */
+const mapaDerivado = new WeakMap<object, { firma: string; mapa: Mapa }>();
+
 /** El mapa de trabajo. Si todavía no hay ninguno, se arma desde la lectura. */
 export function mapaDeTrabajo(e: Estado): Mapa | null {
   if (e.mapa) return e.mapa;
   if (!e.lectura) return null;
-  return mapaDe(e.lectura, resumenesDe(e));
+  const clave = e.lectura as unknown as object;
+  const firma = productosDe(e)
+    .map((p) => p.columna)
+    .join('\u0000');
+  const guardado = mapaDerivado.get(clave);
+  if (guardado && guardado.firma === firma) return guardado.mapa;
+  const mapa = mapaDe(e.lectura, resumenesDe(e));
+  mapaDerivado.set(clave, { firma, mapa });
+  return mapa;
 }
 
 /** Cuántas geometrías quedan, contando sobre el mapa de trabajo. */
@@ -148,7 +168,35 @@ export function columnaSugerida(l: Lectura): string | null {
   return noId ?? nombres[0] ?? null;
 }
 
+/* El contexto se arma UNA VEZ por estado (D-211).
+
+   `contextoDe` se llamaba de nuevo en cada pintado y varias veces por pintado: dos
+   para la pantalla y una más adentro de `auditoriaDe`. Con el lote de ejemplo eso
+   era 0,7 ms y no se notaba; con un archivo real y el límite cargado, cada armado
+   mide la prescripción contra el límite y eso tarda 1,66 s, así que una tecla
+   costaba casi 5 segundos de cuentas repetidas (medido el 17-12-2026).
+
+   El estado es inmutable: cada cambio hace uno nuevo. Así que guardarlo contra el
+   propio estado es exacto, no una aproximación: el mismo estado da el mismo
+   contexto, siempre. Es un WeakMap, así que los estados viejos se van solos.
+
+   La generación de solapes entra en la cuenta porque el worker contesta más tarde
+   SIN que cambie el estado: sin eso, un contexto guardado con `solapes: null` se
+   quedaría en «todavía no se sabe» para siempre. */
+const contextoGuardado = new WeakMap<Estado, { gen: number; contexto: Contexto | null }>();
+
 export function contextoDe(e: Estado): Contexto | null {
+  const guardado = contextoGuardado.get(e);
+  if (guardado && guardado.gen === generacionDeSolapes()) return guardado.contexto;
+  const contexto = armarContexto(e);
+  /* La generación se anota DESPUÉS de armar: armarlo puede calcular los solapes
+     ahí mismo (cuando no hay worker) y eso ya la sube. Leyéndola antes, el
+     contexto recién hecho nacía viejo y se rehacía en la llamada siguiente. */
+  contextoGuardado.set(e, { gen: generacionDeSolapes(), contexto });
+  return contexto;
+}
+
+function armarContexto(e: Estado): Contexto | null {
   if (!e.lectura) return null;
   const mapa = mapaDeTrabajo(e);
   if (!mapa) return null;
@@ -169,7 +217,7 @@ export function contextoDe(e: Estado): Contexto | null {
     resumen: resumenDosis(e),
     conversion: e.conversion,
     limite: limiteMedidoContra(e.limite, mapa),
-    solapes: solapesDe(e),
+    solapes: solapesDelEstado(e),
     umbralBalance: CONFIG.umbralBalance,
     excedenteTolerado: CONFIG.excedenteTolerado,
     superposicionMinima: CONFIG.superposicionMinima,
@@ -186,7 +234,27 @@ export function contextoDe(e: Estado): Contexto | null {
    reglas L04 y L05 seguían mostrando los números viejos: decían que había 52 ha
    afuera cuando ya no quedaba ninguna. Cada reparación vuelve a correr la
    auditoría (docs/06 §6), así que la medición tiene que seguir al mapa. */
+/* Medir la prescripción contra el límite depende de la geometría y del límite, no
+   de las dosis: escribir un número no mueve un polígono. Con 956 registros cuesta
+   1,66 s, así que se guarda contra el mapa, cuya identidad solo cambia cuando el
+   mapa cambia de verdad (una reparación, otra columna). */
+const medicionGuardada = new WeakMap<
+  object,
+  { lotes: unknown; exclusiones: unknown; medida: Estado['limite'] }
+>();
+
 function limiteMedidoContra(limite: Estado['limite'], mapa: Mapa): Estado['limite'] {
+  if (limite.clase !== 'cargado' || !limite.respuesta) return limite;
+  const guardada = medicionGuardada.get(mapa);
+  if (guardada && guardada.lotes === limite.lotes && guardada.exclusiones === limite.exclusiones) {
+    return guardada.medida;
+  }
+  const medida = medirLimiteAhora(limite, mapa);
+  medicionGuardada.set(mapa, { lotes: limite.lotes, exclusiones: limite.exclusiones, medida });
+  return medida;
+}
+
+function medirLimiteAhora(limite: Estado['limite'], mapa: Mapa): Estado['limite'] {
   if (limite.clase !== 'cargado' || !limite.respuesta) return limite;
   if (mapa.registros.length === 0) return { ...limite, medida: null };
   if (limite.lotes.length === 0 && limite.exclusiones.length === 0) {
@@ -207,20 +275,22 @@ function limiteMedidoContra(limite: Estado['limite'], mapa: Mapa): Estado['limit
 /* G07 mira la prescripcion contra si misma, asi que no necesita el limite.
    Se calcula aparte porque es lo mas caro del contexto: con muchos poligonos son
    muchas intersecciones. */
-function solapesDe(e: Estado) {
+/* Los solapes salen de `solapes.ts`, que los calcula en otro hilo y los guarda
+   contra el archivo (D-209, D-210).
+
+   Puede devolver `null`, y eso NO es «no hay solapes»: es «todavía no se sabe».
+   Se pasa tal cual al contexto, porque G07 tiene que poder declararse no
+   verificable en vez de limpia. Taparlo con `[]` sería dar por auditado lo que no
+   se miró, que es exactamente lo que esta herramienta no puede hacer. */
+function solapesDelEstado(e: Estado) {
   const mapa = mapaDeTrabajo(e);
   if (!mapa || mapa.registros.length < 2) return [];
-  try {
-    const c = prepararMedicion(mapa.registros, [], []);
-    return buscarSolapes(
-      c,
-      mapa.registros.map((r) => r.numero),
-      mapa.dosis,
-    );
-  } catch {
-    // una geometria que el recortador no pueda procesar no puede tumbar la auditoria
-    return [];
-  }
+  return solapesDe(
+    e.lectura as unknown as object | null,
+    mapa.registros,
+    mapa.dosis,
+    mapa.registros.map((r) => r.numero),
+  );
 }
 
 const VACIA: Auditoria = { hallazgos: [], noVerificables: [], limpias: [], reglasCorridas: [] };
@@ -233,6 +303,15 @@ export function auditoriaDe(e: Estado): Auditoria {
 /* El entorno de las reparaciones se arma acá y no en la pantalla: así la pantalla
    no tiene que acordarse de pasar el límite ni los umbrales, y no hay dos copias
    que se desincronicen. */
+/* Cuántos de los solapes son de la misma dosis. Mientras la búsqueda corre en
+   otro hilo no se sabe, y entonces no se dice nada: el campo queda sin poner y la
+   opción no se ofrece, que es lo prudente. */
+function solapesDeIgualDosis(e: Estado): { solapesIguales?: number } {
+  const c = contextoDe(e);
+  if (!c || c.solapes === null) return {};
+  return { solapesIguales: c.solapes.filter((s) => s.iguales).length };
+}
+
 export function entornoDe(e: Estado): Entorno {
   const cargado = e.limite.clase === 'cargado' ? e.limite : null;
   const crs = e.lectura?.crs;
@@ -251,6 +330,7 @@ export function entornoDe(e: Estado): Entorno {
       ? { wktOrigen: crs.wkt }
       : {}),
     ...(cargado ? { lotes: cargado.lotes, exclusiones: cargado.exclusiones } : {}),
+    ...solapesDeIgualDosis(e),
     ...conversionPendiente(e),
   };
 }
