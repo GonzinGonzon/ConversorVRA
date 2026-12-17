@@ -217,6 +217,30 @@ describe('F-R07: solapes de la prescripción consigo misma', () => {
     const c = prepararMedicion(prescripcionP0(), [], []);
     expect(buscarSolapes(c, [1, 2, 3, 4], dosisP0().map((d) => [d]))).toEqual([]);
   });
+
+  /* Antes de recortar, los pares se filtran por caja: dos figuras cuyas cajas no se
+     tocan no pueden solaparse. Es lo que hace que esto se pueda correr en cada
+     tecla (312 registros son 48.516 pares). Estas dos pruebas son las que cuidan
+     que el filtro no se coma un hallazgo. */
+  it('uno adentro del otro se detecta: la caja chica esta contenida, no cruzada', () => {
+    const c = prepararMedicion(
+      [registro(rect(0, 0, 500, 500), 1), registro(rect(100, 100, 100, 100), 2)],
+      [],
+      [],
+    );
+    const s = buscarSolapes(c, [1, 2], [[20], [40]]);
+    expect(s).toHaveLength(1);
+    expect(s[0]!.ha).toBeCloseTo(1, 1);
+  });
+
+  it('dos figuras lejos no son hallazgo', () => {
+    const c = prepararMedicion(
+      [registro(rect(0, 0, 100, 100), 1), registro(rect(5000, 5000, 100, 100), 2)],
+      [],
+      [],
+    );
+    expect(buscarSolapes(c, [1, 2], [[20], [40]])).toEqual([]);
+  });
 });
 
 /* ==================== el criterio del anexo §10 ==================== */
