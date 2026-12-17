@@ -20,7 +20,7 @@ import {
 import { resumirColumna, type Lectura } from '../io/leer';
 import { mapaDe, medir, type Mapa } from '../engine/mapa';
 import type { Entorno } from '../engine/reparaciones';
-import { buscarSolapes, medirRelacion, prepararMedicion } from '../engine/limite/medir';
+import { solapesGeometricos, conDosis, type SolapeGeometrico, medirRelacion, prepararMedicion } from '../engine/limite/medir';
 import type { Estado } from './flujo';
 
 export { bloqueos, porConfirmar };
@@ -207,13 +207,35 @@ function limiteMedidoContra(limite: Estado['limite'], mapa: Mapa): Estado['limit
 /* G07 mira la prescripcion contra si misma, asi que no necesita el limite.
    Se calcula aparte porque es lo mas caro del contexto: con muchos poligonos son
    muchas intersecciones. */
+/* La parte geométrica de los solapes, guardada contra el archivo leído (D-209).
+
+   Es lo más caro de toda la app: con el archivo real de un cliente, 956 registros
+   tardaban 22 segundos. Y se rehacía entero en cada tecla del paso de datos,
+   porque el contexto se arma de nuevo cada vez que algo cambia. De ahí venía que
+   «demore en tomar las órdenes y en colocar los números».
+
+   La clave es la LECTURA, que es el archivo: las figuras no se mueven porque
+   alguien escriba otra dosis o cambie de columna. Es un WeakMap, así que cuando se
+   suelta el archivo lo guardado se va solo con él. Se anota también la cantidad de
+   registros, que es lo único del mapa de trabajo que puede cambiar la geometría
+   sin cambiar el archivo. */
+const solapesGuardados = new WeakMap<object, { registros: number; pares: SolapeGeometrico[] }>();
+
 function solapesDe(e: Estado) {
   const mapa = mapaDeTrabajo(e);
   if (!mapa || mapa.registros.length < 2) return [];
   try {
-    const c = prepararMedicion(mapa.registros, [], []);
-    return buscarSolapes(
-      c,
+    const clave = e.lectura as unknown as object;
+    const guardado = solapesGuardados.get(clave);
+    const pares =
+      guardado && guardado.registros === mapa.registros.length
+        ? guardado.pares
+        : solapesGeometricos(prepararMedicion(mapa.registros, [], []));
+    if (!guardado || guardado.registros !== mapa.registros.length) {
+      solapesGuardados.set(clave, { registros: mapa.registros.length, pares });
+    }
+    return conDosis(
+      pares,
       mapa.registros.map((r) => r.numero),
       mapa.dosis,
     );

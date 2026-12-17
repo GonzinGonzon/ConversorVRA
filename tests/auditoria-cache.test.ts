@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { leerEntradas, resumirColumna } from '../src/io/leer';
+import { loteDeEjemplo } from '../src/io/ejemplo';
+import { mapaDe } from '../src/engine/mapa';
+import { ESTADO_INICIAL, type Estado } from '../src/app/flujo';
+import { contextoDe } from '../src/app/auditoria';
+
+import { CONFIG } from '../src/config/app';
+
+const AREA = CONFIG.areaDeTrabajo;
+
+/* Escribir una dosis NO puede rehacer la geometria (D-209).
+
+   De aca venia la lentitud que hacia la app inusable: el contexto se arma de nuevo
+   con cada cambio de estado, y adentro buscaba los solapes de todas las figuras
+   contra todas. Con el archivo real de un cliente (956 registros) eso tardaba 20,8
+   segundos, en el hilo de la pantalla, en cada tecla.
+
+   Los solapes dependen de donde estan las figuras, no de que dosis les toca. Esta
+   prueba fija que lo caro se calcula una vez por archivo: si alguien saca el cache
+   de `auditoria.ts`, la segunda vuelta vuelve a costar lo mismo que la primera y
+   esto lo marca. El umbral es flojo a proposito (20x) para que no falle sola en una
+   maquina cargada: lo que se mide es una diferencia de ordenes de magnitud. */
+describe('el contexto no rehace la geometria en cada tecla', () => {
+  it('la segunda auditoria es muchisimo mas barata que la primera', async () => {
+    const lectura = await leerEntradas(loteDeEjemplo({ cuantos: 120 }), { area: AREA });
+    const mapa = mapaDe(lectura, [resumirColumna(lectura, 'dosis')]);
+    const e: Estado = {
+      ...ESTADO_INICIAL, equipo: null, lectura, mapa,
+      columna: 'dosis', unidad: 'L/ha', fueraDeZona: 0,
+    };
+
+    const t0 = performance.now();
+    expect(contextoDe(e)).not.toBeNull();
+    const primera = performance.now() - t0;
+
+    /* otra dosis: lo que pasa cuando alguien escribe un numero */
+    const otro: Estado = { ...e, fueraDeZona: 5 };
+    const t1 = performance.now();
+    for (let i = 0; i < 5; i++) contextoDe(otro);
+    const segunda = (performance.now() - t1) / 5;
+
+    expect(segunda * 20).toBeLessThan(primera);
+  });
+
+  it('los solapes que devuelve son los mismos las dos veces', async () => {
+    const lectura = await leerEntradas(loteDeEjemplo({ cuantos: 40 }), { area: AREA });
+    const mapa = mapaDe(lectura, [resumirColumna(lectura, 'dosis')]);
+    const e: Estado = {
+      ...ESTADO_INICIAL, equipo: null, lectura, mapa,
+      columna: 'dosis', unidad: 'L/ha', fueraDeZona: 0,
+    };
+    const a = contextoDe(e)?.solapes;
+    const b = contextoDe({ ...e, fueraDeZona: 9 })?.solapes;
+    expect(b).toEqual(a);
+  });
+});
