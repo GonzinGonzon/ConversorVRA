@@ -1,0 +1,52 @@
+{
+  "id": "dji-agras-t70p",
+  "version": "0.1.0",
+  "marca": "DJI",
+  "modelos": [
+    "Agras T70P"
+  ],
+  "tipo": "dron",
+  "operaciones": [
+    "pulverizacion"
+  ],
+  "salida": {
+    "etiqueta": "T70P",
+    "formatos": [
+      "shapefile",
+      "geotiff"
+    ],
+    "medio": [
+      "microsd"
+    ],
+    "carpeta": "DJI/Rx",
+    "carpetaLimite": "DJI/ShapeFile"
+  },
+  "geometria": {},
+  "atributos": {},
+  "ceroYFueraDeZona": {},
+  "requisitosExternos": [
+    "actualizar el firmware del avión, del control y de la app antes de importar",
+    "las dosis se fijan antes de exportar: en el control no se editan",
+    "la prescripción se asocia al lote en el control: importarla no alcanza",
+    "en el menú de importación va origen «Other» y unidad de origen «ha», cualquiera sea la unidad del archivo"
+  ],
+  "fuentes": [
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Pix4D, prescripciones y aplicación por manchones para la serie DJI Agras T",
+      "enlace": "https://support.pix4d.com/hc/en-us/articles/360019956578",
+      "fecha": "2026-12-16",
+      "nota": "Nombra al T70P dos veces: entre los modelos que admiten aplicación variable (VRA) y entre los de la generación actual que importan un shapefile con varios polígonos y los vuelan seguidos en una misma misión. La exportación VRA arma una carpeta DJI con dos subcarpetas: ShapeFile con el límite de la misión y Rx con un .tiff con las dosis por zona. Se copia a la microSD sin cambiarle el nombre a las carpetas y se importa desde el control. La estructura de carpetas está documentada para la serie T, no medida en un T70P."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "DJI, anuncio de lanzamiento del Agras T100, T70P y T25P",
+      "enlace": "https://www.dji.com/global/newsroom/news/dji-release-agras-t100-t70p-t25p",
+      "fecha": "2025-07-15",
+      "nota": "Solo respalda el nombre oficial del modelo, que es «Agras T70P» y no «T70»: no hay un T70 pelado en la línea. No aporta ningún dato de formato."
+    }
+  ],
+  "verificacion": {
+    "estado": "documentado"
+  }
+}
