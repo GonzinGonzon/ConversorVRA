@@ -5,7 +5,7 @@ import { mapaDe } from '../src/engine/mapa';
 import { ESTADO_INICIAL, type Estado } from '../src/app/flujo';
 import { contextoDe } from '../src/app/auditoria';
 import { yaSeSabe } from '../src/app/solapes';
-import { auditoriaDe } from '../src/app/auditoria';
+import { auditoriaDe, mapaDeTrabajo } from '../src/app/auditoria';
 
 import { CONFIG } from '../src/config/app';
 
@@ -84,5 +84,25 @@ describe('el contexto no rehace la geometria en cada tecla', () => {
     const b = contextoDe({ ...e, fueraDeZona: 7 });
     expect(b).not.toBe(a);
     expect(b?.fueraDeZona).toBe(7);
+  });
+
+  it('sin reparaciones, el mapa derivado es el MISMO objeto entre teclas', async () => {
+    /* `e.mapa` arranca en null y el mapa se deriva de la lectura. Devolver uno
+       nuevo cada vez rompia el cache de la medicion contra el limite, que se
+       guarda contra el mapa: con el limite cargado, cada tecla volvia a medir
+       1,6 s. Medido en el navegador con el archivo real (D-212). */
+    const lectura = await leerEntradas(loteDeEjemplo({ cuantos: 40 }), { area: AREA });
+    const e: Estado = {
+      ...ESTADO_INICIAL, equipo: null, lectura, mapa: null,
+      columna: 'dosis', unidad: 'L/ha', fueraDeZona: 0,
+    };
+    const a = mapaDeTrabajo(e);
+    expect(a).not.toBeNull();
+    expect(mapaDeTrabajo(e)).toBe(a);
+    /* Escribir un total no toca la geometria: mismo objeto. */
+    expect(mapaDeTrabajo({ ...e, fueraDeZona: 7 })).toBe(a);
+    /* Cambiar de columna SI: otro mapa. */
+    const otro = mapaDeTrabajo({ ...e, columna: 'ndvi' });
+    if (otro) expect(otro).not.toBe(a);
   });
 });

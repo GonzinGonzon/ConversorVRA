@@ -98,11 +98,30 @@ export function resumenesDe(e: Estado) {
   return productosDe(e).map((p) => resumenDeColumna(e, p.columna));
 }
 
+/* Mientras no hubo reparaciones, `e.mapa` es null y el mapa de trabajo se deriva
+   de la lectura. Eso devolvía un objeto NUEVO en cada llamada, y como la medición
+   contra el límite se guarda contra el mapa, la clave nunca coincidía: con el
+   límite cargado, cada tecla volvía a medir 1,6 s (medido en el navegador con el
+   archivo de Gon, 17-12-2026).
+
+   El mapa derivado depende solo de la lectura y de qué columnas se eligieron.
+   Escribir un total no cambia ninguna de las dos, así que se devuelve el mismo
+   objeto hasta que alguna cambie de verdad. */
+const mapaDerivado = new WeakMap<object, { firma: string; mapa: Mapa }>();
+
 /** El mapa de trabajo. Si todavía no hay ninguno, se arma desde la lectura. */
 export function mapaDeTrabajo(e: Estado): Mapa | null {
   if (e.mapa) return e.mapa;
   if (!e.lectura) return null;
-  return mapaDe(e.lectura, resumenesDe(e));
+  const clave = e.lectura as unknown as object;
+  const firma = productosDe(e)
+    .map((p) => p.columna)
+    .join('\u0000');
+  const guardado = mapaDerivado.get(clave);
+  if (guardado && guardado.firma === firma) return guardado.mapa;
+  const mapa = mapaDe(e.lectura, resumenesDe(e));
+  mapaDerivado.set(clave, { firma, mapa });
+  return mapa;
 }
 
 /** Cuántas geometrías quedan, contando sobre el mapa de trabajo. */
