@@ -16,7 +16,7 @@ import {
   type Paso,
 } from './flujo';
 import { auditoriaDe, bloqueos, perfilDe } from './auditoria';
-import { estadoAlArrancar, guardarSesion } from './sesion';
+import { estadoAlArrancar, guardarSesion, olvidarSesion } from './sesion';
 import { registrarDecision } from './bitacora-app';
 import { Pasadas } from '../ui/Pasadas';
 import { PieEspinal } from '../ui/Espinal';
@@ -60,22 +60,24 @@ export function App() {
 
   useEffect(() => aplicarTema(tema), [tema]);
 
-  /* Retomar donde se habia quedado (`sesion.ts`).
+  /* El proceso de la sesion suspendida (`sesion.ts`).
 
-     Se guarda al dejar de ver la pagina, que es justo el momento en el que el
-     sistema del celular puede descartarla: al pasar a otra aplicacion. No se guarda
-     en cada tecla, que seria escribir en el disco todo el tiempo para nada. */
+     Se anota al dejar de ver la pagina, que es justo cuando el sistema del celular
+     puede descartarla, y se borra al volver a verla. No se anota en cada tecla:
+     seria escribir en el disco todo el tiempo para nada, y dejaria algo escrito
+     mientras la app se usa, que es lo que no tiene que pasar. */
   const ultimo = useRef(estado);
   ultimo.current = estado;
   useEffect(() => {
-    const alOcultarse = () => {
+    const alCambiarLaVista = () => {
       if (document.visibilityState === 'hidden') guardarSesion(ultimo.current);
+      else olvidarSesion();
     };
     const alIrse = () => guardarSesion(ultimo.current);
-    document.addEventListener('visibilitychange', alOcultarse);
+    document.addEventListener('visibilitychange', alCambiarLaVista);
     window.addEventListener('pagehide', alIrse);
     return () => {
-      document.removeEventListener('visibilitychange', alOcultarse);
+      document.removeEventListener('visibilitychange', alCambiarLaVista);
       window.removeEventListener('pagehide', alIrse);
     };
   }, []);
