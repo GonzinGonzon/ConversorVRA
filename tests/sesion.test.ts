@@ -262,8 +262,12 @@ describe('lo que vuelve del almacenamiento es una entrada, no un dato nuestro', 
     expect(estadoAlArrancar().destino).toBe('usb');
   });
 
-  it('el modo experto no se enciende solo', () => {
-    guardarCrudo({ v: 1, alcanzado: 3, equipo: 'trimble-fmx-tmx2050', modoExperto: 'si' });
+  /* La guia y el interruptor prometen que al recargar vuelve a estar apagado. Si se
+     anotara, retomar lo encenderia solo, y es el modo que deja seguir pese a un
+     bloqueo. */
+  it('el modo experto no se anota ni vuelve encendido', () => {
+    guardarSesion(enMarcha({ modoExperto: true }));
+    expect(falso.datos.get(CLAVE) ?? '').not.toContain('modoExperto');
     expect(estadoAlArrancar().modoExperto).toBe(false);
   });
 });

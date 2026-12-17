@@ -39,11 +39,13 @@ Hay varias formas. Usá la que te quede más a mano.
 - **Subir un .zip.** Si el mapa llegó comprimido, cargá el .zip tal cual. Lo abrimos en tu dispositivo.
 - **Desde el celular.** El selector del sistema muestra tus descargas, tu Drive y los archivos que llegaron por mail o por WhatsApp.
 - **Desde un pendrive o una microSD.** Conectalo y elegí los archivos desde ahí. Si el celular no lo detecta, copiá los archivos a Descargas y cargalos desde ahí.
-- **Probar con un ejemplo.** «Usar el lote de ejemplo» carga un mapa de muestra para recorrer el flujo sin datos tuyos.
+- **Probar con un ejemplo.** «Usar el lote de ejemplo» carga un mapa de muestra para recorrer el flujo sin datos tuyos. Cuando después arranques un trabajo de verdad desde la portada, el ejemplo se va solo: nunca se mezcla con lo tuyo.
 
 **Si falta algo.** Sin .shp, .shx o .dbf no se puede leer el mapa. Sin .prj no adivinamos el sistema de coordenadas: pedile el archivo a quien armó el mapa o indicá cuál es. Lo que indiques queda registrado en el informe.
 
 Por ahora aceptamos shapefile. Los archivos no salen de tu dispositivo.
+
+**Si te aparece «Seguís donde estabas».** Es que el teléfono cerró la app mientras estabas en otra cosa. El equipo y los datos que habías cargado vuelven puestos; el archivo no, porque no se guarda nunca. Elegilo de nuevo y seguís desde donde ibas.
 
 ## Límite del lote (opcional) {#limite-del-lote}
 
@@ -170,7 +172,13 @@ Esta lista se puede imprimir.
 
 ## Privacidad {#privacidad}
 
-Todo se procesa en tu dispositivo. No hay cuentas, ni analítica, ni historial. Lo único que se recuerda es el idioma y el tema, y se guarda solo en este dispositivo. El informe lo guardás vos.
+Todo se procesa en tu dispositivo. No hay cuentas, ni analítica, ni historial. El informe lo guardás vos.
+
+Lo que **queda guardado** acá es solo lo que elegiste para vos: el idioma, el tema y los perfiles de equipo que hayas guardado. Nada más.
+
+Mientras tenés un trabajo abierto, la app **anota en qué etapa vas** —el equipo, la columna, la unidad, los totales— para que saltar a otra aplicación no te lo reinicie. Eso se escribe recién cuando la app deja de estar en pantalla y **se borra apenas volvés**. Mientras la estás usando no hay nada escrito de ese trabajo, y al terminarlo tampoco queda nada.
+
+**Tu prescripción nunca se guarda**, en ninguna forma: ni el archivo, ni el mapa, ni el límite, ni la bitácora, ni tu nombre. Por eso, si el teléfono cerró la app, al volver tenés el equipo y los números donde estaban y el archivo lo elegís de nuevo.
 
 ## Qué no hace {#limites}
 

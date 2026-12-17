@@ -27,7 +27,9 @@ This is what sections 15 and 16 of the AGPL-3.0 licence say, written in plain la
 
 Everything is processed on your device. Your field file **never leaves the browser**: there is no server, no upload, no accounts, no history.
 
-The only things stored on your device are the language and the theme, for convenience. Clearing the site data removes them.
+The only things that stay stored on your device are the language, the theme and any equipment profiles you saved, for convenience. Clearing the site data removes them.
+
+While you have a job open, the app notes which stage you are at — equipment, column, unit, totals — so that suspending it does not restart it. It is written once the app leaves the screen and erased as soon as you come back. Your prescription is never noted.
 
 There is no analytics, there are no cookies, and there are no requests to third-party services while you use the tool. The links to Espinal and to contributions are ordinary links: you only leave the app when you click them.
 
