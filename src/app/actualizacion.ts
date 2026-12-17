@@ -34,6 +34,17 @@ let recargando = false;
 /** ¿Hay una version esperando para entrar? */
 const hayEspera = (r: ServiceWorkerRegistration): boolean => r.waiting !== null;
 
+/** Sigue a una version que se esta instalando hasta que quede esperando, y ahi
+    avisa. Mira el estado ANTES de suscribirse: puede haber terminado de instalarse
+    entre que se la pidio y que se la mira, y entonces `statechange` no salta mas. */
+function seguirHastaQueEspere(nueva: ServiceWorker, avisar: Aviso): void {
+  const mirar = () => {
+    if (nueva.state === 'installed' && navigator.serviceWorker.controller) avisar(true);
+  };
+  mirar();
+  nueva.addEventListener('statechange', mirar);
+}
+
 /** Empieza a mirar si hay version nueva. Devuelve como dejar de mirar.
 
     `avisar` se llama con `true` apenas hay una esperando, y no se vuelve atras: una
@@ -55,14 +66,21 @@ export function vigilarActualizacion(avisar: Aviso): () => void {
     .then((r) => {
       registro = r;
       if (hayEspera(r)) avisar(true);
-      /* `updatefound` salta cuando empieza a bajar una version nueva; el aviso va
-         recien cuando termino de instalarse y quedo esperando. */
+      /* **La que se nos escapaba** (D-218). Gon tenia la version anterior instalada
+         en Android, abrio la app y no le salto nada: tuvo que desinstalar y volver
+         a instalar.
+
+         El navegador revisa el `sw.js` al abrir la app, ANTES de que cargue la
+         pagina y mucho antes de que corra este codigo. Para cuando esto se
+         suscribe, `updatefound` ya salto y no vuelve a saltar; y la version nueva
+         todavia se esta instalando, asi que `waiting` esta vacio y `hayEspera`
+         tampoco la ve. El aviso no aparecia nunca.
+
+         Por eso ahora, al suscribirse, tambien se mira si hay una instalandose en
+         ese momento y se la sigue hasta que quede esperando. */
+      if (r.installing) seguirHastaQueEspere(r.installing, avisar);
       r.addEventListener('updatefound', () => {
-        const nueva = r.installing;
-        if (!nueva) return;
-        nueva.addEventListener('statechange', () => {
-          if (nueva.state === 'installed' && navigator.serviceWorker.controller) avisar(true);
-        });
+        if (r.installing) seguirHastaQueEspere(r.installing, avisar);
       });
       void consultar();
     })

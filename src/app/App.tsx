@@ -55,6 +55,7 @@ export function App() {
      (P-77, pedido de Gon el 17-12-2026). */
   const [pensando, setPensando] = useState(false);
   const [reciénLibre, setReciénLibre] = useState(false);
+  const temporizador = useRef<number | undefined>(undefined);
   const [, repintar] = useState(0);
   const avance = avanceDeSolapes();
 
@@ -168,15 +169,28 @@ export function App() {
     const ahora = calculando();
     if (ahora === pensando) return;
     setPensando(ahora);
-    if (!ahora) {
-      /* Que termine es una noticia: se avisa en verde y se va sola, para no dejar
-         un cartel permanente que nadie lea. */
-      setReciénLibre(true);
-      const t = setTimeout(() => setReciénLibre(false), 5000);
-      return () => clearTimeout(t);
+    if (ahora) {
+      /* Arranca otro cálculo: el cartel verde del anterior se va YA. Antes se
+         quedaba y se le sumaba el nuevo encima (Gon, 17-12-2026). */
+      clearTimeout(temporizador.current);
+      setReciénLibre(false);
+      return;
     }
-    return undefined;
+    /* Que termine es una noticia: se avisa en verde y se va sola, para no dejar
+       un cartel permanente que nadie lea.
+
+       El temporizador va en un ref y NO se devuelve como limpieza del efecto. Este
+       efecto corre después de cada pintado, así que React limpiaba el `setTimeout`
+       en el pintado siguiente, y como ahí `ahora === pensando` salía temprano sin
+       poner otro: el cartel verde quedaba para siempre. Medido en el navegador:
+       tenía que irse a los 5 s y a los 12 s seguía (D-218). */
+    clearTimeout(temporizador.current);
+    setReciénLibre(true);
+    temporizador.current = window.setTimeout(() => setReciénLibre(false), 5000);
   });
+
+  /* Lo único que sí es limpieza de verdad: al desmontar, cortar el temporizador. */
+  useEffect(() => () => clearTimeout(temporizador.current), []);
 
   const pantalla = estado.pantalla;
   const esPaso = ES_PASO(pantalla);
@@ -209,16 +223,23 @@ export function App() {
       ) : null}
 
       {/* La version nueva ya esta bajada y esperando: entra cuando la persona lo
-          pide, no sola (`actualizacion.ts`). Va arriba de la cabecera para que se
-          vea, y es una cinta y no un cartel que tape: nadie tiene que actualizar
-          para seguir trabajando. */}
+          pide, no sola (`actualizacion.ts`).
+
+          **Era una cinta fina y no se veia** (Gon, 17-12-2026): tenia la version
+          anterior instalada en Android y termino desinstalando y reinstalando a
+          mano. Ahora es un aviso grande, pegado arriba de todo y por encima del de
+          calculo, con el boton de actualizar ahi mismo. Sigue sin tapar la app:
+          nadie tiene que actualizar para seguir trabajando. */}
       {hayVersionNueva ? (
-        <div class="cinta" role="status">
-          <strong>{t('nuevaVersionT')}</strong>
-          <span class="apoyo">{t('nuevaVersionD')}</span>
-          <button type="button" data-primario onClick={() => aplicarActualizacion(estado)}>
-            {t('nuevaVersion')}
-          </button>
+        <div class="franja-version" role="alert">
+          <Banda sev="advierte" rotulo={t('nuevaVersionT')}>
+            {t('nuevaVersionD')}
+            <p class="franja-version-accion">
+              <button type="button" data-primario onClick={() => aplicarActualizacion(estado)}>
+                {t('nuevaVersion')}
+              </button>
+            </p>
+          </Banda>
         </div>
       ) : null}
 

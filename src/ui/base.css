@@ -600,6 +600,27 @@ button.tarjeta[aria-pressed='true'] {
 }
 
 /* cinta de aviso de equipo sin verificar */
+/* El aviso de version nueva. Pegado arriba de TODO y por encima del de calculo:
+   era una cinta fina y la gente no lo veia (D-218). El boton va adentro, para que
+   se pueda actualizar sin ir a buscar nada. */
+.franja-version {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--fondo);
+  padding: var(--e2) var(--riel-lado);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}
+
+.franja-version-accion {
+  margin: var(--e2) 0 0;
+}
+
+/* Si los dos avisos estan a la vez, el de calculo baja: nunca se superponen. */
+.franja-version ~ .franja-pensando {
+  top: auto;
+}
+
 .cinta {
   background: var(--panel);
   border-bottom: 1px solid var(--line);
