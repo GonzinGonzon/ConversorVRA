@@ -4,7 +4,7 @@
    archivo es el único que conoce a los dos. Si mañana cambia la interfaz, las
    reglas no se tocan. */
 
-import { auditar, bloqueos, porConfirmar, type Auditoria } from '../engine/motor';
+import { auditar, bloqueos, bloqueosQueFrenan, porConfirmar, type Auditoria } from '../engine/motor';
 import { totalDeProducto as totalDelContexto } from '../engine/reglas';
 import type { Contexto, Producto } from '../engine/contexto';
 import { CONFIG } from '../config/app';
@@ -24,7 +24,7 @@ import { medirRelacion, prepararMedicion } from '../engine/limite/medir';
 import { generacionDeSolapes, solapesDe } from './solapes';
 import type { Estado } from './flujo';
 
-export { bloqueos, porConfirmar };
+export { bloqueos, bloqueosQueFrenan, porConfirmar };
 export type { Auditoria };
 export type { Hallazgo } from '../engine/contexto';
 
@@ -303,6 +303,15 @@ export function auditoriaDe(e: Estado): Auditoria {
 /* El entorno de las reparaciones se arma acá y no en la pantalla: así la pantalla
    no tiene que acordarse de pasar el límite ni los umbrales, y no hay dos copias
    que se desincronicen. */
+/* Cuántos de los solapes son de la misma dosis. Mientras la búsqueda corre en
+   otro hilo no se sabe, y entonces no se dice nada: el campo queda sin poner y la
+   opción no se ofrece, que es lo prudente. */
+function solapesDeIgualDosis(e: Estado): { solapesIguales?: number } {
+  const c = contextoDe(e);
+  if (!c || c.solapes === null) return {};
+  return { solapesIguales: c.solapes.filter((s) => s.iguales).length };
+}
+
 export function entornoDe(e: Estado): Entorno {
   const cargado = e.limite.clase === 'cargado' ? e.limite : null;
   const crs = e.lectura?.crs;
@@ -321,6 +330,7 @@ export function entornoDe(e: Estado): Entorno {
       ? { wktOrigen: crs.wkt }
       : {}),
     ...(cargado ? { lotes: cargado.lotes, exclusiones: cargado.exclusiones } : {}),
+    ...solapesDeIgualDosis(e),
     ...conversionPendiente(e),
   };
 }

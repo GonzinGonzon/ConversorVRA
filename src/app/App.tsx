@@ -15,7 +15,7 @@ import {
   type Pantalla,
   type Paso,
 } from './flujo';
-import { auditoriaDe, bloqueos, perfilDe } from './auditoria';
+import { auditoriaDe, bloqueosQueFrenan, perfilDe } from './auditoria';
 import { estadoAlArrancar, guardarSesion, olvidarSesion } from './sesion';
 import { aplicarActualizacion, consultar, vigilarActualizacion } from './actualizacion';
 import { alSaberse, avanceDeSolapes, calculando } from './solapes';
@@ -182,7 +182,7 @@ export function App() {
   const esPaso = ES_PASO(pantalla);
   const paso: Paso = esPaso ? pantalla : estado.volverA;
   const indicePaso = PASOS_NUMERADOS.indexOf(paso as Exclude<Paso, 'inicio'>) + 1;
-  const hayBloqueo = bloqueos(auditoria?.hallazgos ?? []).length > 0;
+  const hayBloqueo = bloqueosQueFrenan(auditoria?.hallazgos ?? [], estado.salteados).length > 0;
   const motivo = esPaso ? motivoBloqueo({ ...estado, pantalla }, hayBloqueo, pensando) : null;
   const eq = perfilDe(estado);
   const sigue = esPaso ? siguiente(paso) : null;
