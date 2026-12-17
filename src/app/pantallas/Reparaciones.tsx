@@ -8,7 +8,6 @@
    Seguir sin resolver un bloqueo solo existe en modo experto y exige justificación
    escrita. Al apagar el modo, el bloqueo vuelve y queda registrado. */
 
-import { useMemo } from 'preact/hooks';
 import { Banda } from '../../ui/Banda';
 import { dosis as fDosis, entero, factor as fFactor, hectareas, porcentaje } from '../../i18n/formato';
 import {
@@ -28,6 +27,77 @@ import { registrarDecision } from '../bitacora-app';
 import { baseDe, factorDelTotal } from '../../config/unidades';
 import { CONFIG } from '../../config/app';
 import type { Props } from './tipos';
+
+/* Lo que cuesta cada opción, calculado UNA vez por mapa (D-217).
+
+   **Por qué no alcanza `useMemo`.** Estaba acá adentro, con las dependencias
+   correctas, y aun así recalculaba: `useMemo` vive en el componente, y salir de la
+   pantalla lo desmonta. Volver a entrar arrancaba con el guardado vacío. Medido con
+   el archivo real de un cliente, entrar a Reparaciones trababa el hilo 717, 716 y
+   671 ms en tres entradas seguidas, porque mostrar lo que cuesta «recortar al
+   límite» es recortar los 956 registros de verdad (regla 3: el costo se muestra
+   antes de aplicar, y es el resultado real, no una estimación).
+
+   Guardado a nivel módulo, sobrevive a la navegación. Es el mismo patrón de D-211
+   y D-212: la cuenta se hace una vez y queda hecha.
+
+   La clave es el mapa, y las demás dependencias se comparan igual que las miraba
+   el `useMemo`: si cambia cualquiera, la cuenta vale de nuevo. */
+type ResultadoDeOpcion =
+  | { ok: true; r: ReturnType<typeof aplicar> }
+  | { ok: false; id: IdReparacion; error: string };
+
+const costoGuardado = new WeakMap<
+  object,
+  { pendientes: string; equipo: unknown; limite: unknown; resultados: ResultadoDeOpcion[] }
+>();
+
+function costoDeCadaOpcion(
+  mapa: NonNullable<ReturnType<typeof mapaDeTrabajo>>,
+  pendientes: string[],
+  entorno: ReturnType<typeof entornoDe>,
+  e: Props['e'],
+): ResultadoDeOpcion[] {
+  const clave = mapa as unknown as object;
+  const firma = pendientes.join(',');
+  const guardado = costoGuardado.get(clave);
+  if (
+    guardado &&
+    guardado.pendientes === firma &&
+    guardado.equipo === e.equipo &&
+    guardado.limite === e.limite
+  ) {
+    return guardado.resultados;
+  }
+
+  const resultados = opcionesPara(pendientes, entorno)
+    .map((o): ResultadoDeOpcion => {
+      try {
+        return { ok: true, r: aplicar(o.id, mapa, entorno) };
+      } catch (err) {
+        return { ok: false, id: o.id, error: err instanceof Error ? err.message : '' };
+      }
+    })
+    // una opción que no cambia nada en ESTE mapa no se ofrece: simplificar no
+    // tiene nada que sacar si los polígonos ya son rectángulos, y reducir clases
+    // no hace nada si ya hay tres
+    /* Las del límite devuelven el mapa igual que entró —el cambio está en los
+       lotes—, así que este filtro las descartaría todas. Que haya algo que
+       reparar en el límite lo decide `opcionesPara`. */
+    .filter((x) => !x.ok || cambiaAlgo(x.r.presupuesto) || Boolean(x.r.cambiaLimite));
+
+  costoGuardado.set(clave, {
+    pendientes: firma,
+    equipo: e.equipo,
+    limite: e.limite,
+    resultados,
+  });
+  return resultados;
+}
+
+/** Solo para las pruebas: que puedan contar cuántas veces se hace la cuenta, sin
+    depender de cuánto tarda una máquina cargada. */
+export const costoDeCadaOpcionParaPruebas = costoDeCadaOpcion;
 
 export function Reparaciones(props: Props) {
   const { e, t } = props;
@@ -49,24 +119,7 @@ export function Reparaciones(props: Props) {
 
   // cada opción se calcula sobre una copia: así se puede mostrar el costo real
   // sin haber tocado nada
-  const resultados = useMemo(() => {
-    if (!mapa) return [];
-    return opcionesPara(pendientes, entorno)
-      .map((o) => {
-        try {
-          return { ok: true as const, r: aplicar(o.id, mapa, entorno) };
-        } catch (err) {
-          return { ok: false as const, id: o.id, error: err instanceof Error ? err.message : '' };
-        }
-      })
-      // una opción que no cambia nada en ESTE mapa no se ofrece: simplificar no
-      // tiene nada que sacar si los polígonos ya son rectángulos, y reducir clases
-      // no hace nada si ya hay tres
-      /* Las del límite devuelven el mapa igual que entró —el cambio está en los
-         lotes—, así que este filtro las descartaría todas. Que haya algo que
-         reparar en el límite lo decide `opcionesPara`. */
-      .filter((x) => !x.ok || cambiaAlgo(x.r.presupuesto) || Boolean(x.r.cambiaLimite));
-  }, [mapa, pendientes.join(','), e.equipo, e.limite]);
+  const resultados = mapa ? costoDeCadaOpcion(mapa, pendientes, entorno, e) : [];
 
   if (!mapa) return null;
 
