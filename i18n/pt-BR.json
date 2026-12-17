@@ -411,6 +411,8 @@
   "log.title": "Registro de decisões",
   "log.auto": "Registrado automaticamente.",
   "arcLeyendo": "Lendo o arquivo no seu dispositivo…",
+  "retomadaT": "Você voltou de onde parou",
+  "retomadaD": "O equipamento e os dados que você tinha informado continuam carregados. O arquivo não: ele nunca fica guardado no dispositivo, então precisa escolhê-lo de novo.",
   "arcErrorT": "Não foi possível ler o arquivo",
   "arcFaltanT": "Falta parte do shapefile",
   "arcTipoT": "Há geometrias que não são polígonos",

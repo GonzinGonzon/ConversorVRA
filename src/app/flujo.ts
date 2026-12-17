@@ -103,6 +103,17 @@ export type Estado = {
 
   /** Lo que se leyó del archivo. null = todavía no hay archivo (M2). */
   lectura: Lectura | null;
+  /** La lectura es el lote de muestra y no un archivo de la persona.
+
+      Hace falta porque el ejemplo sobrevivía a volver a la portada: el que lo
+      probaba y después elegía «revisar un archivo que me mandaron» llegaba al paso
+      2 con el lote de muestra ya cargado, como si fuera suyo. El ejemplo aparece
+      solo si lo pide (Gon, 17-12-2026). */
+  esEjemplo: boolean;
+  /** Se volvió a abrir la app y se retomó lo que había declarado antes. Lo muestra
+      el paso 2 una vez, para que se entienda por qué el archivo falta y los números
+      no. No se guarda: es de este arranque. */
+  retomada: boolean;
   /** Qué pasó si la lectura falló, para mostrarlo sin pedir perdón. */
   errorArchivo: { mensaje: string; detalle: string } | null;
   leyendo: boolean;
@@ -189,6 +200,8 @@ export const ESTADO_INICIAL: Estado = {
   perfilPropio: null,
   firmware: '',
   lectura: null,
+  esEjemplo: false,
+  retomada: false,
   errorArchivo: null,
   leyendo: false,
   crsDeclarado: null,

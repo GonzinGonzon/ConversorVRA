@@ -58,7 +58,7 @@ export const CONFIG = {
   pasoDeDosis: 1,
 
   /** D-20: lo unico que se guarda en el dispositivo. */
-  clavesGuardadas: { idioma: 'idioma', tema: 'tema', perfiles: 'perfiles' },
+  clavesGuardadas: { idioma: 'idioma', tema: 'tema', perfiles: 'perfiles', sesion: 'sesion' },
 
   /** Cuántos perfiles propios se guardan en el dispositivo (P-55, D-193). */
   topeDePerfilesGuardados: 20,
