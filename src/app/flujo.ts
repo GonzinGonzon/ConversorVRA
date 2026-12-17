@@ -284,7 +284,20 @@ export function anterior(p: Paso): Paso | null {
 
 /** Por que no se puede avanzar desde este paso. null = se puede.
     Devuelve la clave del texto, para que el motivo se diga en el idioma elegido. */
-export function motivoBloqueo(e: Estado, hayBloqueoSinResolver: boolean): Clave | null {
+/** Los pasos cuya decisión se apoya en la auditoría. Antes de datos no hay nada
+    auditado que esperar. */
+const PASOS_QUE_AUDITAN = ['datos', 'revision', 'reparaciones', 'exportar'] as const;
+
+export function motivoBloqueo(
+  e: Estado,
+  hayBloqueoSinResolver: boolean,
+  pensando = false,
+): Clave | null {
+  /* Mientras la búsqueda de solapes corre en otro hilo, la auditoría está
+     incompleta: G07 todavía no se pudo evaluar (D-210). Dejar avanzar acá sería
+     dar por revisado un archivo que nadie terminó de mirar, así que no se deja.
+     Los pasos anteriores a los datos no dependen de la auditoría y siguen libres. */
+  if (pensando && PASOS_QUE_AUDITAN.includes(e.pantalla as never)) return 'h7';
   switch (e.pantalla) {
     case 'equipo':
       return e.equipo ? null : 'h1';

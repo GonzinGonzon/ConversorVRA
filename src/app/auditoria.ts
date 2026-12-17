@@ -20,7 +20,8 @@ import {
 import { resumirColumna, type Lectura } from '../io/leer';
 import { mapaDe, medir, type Mapa } from '../engine/mapa';
 import type { Entorno } from '../engine/reparaciones';
-import { solapesGeometricos, conDosis, type SolapeGeometrico, medirRelacion, prepararMedicion } from '../engine/limite/medir';
+import { medirRelacion, prepararMedicion } from '../engine/limite/medir';
+import { solapesDe } from './solapes';
 import type { Estado } from './flujo';
 
 export { bloqueos, porConfirmar };
@@ -169,7 +170,7 @@ export function contextoDe(e: Estado): Contexto | null {
     resumen: resumenDosis(e),
     conversion: e.conversion,
     limite: limiteMedidoContra(e.limite, mapa),
-    solapes: solapesDe(e),
+    solapes: solapesDelEstado(e),
     umbralBalance: CONFIG.umbralBalance,
     excedenteTolerado: CONFIG.excedenteTolerado,
     superposicionMinima: CONFIG.superposicionMinima,
@@ -207,42 +208,22 @@ function limiteMedidoContra(limite: Estado['limite'], mapa: Mapa): Estado['limit
 /* G07 mira la prescripcion contra si misma, asi que no necesita el limite.
    Se calcula aparte porque es lo mas caro del contexto: con muchos poligonos son
    muchas intersecciones. */
-/* La parte geométrica de los solapes, guardada contra el archivo leído (D-209).
+/* Los solapes salen de `solapes.ts`, que los calcula en otro hilo y los guarda
+   contra el archivo (D-209, D-210).
 
-   Es lo más caro de toda la app: con el archivo real de un cliente, 956 registros
-   tardaban 22 segundos. Y se rehacía entero en cada tecla del paso de datos,
-   porque el contexto se arma de nuevo cada vez que algo cambia. De ahí venía que
-   «demore en tomar las órdenes y en colocar los números».
-
-   La clave es la LECTURA, que es el archivo: las figuras no se mueven porque
-   alguien escriba otra dosis o cambie de columna. Es un WeakMap, así que cuando se
-   suelta el archivo lo guardado se va solo con él. Se anota también la cantidad de
-   registros, que es lo único del mapa de trabajo que puede cambiar la geometría
-   sin cambiar el archivo. */
-const solapesGuardados = new WeakMap<object, { registros: number; pares: SolapeGeometrico[] }>();
-
-function solapesDe(e: Estado) {
+   Puede devolver `null`, y eso NO es «no hay solapes»: es «todavía no se sabe».
+   Se pasa tal cual al contexto, porque G07 tiene que poder declararse no
+   verificable en vez de limpia. Taparlo con `[]` sería dar por auditado lo que no
+   se miró, que es exactamente lo que esta herramienta no puede hacer. */
+function solapesDelEstado(e: Estado) {
   const mapa = mapaDeTrabajo(e);
   if (!mapa || mapa.registros.length < 2) return [];
-  try {
-    const clave = e.lectura as unknown as object;
-    const guardado = solapesGuardados.get(clave);
-    const pares =
-      guardado && guardado.registros === mapa.registros.length
-        ? guardado.pares
-        : solapesGeometricos(prepararMedicion(mapa.registros, [], []));
-    if (!guardado || guardado.registros !== mapa.registros.length) {
-      solapesGuardados.set(clave, { registros: mapa.registros.length, pares });
-    }
-    return conDosis(
-      pares,
-      mapa.registros.map((r) => r.numero),
-      mapa.dosis,
-    );
-  } catch {
-    // una geometria que el recortador no pueda procesar no puede tumbar la auditoria
-    return [];
-  }
+  return solapesDe(
+    e.lectura as unknown as object | null,
+    mapa.registros,
+    mapa.dosis,
+    mapa.registros.map((r) => r.numero),
+  );
 }
 
 const VACIA: Auditoria = { hallazgos: [], noVerificables: [], limpias: [], reglasCorridas: [] };

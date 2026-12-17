@@ -18,6 +18,8 @@ import {
 import { auditoriaDe, bloqueos, perfilDe } from './auditoria';
 import { estadoAlArrancar, guardarSesion, olvidarSesion } from './sesion';
 import { aplicarActualizacion, consultar, vigilarActualizacion } from './actualizacion';
+import { alSaberse, calculando } from './solapes';
+import { Banda } from '../ui/Banda';
 import { registrarDecision } from './bitacora-app';
 import { Pasadas } from '../ui/Pasadas';
 import { PieEspinal } from '../ui/Espinal';
@@ -48,6 +50,12 @@ export function App() {
   const [estado, setEstado] = useState<Estado>(estadoAlArrancar);
   const [guiaAbierta, setGuiaAbierta] = useState(false);
   const [hayVersionNueva, setHayVersionNueva] = useState(false);
+  /* Dos estados que la persona tiene que poder distinguir de un vistazo: la app
+     está pensando y no conviene tocar nada, o está libre y se puede seguir
+     (P-77, pedido de Gon el 17-12-2026). */
+  const [pensando, setPensando] = useState(false);
+  const [reciénLibre, setReciénLibre] = useState(false);
+  const [, repintar] = useState(0);
 
   useEffect(() => {
     let vigente = true;
@@ -148,12 +156,33 @@ export function App() {
       if (salteados.length > 0) set({ bitacora: e.bitacora });
     })();
   };
+  /* Cuando el worker contesta hay que volver a pintar: el resultado no viene de
+     un cambio de estado, viene de afuera. */
+  useEffect(() => alSaberse(() => repintar((n) => n + 1)), []);
+
+  /* El cálculo arranca mientras se arma el contexto, o sea durante el pintado, así
+     que si está en curso se sabe recién después. Sin lista de dependencias a
+     propósito: corre después de cada pintado y solo toca el estado si cambió. */
+  useEffect(() => {
+    const ahora = calculando();
+    if (ahora === pensando) return;
+    setPensando(ahora);
+    if (!ahora) {
+      /* Que termine es una noticia: se avisa en verde y se va sola, para no dejar
+         un cartel permanente que nadie lea. */
+      setReciénLibre(true);
+      const t = setTimeout(() => setReciénLibre(false), 5000);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  });
+
   const pantalla = estado.pantalla;
   const esPaso = ES_PASO(pantalla);
   const paso: Paso = esPaso ? pantalla : estado.volverA;
   const indicePaso = PASOS_NUMERADOS.indexOf(paso as Exclude<Paso, 'inicio'>) + 1;
   const hayBloqueo = bloqueos(auditoria?.hallazgos ?? []).length > 0;
-  const motivo = esPaso ? motivoBloqueo({ ...estado, pantalla }, hayBloqueo) : null;
+  const motivo = esPaso ? motivoBloqueo({ ...estado, pantalla }, hayBloqueo, pensando) : null;
   const eq = perfilDe(estado);
   const sigue = esPaso ? siguiente(paso) : null;
   const atras = esPaso ? anterior(paso) : null;
@@ -189,6 +218,17 @@ export function App() {
           <button type="button" data-primario onClick={() => aplicarActualizacion(estado)}>
             {t('nuevaVersion')}
           </button>
+        </div>
+      ) : null}
+
+      {/* Ocupado o libre, con color, ícono y texto: el color nunca va solo
+          (regla 9 de CLAUDE.md). Mientras piensa, el botón de seguir queda
+          deshabilitado y el motivo lo dice. */}
+      {pensando || reciénLibre ? (
+        <div class="franja-pensando" aria-live="polite">
+          <Banda sev={pensando ? 'advierte' : 'listo'} rotulo={t(pensando ? 'pensandoT' : 'libreT')}>
+            {t(pensando ? 'pensandoD' : 'libreD')}
+          </Banda>
         </div>
       ) : null}
 

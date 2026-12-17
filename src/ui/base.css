@@ -1689,3 +1689,15 @@ button[data-primario]:disabled {
     margin: 16mm;
   }
 }
+
+/* Franja de «estamos calculando» / «listo, podés seguir» (P-77).
+
+   Va arriba de todo y a lo ancho, igual que la cinta de version nueva: es un
+   estado de la app entera, no de un paso. Se banca las dos severidades porque la
+   Banda ya trae el icono y el texto, que es lo que hace que el color no vaya solo
+   (regla 9). */
+.franja-pensando {
+  padding: var(--e2) var(--riel-lado);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}

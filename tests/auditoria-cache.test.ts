@@ -4,6 +4,7 @@ import { loteDeEjemplo } from '../src/io/ejemplo';
 import { mapaDe } from '../src/engine/mapa';
 import { ESTADO_INICIAL, type Estado } from '../src/app/flujo';
 import { contextoDe } from '../src/app/auditoria';
+import { yaSeSabe } from '../src/app/solapes';
 
 import { CONFIG } from '../src/config/app';
 
@@ -22,25 +23,24 @@ const AREA = CONFIG.areaDeTrabajo;
    esto lo marca. El umbral es flojo a proposito (20x) para que no falle sola en una
    maquina cargada: lo que se mide es una diferencia de ordenes de magnitud. */
 describe('el contexto no rehace la geometria en cada tecla', () => {
-  it('la segunda auditoria es muchisimo mas barata que la primera', async () => {
+  it('lo caro se calcula una sola vez por archivo', async () => {
     const lectura = await leerEntradas(loteDeEjemplo({ cuantos: 120 }), { area: AREA });
     const mapa = mapaDe(lectura, [resumirColumna(lectura, 'dosis')]);
     const e: Estado = {
       ...ESTADO_INICIAL, equipo: null, lectura, mapa,
       columna: 'dosis', unidad: 'L/ha', fueraDeZona: 0,
     };
+    const clave = lectura as unknown as object;
 
-    const t0 = performance.now();
+    expect(yaSeSabe(clave)).toBe(false);
     expect(contextoDe(e)).not.toBeNull();
-    const primera = performance.now() - t0;
+    expect(yaSeSabe(clave)).toBe(true);
 
-    /* otra dosis: lo que pasa cuando alguien escribe un numero */
-    const otro: Estado = { ...e, fueraDeZona: 5 };
-    const t1 = performance.now();
-    for (let i = 0; i < 5; i++) contextoDe(otro);
-    const segunda = (performance.now() - t1) / 5;
-
-    expect(segunda * 20).toBeLessThan(primera);
+    /* Escribir otra dosis NO puede volver a mirar la geometria. Se comprueba por
+       el estado guardado y no por reloj: un umbral de tiempo falla solo en una
+       maquina cargada y despues nadie le cree a la prueba. */
+    contextoDe({ ...e, fueraDeZona: 5 });
+    expect(yaSeSabe(clave)).toBe(true);
   });
 
   it('los solapes que devuelve son los mismos las dos veces', async () => {

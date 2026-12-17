@@ -27,6 +27,8 @@ const G07: Regla = {
   que: 'los polígonos de la prescripción no se pisan entre sí',
   aplicaA: 'prescripcion',
   evaluar: (c) => {
+    /* Todavía no se sabe: la búsqueda corre en otro hilo (D-210). No es limpia. */
+    if (c.solapes === null) return noEvaluada('G07', 'solapes-calculandose');
     if (c.solapes.length === 0) return nada;
     // distintas en cualquiera de los productos (D-130)
     const distintas = c.solapes.filter((s) => !s.iguales);
