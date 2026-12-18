@@ -81,7 +81,10 @@ export function Instalar({ t }: { t: (clave: Clave) => string }) {
           </button>
         </div>
       ) : null}
-      <p class="apoyo">{t('instComo')}</p>
+      {/* Con botón, los pasos a mano son la alternativa y van en letra chica. Sin
+          botón son LA instrucción, y dejarlos en gris hace que la sección
+          prometa instalar y no ofrezca nada (Gon, 17-12-2026). */}
+      <p class={pedido ? 'apoyo' : ''}>{t('instComo')}</p>
     </section>
   );
 }

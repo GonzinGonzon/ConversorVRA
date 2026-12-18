@@ -1,7 +1,7 @@
 /* Cajón de guía. En escritorio es un cajón lateral; en celular, una hoja inferior
    (lo decide el CSS). Dos pestañas: la ayuda del paso en el que estás y la guía
    completa, que se lee de content/guia/*.md. */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { cargarGuia, type Seccion } from '../app/guia';
 import { CLAVE_AYUDA, SECCION_GUIA, type Paso } from '../app/flujo';
 import { GuiaCompleta } from './Guia';
@@ -50,6 +50,7 @@ export function CajonGuia({
   alternarExperto: () => void;
 }) {
   const [pestana, setPestana] = useState<'paso' | 'completa'>('paso');
+  const caja = useRef<HTMLDivElement>(null);
   const [secciones, setSecciones] = useState<Seccion[]>([]);
 
   useEffect(() => {
@@ -62,6 +63,14 @@ export function CajonGuia({
       vigente = false;
     };
   }, [abierta, pestana, idioma]);
+
+  /* Al abrirse se lleva el foco. Sin esto, el que lo abre desde un botón en el
+     medio de la página se queda mirando donde estaba y la hoja aparece abajo,
+     fuera de la vista (Gon, 17-12-2026). Con el foco adentro el navegador la
+     trae a la vista y el lector de pantalla aterriza en el diálogo. */
+  useEffect(() => {
+    if (abierta) caja.current?.focus();
+  }, [abierta]);
 
   // Escape cierra el cajón
   useEffect(() => {
@@ -76,7 +85,7 @@ export function CajonGuia({
   if (!abierta) return null;
 
   return (
-    <div class="cajon" role="dialog" aria-label={t('gT')} aria-modal="false">
+    <div class="cajon" ref={caja} tabIndex={-1} role="dialog" aria-label={t('gT')} aria-modal="false">
       <div class="cajon-cabecera">
         <strong>{t('gT')}</strong>
         <button type="button" onClick={cerrar} aria-label={t('gClose')}>

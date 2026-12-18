@@ -479,6 +479,14 @@ a {
   text-align: left;
   width: 100%;
   border-radius: 3px;
+  /* Un <button> trae del navegador `justify-content: center`, y su columna se
+     mide por el contenido. Entre las dos cosas cada tarjeta del inicio quedaba
+     con su propia sangría, según el largo de su texto, y `text-align: left` no
+     lo tapaba porque manda adentro de la línea y no sobre la caja (Gon,
+     17-12-2026). La cuarta tarjeta, que es un div, salía bien. */
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: start;
+  justify-items: stretch;
 }
 
 button.tarjeta {
@@ -1108,6 +1116,10 @@ html[data-theme='dark'] .logo-pago-pluma {
     left: 0;
     right: 0;
     bottom: 0;
+    /* El piso importa tanto como el techo: sin `min-height`, la hoja se achica
+       a su contenido, y mientras la guía se está cargando queda una tira al pie
+       de la pantalla que parece rota (Gon, 17-12-2026). */
+    min-height: 60dvh;
     max-height: 80dvh;
     border-bottom: 0;
   }
