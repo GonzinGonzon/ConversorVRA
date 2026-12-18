@@ -64,8 +64,10 @@ export const CONFIG = {
   zonaChicaHa: 0.25,
 
   /** Cuanta de la superficie tratada tiene que caer en zonas chicas para que M02
-      hable. TODO(P-26): propuesta de 30 %, sin confirmar. Por debajo de eso son
-      unos pocos retazos y la reparacion de fragmentos ya los cubre. */
+      hable. Confirmado por Gon (P-26, 17-12-2026) despues de ver que su archivo
+      real da 31 %: la regla le dispara por un punto y aun asi lo dejo en 30.
+      Por debajo de eso son unos pocos retazos y la reparacion de fragmentos ya
+      los cubre. */
   zonaChicaProporcion: 0.3,
 
   /** Tolerancia de simplificacion, en metros: cuanto se permite que el contorno
