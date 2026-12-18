@@ -11,7 +11,8 @@ Você carrega o mapa e escolhe o equipamento. O app confere o arquivo contra o q
 
 Se uma mudança altera hectares ou taxas, você vê o custo antes de aplicá-la. Nada disso acontece sozinho.
 
-No final você leva três coisas: o arquivo para o equipamento, um mapa de teste e um relatório.
+No final você leva duas coisas: o arquivo para o equipamento e um relatório. Se for
+testar parado, marque a caixa em Exportar e sai também um mapa de teste.
 
 1. Equipamento: escolha máquina, drone ou avião, e o modelo.
 2. Arquivo: carregue a prescrição.
@@ -151,7 +152,12 @@ Se você pulou um bloqueio, o relatório mostra isso no topo de tudo.
 
 ## Teste parado {#proba-parado}
 
-Antes de aplicar, com o equipamento parado, carregue o mapa de teste no monitor e confirme cinco coisas:
+Isso se faz com o mapa de teste, que só sai se você pedir: em Exportar, marque
+«Gerar também o mapa de teste». Vai na raiz e nunca na pasta da prescrição, porque
+são cinco polígonos de brinquedo e lá dentro alguém pode aplicá-los achando que são
+a receita.
+
+Com o equipamento parado, carregue-o no monitor e confirme cinco coisas:
 
 1. Lê o arquivo.
 2. A coluna e a unidade são as corretas.

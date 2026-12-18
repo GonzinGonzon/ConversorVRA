@@ -29,12 +29,13 @@ se descubren con la máquina encendida y alguien esperando.
 
 **Esta herramienta convierte y revisa.** Cargás el shapefile, elegís el equipo, y
 sale el archivo con la carpeta, el nombre, la columna y la unidad que ese equipo
-pide, más un mapa de prueba y un informe de auditoría. Si el archivo te lo mandaron
+pide, más un informe de auditoría. Si el archivo te lo mandaron
 y solo querés saber si va a andar en tu monitor, lo revisa sin convertir nada.
 
-Antes de dejarte exportar revisa 15 cosas: el sistema de coordenadas, los nombres de
+Antes de dejarte exportar revisa 33 cosas: el sistema de coordenadas, los nombres de
 los campos, los vértices de cada polígono, las unidades, las dosis fuera del rango
-del equipo, el balance de producto y el límite del lote. Lo que no se puede verificar
+del equipo, el balance de producto y el límite del lote. Once de esas 33 miran el
+límite, así que corren solo si lo cargás. Lo que no se puede verificar
 porque el perfil del equipo no declara el dato **no cuenta como aprobado**: se
 informa aparte. Y ninguna reparación que cambie una superficie o una dosis se aplica
 sola: se muestra el antes, el después y el cambio, y la aplicás vos.
@@ -67,7 +68,7 @@ En construcción. Están hechos:
   superficies geodésicas y huellas SHA-256, y dibuja la vista previa con la rampa
   de dosis, norte y escala. El lector de shapefile es propio, sin dependencias.
 
-- **M3 (motor de auditoría):** las 15 reglas de auditoría, cada una con prueba
+- **M3 (motor de auditoría):** las reglas de auditoría, cada una con prueba
   de un caso que bloquea y otro que pasa. Los perfiles de equipos viven en
   `data/perfiles/` con su fuente y su estado de verificación, y se validan al
   cargarse. Una regla que no se puede verificar porque el perfil no declara el dato
@@ -84,9 +85,10 @@ En construcción. Están hechos:
   prescripción en una proyección métrica local. Sin límite, las reglas que lo
   necesitan quedan **no evaluadas**, no aprobadas.
 
-- **M5 (exportación, mapa de prueba e informe):** escribe la prescripción con la
-  carpeta, el nombre y la columna que pide cada equipo, un mapa de prueba de cinco
-  figuras, el informe en PDF y JSON, y la hoja imprimible «Probá parado». Mismas
+- **M5 (exportación e informe):** escribe la prescripción con la carpeta, el nombre y
+  la columna que pide cada equipo, el informe en PDF y JSON, y la hoja imprimible
+  «Probá parado». El mapa de prueba de cinco figuras sale solo si se pide, y a la
+  raíz: adentro de la carpeta de la receta se confunde con la prescripción. Mismas
   entradas y mismo perfil dan las mismas huellas.
 
 - **M6 (verificación):** los sellos bajan solos si el firmware declarado no es el

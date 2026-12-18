@@ -225,7 +225,7 @@
   "fCT": "Coordinates and geometries are in order",
   "fCD": "WGS84, no invalid geometries.",
   "fEqT": "Equipment not verified",
-  "fEqD": "Test it parked with the test map before you apply.",
+  "fEqD": "Do the parked test before applying.",
   "ack": "Confirm",
   "verMapa": "Show on the map",
   "verMapaCerrar": "Hide the map",
@@ -263,7 +263,7 @@
   "costNone": "No change in hectares or product.",
   "costSkip": "No change. It is recorded in the log.",
   "xTitle": "Export",
-  "xLead": "Choose where you take it. The test map and the report are always generated.",
+  "xLead": "Choose where you take it. The prescription and the report are always generated.",
   "gateT": "Before exporting",
   "gate1": "Blockers resolved",
   "gate2": "Warnings confirmed",
@@ -274,6 +274,9 @@
   "dShare": "Share",
   "dDl": "Download",
   "destNote": "If your browser cannot write to the USB drive, we download a .zip.",
+  "testPedir": "Also generate the test map",
+  "testSiD": "It goes in the root, never in the prescription folder: these are five toy polygons, and inside the prescription folder somebody could apply them thinking they are the rate.",
+  "testNoD": "Without it you get only the prescription and the report. Ask for it if you are going to do the parked test.",
   "testT": "Test it parked",
   "testD": "Before applying, load the test map on the monitor and check five things.",
   "c1": "It reads the file",
@@ -796,5 +799,5 @@
   "x.ajustesT": "What was adjusted for this equipment",
   "x.informe": "Report (PDF and JSON)",
   "x.deNuevo": "Export again",
-  "x.vaDescarga": "A .zip with everything is downloaded: the prescription, the test map and the report."
+  "x.vaDescarga": "A .zip with the prescription and the report is downloaded."
 }

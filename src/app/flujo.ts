@@ -183,6 +183,11 @@ export type Estado = {
   exportado: boolean;
   destino: Destino;
 
+  /** Si se genera además el mapa de prueba. Apagado: son cinco polígonos de
+      juguete y el que no va a probar parado no tiene por qué llevárselos
+      (Gon, 17-12-2026). */
+  conMapaDePrueba: boolean;
+
   /* Lo que se generó al exportar y qué pasó con la entrega. Vive en memoria y nada
      más: al recargar se pierde, como todo lo demás (regla 1). Está acá y no en la
      pantalla porque el paso 7 vuelve a ofrecer el informe y la hoja. */
@@ -226,6 +231,7 @@ export const ESTADO_INICIAL: Estado = {
   responsable: '',
   exportado: false,
   destino: 'usb',
+  conMapaDePrueba: false,
   salida: null,
   entrega: null,
 };

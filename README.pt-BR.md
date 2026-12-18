@@ -29,11 +29,11 @@ são descobertas com a máquina ligada e alguém esperando.
 
 **Esta ferramenta converte e revisa.** Você carrega o shapefile, escolhe o
 equipamento, e sai o arquivo com a pasta, o nome, a coluna e a unidade que aquele
-equipamento pede, mais um mapa de teste e um relatório de auditoria. Se o arquivo
+equipamento pede, mais um relatório de auditoria. Se o arquivo
 chegou de outra pessoa e você só quer saber se vai funcionar no seu monitor, ele
 revisa sem converter nada.
 
-Antes de deixar você exportar, verifica 15 coisas: o sistema de coordenadas, os nomes
+Antes de deixar você exportar, verifica 33 coisas: o sistema de coordenadas, os nomes
 dos campos, os vértices de cada polígono, as unidades, as doses fora da faixa do
 equipamento, o balanço de produto e o limite do talhão. O que não pode ser verificado
 porque o perfil do equipamento não declara o dado **não conta como aprovado**: é
@@ -58,7 +58,7 @@ nunca tem sinal.
 
 ## Situação
 
-Em construção, e utilizável: a leitura de shapefiles, as 15 regras de auditoria, o
+Em construção, e utilizável: a leitura de shapefiles, as regras de auditoria, o
 limite do talhão (opcional), os reparos com o seu orçamento de erro, o registro
 encadeado, a exportação com o mapa de teste e o relatório em PDF/JSON, a verificação
 de equipamentos, a instalação para uso sem conexão, vários produtos no mesmo arquivo

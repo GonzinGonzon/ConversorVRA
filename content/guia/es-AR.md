@@ -11,7 +11,8 @@ Cargás el mapa y elegís tu equipo. La app lo revisa contra lo que ese equipo p
 
 Si un cambio modifica hectáreas o dosis, ves el costo antes de aplicarlo. Nada de eso se hace solo.
 
-Al final te llevás tres cosas: el archivo para el equipo, un mapa de prueba y un informe.
+Al final te llevás dos cosas: el archivo para el equipo y un informe. Si vas a probar
+parado, marcá la casilla en Exportar y sale también un mapa de prueba.
 
 1. Equipo: elegís máquina, dron o avión, y el modelo.
 2. Archivo: cargás la prescripción.
@@ -151,7 +152,12 @@ Si saltaste un bloqueo, el informe lo muestra arriba de todo.
 
 ## Probá parado {#proba-parado}
 
-Antes de aplicar, con el equipo parado, cargá el mapa de prueba en el monitor y confirmá cinco cosas:
+Esto se hace con el mapa de prueba, que sale solo si lo pedís: en Exportar, marcá
+«Generar también el mapa de prueba». Va a la raíz y nunca a la carpeta de la
+prescripción, porque son cinco polígonos de juguete y ahí adentro alguien los puede
+aplicar creyendo que son la receta.
+
+Con el equipo parado, cargalo en el monitor y confirmá cinco cosas:
 
 1. Lee el archivo.
 2. La columna y la unidad son las correctas.

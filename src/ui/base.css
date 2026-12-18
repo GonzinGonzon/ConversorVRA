@@ -603,6 +603,13 @@ button.tarjeta[aria-pressed='true'] {
 /* El aviso de version nueva. Pegado arriba de TODO y por encima del de calculo:
    era una cinta fina y la gente no lo veia (D-218). El boton va adentro, para que
    se pueda actualizar sin ir a buscar nada. */
+.casilla {
+  display: inline-flex;
+  gap: var(--e1);
+  align-items: center;
+  cursor: pointer;
+}
+
 .franja-version {
   position: sticky;
   top: 0;

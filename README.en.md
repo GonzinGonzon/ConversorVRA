@@ -31,11 +31,11 @@ running and someone waiting.
 
 **This tool converts and reviews.** You load the shapefile, pick the equipment, and
 out comes the file with the folder, the name, the column and the unit that machine
-asks for, plus a test map and an audit report. If somebody sent you the file and you
+asks for, plus an audit report. If somebody sent you the file and you
 only want to know whether it will work on your monitor, it reviews it without
 converting anything.
 
-Before it lets you export, it checks 15 things: the coordinate reference system, the
+Before it lets you export, it checks 33 things: the coordinate reference system, the
 field names, the vertices of each polygon, the units, rates outside the machine's
 range, the product balance, and the field boundary. Whatever cannot be checked
 because the equipment profile does not declare the data **does not count as

@@ -11,7 +11,8 @@ You load the map and pick your equipment. The app checks it against what that eq
 
 If a change alters hectares or rates, you see its cost before it is applied. None of that happens on its own.
 
-At the end you take away three things: the file for the equipment, a test map and a report.
+At the end you take away two things: the file for the equipment and a report. If you
+are going to test it parked, tick the box on Export and a test map comes out too.
 
 1. Equipment: pick machine, drone or plane, and the model.
 2. File: load the prescription.
@@ -151,7 +152,12 @@ If you skipped a blocker, the report shows it at the very top.
 
 ## Test it parked {#proba-parado}
 
-Before applying, with the equipment stopped, load the test map on the monitor and confirm five things:
+This is done with the test map, which only comes out if you ask for it: on Export,
+tick «Also generate the test map». It goes in the root and never in the prescription
+folder, because these are five toy polygons and in there somebody could apply them
+thinking they are the recipe.
+
+With the equipment stopped, load it on the monitor and confirm five things:
 
 1. It reads the file.
 2. The column and the unit are the right ones.

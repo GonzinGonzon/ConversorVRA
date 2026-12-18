@@ -68,6 +68,7 @@ export async function generarSalida(
         : null,
     nombreOriginal: e.lectura?.conjunto.base ?? 'prescripcion',
     columnas: productosDe(e).map((p) => p.columna),
+    conMapaDePrueba: e.conMapaDePrueba,
     ...(limite ? { limite } : {}),
   });
 

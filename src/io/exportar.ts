@@ -120,6 +120,19 @@ export function acortarElLote(
   return `${acortar(lote, paraElLote)}-${sufijo}`;
 }
 
+/** Nombre del mapa de prueba: el sufijo entra siempre, aunque el perfil apriete.
+
+    Si el largo que declara el equipo no da ni para el sufijo corto, se usa el
+    sufijo solo: vale más un nombre feo que dos archivos que se llaman igual. */
+export function nombreDelMapa(base: string, largo: number): string {
+  const largoSufijo = SUFIJO_PRUEBA.length;
+  if (largo <= largoSufijo) return SUFIJO_PRUEBA.slice(0, Math.max(1, largo));
+  return `${acortar(base, largo - largoSufijo)}${SUFIJO_PRUEBA}`;
+}
+
+/** Corto a propósito: tiene que sobrevivir a un perfil que limite a 8 caracteres. */
+const SUFIJO_PRUEBA = '_PRB';
+
 /** Acorta sin cortar al medio de una palabra si se puede. */
 export function acortar(nombre: string, largo: number): string {
   if (nombre.length <= largo) return nombre;
@@ -282,7 +295,12 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
     if (centro) {
       const dosis = [...new Set(op.mapa.dosis.map((d) => d[0]).filter((d): d is number => d !== null && d !== undefined))];
       const prueba = escribirMapaDePrueba(opcionesSegunPerfil(perfil, centro, dosis));
-      const basePrueba = acortar(`${base}_prueba`, largoMaximo ?? 60);
+      /* El sufijo se reserva ANTES de acortar. Con `acortar(`${base}_prueba`, 8)`
+         el sufijo se truncaba entero y el mapa de prueba salía con el MISMO nombre
+         que la receta, una copia en la raíz y otra en la carpeta del equipo: dos
+         shapefile idénticos de nombre, uno con la dosis de verdad y otro con cinco
+         polígonos de juguete. Es justo la confusión que esta opción vino a evitar. */
+      const basePrueba = nombreDelMapa(base, largoMaximo ?? 60);
       /* A la raíz, nunca a la carpeta de la receta: son cinco polígonos de juguete
          y adentro de `Rx` cualquiera los puede aplicar creyendo que es la
          prescripción. */

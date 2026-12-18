@@ -923,6 +923,21 @@ export function Exportar({ e, set, t, idioma, ir }: Props) {
         <h3>{t('testT')}</h3>
         <div>
           <p>{t('testD')}</p>
+          {/* Apagada por defecto. El mapa de prueba son cinco polígonos de juguete
+              y antes salía siempre, metido en la carpeta de la Rx, donde cualquiera
+              podía aplicarlo creyendo que era la receta (Gon, 17-12-2026). Ahora lo
+              pide quien lo va a usar, y va a la raíz. */}
+          <p>
+            <label class="casilla">
+              <input
+                type="checkbox"
+                checked={e.conMapaDePrueba}
+                onChange={(ev) => set({ conMapaDePrueba: ev.currentTarget.checked })}
+              />{' '}
+              {t('testPedir')}
+            </label>
+          </p>
+          <p class="apoyo">{t(e.conMapaDePrueba ? 'testSiD' : 'testNoD')}</p>
           <ol>
             <li>{t('c1')}</li>
             <li>{t('c2')}</li>

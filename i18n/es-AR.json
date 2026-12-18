@@ -225,7 +225,7 @@
   "fCT": "Coordenadas y geometrías en orden",
   "fCD": "WGS84, sin geometrías inválidas.",
   "fEqT": "Equipo sin verificar",
-  "fEqD": "Probá parado con el mapa de prueba antes de aplicar.",
+  "fEqD": "Probá parado antes de aplicar.",
   "ack": "Confirmar",
   "verMapa": "Ver en el mapa",
   "verMapaCerrar": "Ocultar el mapa",
@@ -263,7 +263,7 @@
   "costNone": "Sin cambios en hectáreas ni producto.",
   "costSkip": "Sin cambios. Queda registrado en la bitácora.",
   "xTitle": "Exportar",
-  "xLead": "Elegí a dónde lo llevás. Siempre se generan el mapa de prueba y el informe.",
+  "xLead": "Elegí a dónde lo llevás. Siempre se generan la prescripción y el informe.",
   "gateT": "Antes de exportar",
   "gate1": "Bloqueos resueltos",
   "gate2": "Advertencias confirmadas",
@@ -274,6 +274,9 @@
   "dShare": "Compartir",
   "dDl": "Descargar",
   "destNote": "Si tu navegador no puede escribir en el pendrive, descargamos un .zip.",
+  "testPedir": "Generar también el mapa de prueba",
+  "testSiD": "Va en la raíz, nunca en la carpeta de la prescripción: son cinco polígonos de juguete y adentro de la carpeta de la receta alguien los puede aplicar creyendo que son la dosis.",
+  "testNoD": "Sin él salen solo la prescripción y el informe. Pedilo si vas a hacer la prueba parado.",
   "testT": "Probá parado",
   "testD": "Antes de aplicar, cargá el mapa de prueba en el monitor y revisá cinco cosas.",
   "c1": "Lee el archivo",
@@ -796,5 +799,5 @@
   "x.ajustesT": "Qué se ajustó para este equipo",
   "x.informe": "Informe (PDF y JSON)",
   "x.deNuevo": "Exportar de nuevo",
-  "x.vaDescarga": "Se baja un .zip con todo: la prescripción, el mapa de prueba y el informe."
+  "x.vaDescarga": "Se baja un .zip con la prescripción y el informe."
 }

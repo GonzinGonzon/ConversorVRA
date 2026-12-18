@@ -33,7 +33,7 @@ async function mapaDeEjemplo(cuantos = 40): Promise<Mapa> {
 /** Vuelve a leer lo exportado con el mismo lector que usa la app. */
 async function volverALeer(archivos: { ruta: string; datos: Uint8Array }[], base: string) {
   const entradas = archivos
-    .filter((a) => a.ruta.includes(base) && !a.ruta.includes('_prueba'))
+    .filter((a) => a.ruta.includes(base) && !a.ruta.includes('_PRB'))
     .map((a) => ({ nombre: a.ruta.split('/').pop() as string, datos: a.datos }));
   return leerEntradas(entradas, { area: AREA });
 }
@@ -159,7 +159,7 @@ describe('misma entrada, mismas salidas y mismas huellas', () => {
     const op = { mapa: m, perfil: null, fecha: new Date('2026-12-06T12:00:00'), nombreOriginal: 'x', columnas: ['dosis'], conMapaDePrueba: true };
     const a = await exportar(op);
     const b = await exportar(op);
-    const dePrueba = (e: typeof a) => e.archivos.filter((x) => x.ruta.includes('_prueba'));
+    const dePrueba = (e: typeof a) => e.archivos.filter((x) => x.ruta.includes('_PRB'));
     expect(dePrueba(a).map((x) => x.huella)).toEqual(dePrueba(b).map((x) => x.huella));
     expect(dePrueba(a).length).toBeGreaterThan(0);
   });
@@ -344,7 +344,7 @@ describe('el mapa de prueba responde las cinco preguntas de docs/01 §8', () => 
   it('se lee con el mismo lector', async () => {
     const m = await mapaDeEjemplo(5);
     const e = await exportar({ mapa: m, perfil: null, fecha: new Date('2026-12-06T12:00:00'), nombreOriginal: 'lote', columnas: ['dosis'], conMapaDePrueba: true });
-    const prueba = e.archivos.filter((a) => a.ruta.includes('_prueba'));
+    const prueba = e.archivos.filter((a) => a.ruta.includes('_PRB'));
     const leido = await leerEntradas(
       prueba.map((a) => ({ nombre: a.ruta.split('/').pop() as string, datos: a.datos })),
       { area: AREA },
@@ -448,9 +448,9 @@ describe('el limite y el mapa de prueba no entran a la carpeta de la receta', ()
     const perfil = { ...PERFIL_COMPLETO, salida: { ...PERFIL_COMPLETO.salida, largoNombre: 60 } };
     const base = { mapa: m, perfil, fecha: new Date('2026-12-06T12:00:00'), nombreOriginal: 'lote', columnas: ['dosis'] };
     const sin = await exportar(base);
-    expect(sin.archivos.some((a) => a.ruta.includes('_prueba'))).toBe(false);
+    expect(sin.archivos.some((a) => a.ruta.includes('_PRB'))).toBe(false);
     const con = await exportar({ ...base, conMapaDePrueba: true });
-    const prueba = con.archivos.filter((a) => a.ruta.includes('_prueba'));
+    const prueba = con.archivos.filter((a) => a.ruta.includes('_PRB'));
     expect(prueba.length).toBeGreaterThan(0);
     for (const a of prueba) expect(a.ruta).not.toContain('/');
   });
