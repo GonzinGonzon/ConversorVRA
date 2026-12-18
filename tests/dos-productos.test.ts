@@ -55,6 +55,7 @@ const SEGUNDO: Producto = {
   columna: 'Ferti',
   unidad: 'kg/ha',
   distanciaSurco: null,
+  incremento: null,
   clase: 'producto',
   fueraDeZona: 0,
   totalEsperado: null,

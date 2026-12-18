@@ -85,6 +85,26 @@ export function areaDelRegistro(r: Registro): number {
 
 export const aHectareas = (m2: number): number => m2 / 10000;
 
+/** Perímetro de un registro en metros, sumando todos sus anillos.
+
+    Aproximación plana con corrección por latitud: a la escala de un lote (cientos
+    de metros) la diferencia contra la elipsoide es despreciable, y lo que se hace
+    con esto es comparar contra un ancho de botalón, no medir un alambrado. */
+export function perimetroDelRegistro(r: Registro): number {
+  let m = 0;
+  for (const anillo of r.anillos) {
+    for (let i = 1; i < anillo.length; i++) {
+      const a = anillo[i - 1] as readonly [number, number];
+      const b = anillo[i] as readonly [number, number];
+      const latMedia = (((a[1] as number) + (b[1] as number)) / 2) * (Math.PI / 180);
+      const dx = ((b[0] as number) - (a[0] as number)) * 111320 * Math.cos(latMedia);
+      const dy = ((b[1] as number) - (a[1] as number)) * 110540;
+      m += Math.hypot(dx, dy);
+    }
+  }
+  return m;
+}
+
 export type Caja = { minX: number; minY: number; maxX: number; maxY: number };
 
 export function cajaDe(registros: readonly Registro[]): Caja | null {

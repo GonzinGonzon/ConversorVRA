@@ -97,6 +97,7 @@ async function estado(extra: Partial<Estado> = {}): Promise<Estado> {
     unidad: 'sem/ha',
     clase: 'producto',
     distanciaSurco: SURCO,
+    incremento: null,
     fueraDeZona: 0,
     ...extra,
   };
@@ -275,6 +276,7 @@ describe('la reparación «convertir unidad»', () => {
         columna: 'ID',
         unidad: 'kg/ha',
         distanciaSurco: null,
+        incremento: null,
         clase: 'producto',
         fueraDeZona: 0,
         totalEsperado: null,

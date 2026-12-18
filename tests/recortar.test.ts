@@ -298,6 +298,7 @@ describe('F-R17: si una reparación hace saltar otra regla, se avisa antes', () 
       limite: { clase: 'no-cargado' as const },
       solapes: [],
       midiendoLimite: false,
+      anchoDeTrabajo: null,
       columna: 'dosis',
       resumen: resumirColumna(l, 'dosis'),
       unidad: 'L/ha',
@@ -313,11 +314,13 @@ describe('F-R17: si una reparación hace saltar otra regla, se avisa antes', () 
       salteados: new Set<string>(),
       modoExperto: false,
       distanciaSurco: null,
+      incremento: null,
       productos: [
         {
           columna: 'dosis',
           unidad: 'L/ha',
           distanciaSurco: null,
+          incremento: null,
           clase: 'mezcla' as const,
           fueraDeZona: 0,
           totalEsperado: null,

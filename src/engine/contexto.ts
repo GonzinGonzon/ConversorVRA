@@ -30,6 +30,12 @@ export type Motivo =
   | 'solapes-calculandose'
   /** La prescripción todavía se está midiendo contra el límite (D-216). */
   | 'limite-midiendose'
+  /** La persona no cargó el ancho de trabajo, que no sale de ningún perfil
+      porque depende del implemento y no del monitor (D-222). */
+  | 'falta-ancho'
+  /** La persona no cargó el escalón del controlador de caudal, que tampoco es del
+      monitor: es de otro aparato (D-222). */
+  | 'falta-incremento'
   | 'limite-descartado';
 
 /* ---------- el límite del lote ---------- */
@@ -71,6 +77,12 @@ export type Producto = {
   columna: string;
   unidad: string;
   distanciaSurco: number | null;
+  /** El escalón de dosis del controlador de caudal, en la unidad del producto.
+      Lo escribe la persona por trabajo y NUNCA sale de un perfil: no es una
+      propiedad del modelo de monitor sino un ajuste del controlador, que es otro
+      aparato y se configura por máquina (D-222). `null` = no lo cargó, y M03
+      queda no evaluada. */
+  incremento: number | null;
   clase: 'mezcla' | 'producto';
   fueraDeZona: number | null;
   totalEsperado: number | null;
@@ -109,6 +121,11 @@ export type Contexto = {
       cuando todavía no se midió, y las reglas tienen que decir cuál de las dos
       pasó: una es un problema del archivo y la otra es esperar un segundo. */
   midiendoLimite: boolean;
+
+  /** Ancho de trabajo en metros, el del botalón o la barra. Lo escribe la persona
+      por trabajo: depende del implemento, no del monitor (D-222). `null` = no lo
+      cargó, y M01 queda no evaluada. */
+  anchoDeTrabajo: number | null;
 
   /** Todos los productos de la operación, en orden. Siempre hay al menos uno. */
   productos: readonly Producto[];

@@ -111,6 +111,7 @@ async function contexto(
     columna: 'dosis',
     unidad: 'L/ha',
     distanciaSurco: null,
+    incremento: null,
     clase: 'mezcla' as const,
     fueraDeZona: 0,
     totalEsperado: null,
@@ -128,6 +129,7 @@ async function contexto(
     perfil: null,
     limite,
     midiendoLimite: false,
+    anchoDeTrabajo: null,
     solapes:
       mapa.registros.length > 1
         ? buscarSolapes(medicion, mapa.registros.map((r) => r.numero), mapa.dosis)

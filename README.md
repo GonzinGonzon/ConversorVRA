@@ -32,10 +32,12 @@ sale el archivo con la carpeta, el nombre, la columna y la unidad que ese equipo
 pide, más un informe de auditoría. Si el archivo te lo mandaron
 y solo querés saber si va a andar en tu monitor, lo revisa sin convertir nada.
 
-Antes de dejarte exportar revisa 33 cosas: el sistema de coordenadas, los nombres de
+Antes de dejarte exportar revisa 35 cosas: el sistema de coordenadas, los nombres de
 los campos, los vértices de cada polígono, las unidades, las dosis fuera del rango
-del equipo, el balance de producto y el límite del lote. Once de esas 33 miran el
-límite, así que corren solo si lo cargás. Lo que no se puede verificar
+del equipo, el balance de producto y el límite del lote. Once de esas 35 miran el
+límite, así que corren solo si lo cargás, y dos piden un dato que no sale de ningún
+perfil —el ancho de trabajo y el escalón del controlador de caudal— porque dependen
+del implemento y de la máquina, no del modelo de monitor. Lo que no se puede verificar
 porque el perfil del equipo no declara el dato **no cuenta como aprobado**: se
 informa aparte. Y ninguna reparación que cambie una superficie o una dosis se aplica
 sola: se muestra el antes, el después y el cambio, y la aplicás vos.

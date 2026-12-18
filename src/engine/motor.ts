@@ -29,6 +29,8 @@ const CLAVE_MOTIVO = {
   'sin-superficie': 'noEvalSinSup',
   'solapes-calculandose': 'noEvalCalc',
   'limite-midiendose': 'noEvalMide',
+  'falta-ancho': 'noEvalAncho',
+  'falta-incremento': 'noEvalPaso',
   'limite-descartado': 'noEvalDesc',
 } as const;
 

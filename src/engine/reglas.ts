@@ -7,10 +7,10 @@
    motor junta todas y las informa. Dar por buena una regla que no se pudo correr
    sería mentir sobre lo que se revisó. */
 
-import { nada, noSePuede, soloHallazgos, type Contexto, type Regla } from './contexto';
+import { nada, noEvaluada, noSePuede, soloHallazgos, type Contexto, type Regla } from './contexto';
 import { delProducto } from './mapa';
 import { ES_NUMERICO } from '../io/dbf';
-import { aHectareas, areaDelRegistro, revisarGeometria } from '../io/geometria';
+import { aHectareas, areaDelRegistro, perimetroDelRegistro, revisarGeometria } from '../io/geometria';
 import { clasificarDatum } from '../io/datums';
 import { baseDe, factorDelTotal, sePuedeConvertir } from '../config/unidades';
 import type { FormatoSalida, UnidadLimite } from '../profiles/esquema';
@@ -267,6 +267,16 @@ const G06: Regla = {
   },
 };
 
+/** Un número para mostrar, con coma decimal y sin ceros de relleno.
+
+    La coma está fija, igual que en el resto del motor: los textos de las reglas se
+    escribieron así desde el principio. Es una deuda chica para el inglés, anotada
+    como tal y no para resolver acá. */
+const num = (n: number): string => {
+  const t = Number.isInteger(n) ? String(n) : String(Number(n.toFixed(4)));
+  return t.replace('.', ',');
+};
+
 /* ---------- A04: contraste entre zonas ---------- */
 /* Solo informa (docs/01 §5, P-26). No hay umbral y no lo inventamos: cuánto
    contraste es «mucho» depende del cultivo, del insumo y del criterio de quien
@@ -298,7 +308,7 @@ const A04: Regla = {
         sev: 'informa',
         titulo: 'rA04T',
         detalle: 'rA04ceroD',
-        vars: { n: dosis.length, max: `${max} ${c.unidad}` },
+        vars: { n: dosis.length, max: `${num(max)} ${c.unidad}` },
         seConfirma: false,
       });
     }
@@ -312,8 +322,8 @@ const A04: Regla = {
       vars: {
         veces: veces.toFixed(1).replace('.', ','),
         n: dosis.length,
-        min: `${min} ${c.unidad}`,
-        max: `${max} ${c.unidad}`,
+        min: `${num(min)} ${c.unidad}`,
+        max: `${num(max)} ${c.unidad}`,
       },
       seConfirma: false,
     });
@@ -380,6 +390,110 @@ const M02: Regla = {
       seConfirma: true,
       resolverEn: 'reparaciones',
       resolverCon: 'seeRep',
+    });
+  },
+};
+
+/* ---------- M01: zonas más angostas que una pasada ---------- */
+/* El equipo aplica de a pasadas. Una zona más angosta que el botalón no se puede
+   aplicar a su propia dosis: la máquina la cubre junto con lo que tiene al lado y
+   lo que sale es un promedio que no está en ningún lado del mapa.
+
+   El ancho lo escribe la persona porque NO es del monitor: una misma pantalla
+   maneja un botalón de 24 metros o uno de 36 (D-222). Sin ancho, no evaluada.
+
+   **Cómo se estima el ancho de una zona.** Con `2·área / perímetro`. Para una
+   franja larga eso da exactamente su ancho, que es el caso que importa. Para una
+   zona compacta da alrededor de la mitad de su diámetro, así que avisa de más
+   cerca del umbral. Se eligió errar para ese lado: una zona compacta del tamaño
+   de una pasada también es justa, y esto advierte, no bloquea. */
+const M01: Regla = {
+  id: 'M01',
+  porProducto: true,
+  que: 'no haya zonas más angostas que el ancho de trabajo',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    const ancho = c.anchoDeTrabajo;
+    if (ancho === null || !(ancho > 0)) return noEvaluada('M01', 'falta-ancho');
+
+    let angostas = 0;
+    let haAngostas = 0;
+    let haTotal = 0;
+    let masAngosta = Infinity;
+    for (let i = 0; i < c.mapa.registros.length; i++) {
+      const d = (c.mapa.dosis[i] ?? [])[c.indiceProducto];
+      if (d === null || d === undefined) continue;
+      const r = c.mapa.registros[i] as Registro;
+      const m2 = Math.abs(areaDelRegistro(r));
+      const per = perimetroDelRegistro(r);
+      haTotal += aHectareas(m2);
+      if (per <= 0) continue;
+      const anchoDeLaZona = (2 * m2) / per;
+      if (anchoDeLaZona >= ancho) continue;
+      angostas++;
+      haAngostas += aHectareas(m2);
+      masAngosta = Math.min(masAngosta, anchoDeLaZona);
+    }
+
+    if (angostas === 0 || haTotal === 0) return nada;
+    return soloHallazgos({
+      id: 'M01',
+      sev: 'advierte',
+      titulo: 'rM01T',
+      detalle: 'rM01D',
+      vars: {
+        n: angostas,
+        total: c.mapa.registros.length,
+        ancho: `${num(ancho)} m`,
+        min: `${num(Number(masAngosta.toFixed(1)))} m`,
+        pct: `${((haAngostas / haTotal) * 100).toFixed(0)} %`,
+      },
+      seConfirma: true,
+    });
+  },
+};
+
+/* ---------- M03: dosis que el controlador no puede dar ---------- */
+/* El controlador de caudal se mueve de a escalones. Una dosis que cae entre dos
+   escalones la redondea, así que lo aplicado no es lo que dice el mapa.
+
+   El escalón lo escribe la persona: el manual del Trimble CFX-750 dice que las
+   dosis tienen que coincidir con los pasos «del controlador Rawson», que es otro
+   aparato, y en los manuales de control de siembra el incremento aparece como
+   ajuste configurable (D-222). Sin escalón, no evaluada. */
+const M03: Regla = {
+  id: 'M03',
+  porProducto: true,
+  que: 'las dosis caigan justo en un escalón del controlador',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    const paso = c.productos[c.indiceProducto]?.incremento ?? null;
+    if (paso === null || !(paso > 0)) return noEvaluada('M03', 'falta-incremento');
+
+    const reparto = delProducto(c.cifras, c.indiceProducto).repartoDosis;
+    const fuera: number[] = [];
+    for (const dosis of reparto.keys()) {
+      /* En coma flotante 0,3 / 0,1 no da 3 exacto. La tolerancia relativa evita
+         marcar una dosis que en realidad cae justo. */
+      const veces = dosis / paso;
+      const resto = Math.abs(veces - Math.round(veces));
+      if (resto > 1e-6) fuera.push(dosis);
+    }
+
+    if (fuera.length === 0) return nada;
+    fuera.sort((a, b) => a - b);
+    return soloHallazgos({
+      id: 'M03',
+      sev: 'advierte',
+      titulo: 'rM03T',
+      detalle: 'rM03D',
+      vars: {
+        n: fuera.length,
+        total: reparto.size,
+        paso: `${num(paso)} ${c.unidad}`,
+        cuales: fuera.slice(0, 4).map(num).join(', ') + (fuera.length > 4 ? '…' : ''),
+      },
+      seConfirma: true,
     });
   },
 };
@@ -1021,6 +1135,8 @@ export const REGLAS: readonly Regla[] = [
   A03,
   A04,
   M02,
+  M01,
+  M03,
   A06,
   VERIFICACION,
 ];

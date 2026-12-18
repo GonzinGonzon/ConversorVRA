@@ -16,7 +16,10 @@ parado, marcá la casilla en Exportar y sale también un mapa de prueba.
 
 1. Equipo: elegís máquina, dron o avión, y el modelo.
 2. Archivo: cargás la prescripción.
-3. Datos: confirmás columna, unidad y qué representa la dosis.
+3. Datos: confirmás columna, unidad y qué representa la dosis. Acá también podés
+   cargar, si querés, el ancho de trabajo y el escalón de tu controlador de caudal:
+   con esos dos la app revisa dos cosas más. Si los dejás vacíos no pasa nada, esas
+   dos quedan sin revisar y el informe lo dice.
 4. Revisión: leés lo que encontramos.
 5. Reparaciones: aceptás o rechazás cada propuesta.
 6. Exportar: elegís a dónde lo llevás.

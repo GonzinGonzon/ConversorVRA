@@ -33,7 +33,7 @@ equipamento pede, mais um relatório de auditoria. Se o arquivo
 chegou de outra pessoa e você só quer saber se vai funcionar no seu monitor, ele
 revisa sem converter nada.
 
-Antes de deixar você exportar, verifica 33 coisas: o sistema de coordenadas, os nomes
+Antes de deixar você exportar, verifica 35 coisas: o sistema de coordenadas, os nomes
 dos campos, os vértices de cada polígono, as unidades, as doses fora da faixa do
 equipamento, o balanço de produto e o limite do talhão. O que não pode ser verificado
 porque o perfil do equipamento não declara o dado **não conta como aprovado**: é

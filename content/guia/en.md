@@ -16,7 +16,10 @@ are going to test it parked, tick the box on Export and a test map comes out too
 
 1. Equipment: pick machine, drone or plane, and the model.
 2. File: load the prescription.
-3. Data: confirm the column, the unit and what the rate represents.
+3. Data: confirm the column, the unit and what the rate represents. Here you can
+   also enter, if you want, the working width and your rate controller's step: with
+   those two the app checks two more things. Leave them empty and nothing happens,
+   those two go unchecked and the report says so.
 4. Review: read what we found.
 5. Repairs: accept or reject each proposal.
 6. Export: choose where you take it.

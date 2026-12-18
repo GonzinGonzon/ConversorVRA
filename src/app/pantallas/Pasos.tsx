@@ -308,6 +308,26 @@ export function Datos({ e, set, t, idioma }: Props) {
         </p>
       ) : null}
 
+      {/* El ancho va una sola vez y no por producto: es de la máquina. Lo escribe la
+          persona porque depende del implemento, no del modelo de monitor: una misma
+          pantalla maneja un botalón de 24 metros o uno de 36 (D-222). Vacío es una
+          respuesta válida y M01 queda no evaluada. */}
+      <label class="campo">
+        <span>{t('fAncho')}</span>
+        <input
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="any"
+          value={e.anchoDeTrabajo ?? ''}
+          onInput={(ev) => {
+            const v = ev.currentTarget.value;
+            set({ anchoDeTrabajo: v === '' ? null : Number(v) });
+          }}
+        />
+        <span class="apoyo">{t('fAnchoNota')}</span>
+      </label>
+
       {productos.map((p, i) => (
         <CamposDeProducto key={i} e={e} set={set} t={t} idioma={idioma} p={p} i={i} varios={varios} />
       ))}
@@ -325,6 +345,7 @@ export function Datos({ e, set, t, idioma }: Props) {
                      la declara la persona, y hasta entonces P09 bloquea. */
                   unidad: '',
                   distanciaSurco: null,
+                  incremento: null,
                   clase: 'producto',
                   fueraDeZona: null,
                   totalEsperado: null,
@@ -467,6 +488,28 @@ function CamposDeProducto({
             }}
           />
           <span class="apoyo">{t('fSurcoNota')}</span>
+        </label>
+      ) : null}
+
+      {/* El escalón del controlador de caudal. Lo escribe la persona y NUNCA sale de
+          un perfil: no es del modelo de monitor sino del controlador, que es otro
+          aparato y se configura por máquina (D-222). Vacío es una respuesta válida:
+          M03 queda no evaluada, que es distinto de aprobada. */}
+      {p.unidad ? (
+        <label class="campo">
+          <span>{t('fIncremento')}</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="any"
+            value={p.incremento ?? ''}
+            onInput={(ev) => {
+              const v = ev.currentTarget.value;
+              cambiar({ incremento: v === '' ? null : Number(v) });
+            }}
+          />
+          <span class="apoyo">{t('fIncrementoNota')}</span>
         </label>
       ) : null}
 
@@ -1202,6 +1245,7 @@ export function Cierre({ e, t, ir, idioma, set }: Props) {
               conversion: null,
               salteados: new Set(),
               distanciaSurco: null,
+              incremento: null,
               bitacora: [],
               errorArchivo: null,
               crsDeclarado: null,

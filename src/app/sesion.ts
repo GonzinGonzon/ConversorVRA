@@ -48,9 +48,11 @@ type Guardado = {
   tipo: Estado['tipo'];
   equipo: string | null;
   firmware: string;
+  anchoDeTrabajo: number | null;
   columna: string;
   unidad: string;
   distanciaSurco: number | null;
+  incremento: number | null;
   clase: Estado['clase'];
   fueraDeZona: number | null;
   totalEsperado: number | null;
@@ -94,9 +96,11 @@ export function guardarSesion(e: Estado): void {
       tipo: e.tipo,
       equipo: e.equipo,
       firmware: e.firmware,
+      anchoDeTrabajo: e.anchoDeTrabajo,
       columna: e.columna,
       unidad: e.unidad,
       distanciaSurco: e.distanciaSurco,
+      incremento: e.incremento,
       clase: e.clase,
       fueraDeZona: e.fueraDeZona,
       totalEsperado: e.totalEsperado,
@@ -159,9 +163,11 @@ export function estadoAlArrancar(): Estado {
     tipo: g.tipo === 'maquina' || g.tipo === 'dron' || g.tipo === 'avion' ? g.tipo : null,
     equipo,
     firmware: texto(g.firmware) ?? ESTADO_INICIAL.firmware,
+    anchoDeTrabajo: numero(g.anchoDeTrabajo),
     columna: texto(g.columna) ?? ESTADO_INICIAL.columna,
     unidad: texto(g.unidad) ?? ESTADO_INICIAL.unidad,
     distanciaSurco: numero(g.distanciaSurco),
+    incremento: numero(g.incremento),
     clase: g.clase === 'producto' ? 'producto' : 'mezcla',
     fueraDeZona: numero(g.fueraDeZona),
     totalEsperado: numero(g.totalEsperado),
@@ -187,6 +193,7 @@ function producto(v: unknown): Estado['producto2'] {
     columna: p['columna'],
     unidad: p['unidad'],
     distanciaSurco: numero(p['distanciaSurco']),
+    incremento: numero(p['incremento']),
     clase: p['clase'] === 'producto' ? 'producto' : 'mezcla',
     fueraDeZona: numero(p['fueraDeZona']),
     totalEsperado: numero(p['totalEsperado']),

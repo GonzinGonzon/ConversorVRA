@@ -317,7 +317,15 @@ describe('las reglas declaran el dato que miran', () => {
     };
     const c = await contextoDeEjemplo(vacio);
     for (const r of sinLimite) {
-      const campos = r.evaluar(c).noVerificables.map((x) => x.campo);
+      /* Solo los que nombran un campo de perfil. Desde D-222 hay reglas que quedan
+         no evaluadas por un dato que NO sale de ningún perfil: M01 pide el ancho de
+         trabajo y M03 el escalón del controlador, que dependen del implemento y del
+         controlador de caudal y los escribe la persona. Esos no tienen `campo`, y
+         contarlos acá haría fallar un invariante que es sobre el perfil. */
+      const campos = r
+        .evaluar(c)
+        .noVerificables.map((x) => x.campo)
+        .filter((x): x is NonNullable<typeof x> => x !== undefined);
       if (r.pideDelPerfil?.length) {
         expect(campos, `${r.id} declara ${r.pideDelPerfil.join(', ')} y no lo informa`).toEqual(
           [...r.pideDelPerfil],

@@ -89,6 +89,7 @@ describe('lo que se guarda y lo que vuelve', () => {
       columna: 'Ferti',
       unidad: 'kg/ha',
       distanciaSurco: null,
+      incremento: null,
       clase: 'producto' as const,
       fueraDeZona: null,
       totalEsperado: 900,

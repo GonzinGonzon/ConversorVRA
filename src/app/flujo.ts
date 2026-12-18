@@ -120,6 +120,10 @@ export type Estado = {
   /** CRS que declaró la persona cuando falta el .prj. La app nunca lo deduce. */
   crsDeclarado: Crs | null;
 
+  /** Ancho de trabajo en metros. Lo escribe la persona: depende del implemento y
+      no del modelo de monitor (D-222). */
+  anchoDeTrabajo: number | null;
+
   /** El límite del lote es opcional (D-46): sin él todo funciona y las reglas que
       lo necesitan quedan no evaluadas. */
   limite: EstadoLimite;
@@ -129,6 +133,9 @@ export type Estado = {
   /** Distanciamiento entre surcos en cm. Solo se usa si la dosis está por metro de
       surco (sem/m): es lo que dice cuántos metros de surco entran en una hectárea. */
   distanciaSurco: number | null;
+  /** Escalón de dosis del controlador de caudal, en la unidad del producto. Lo
+      escribe la persona: es del controlador, no del monitor (D-222). */
+  incremento: number | null;
   /** La columna indica mezcla (caldo) o producto. Cambia todos los totales. */
   clase: 'mezcla' | 'producto';
   /** Dosis fuera de zona. null = sin definir, y eso genera una advertencia. */
@@ -204,6 +211,7 @@ export const ESTADO_INICIAL: Estado = {
   equipo: null,
   perfilPropio: null,
   firmware: '',
+  anchoDeTrabajo: null,
   lectura: null,
   esEjemplo: false,
   retomada: false,
@@ -214,6 +222,7 @@ export const ESTADO_INICIAL: Estado = {
   columna: 'dosis',
   unidad: 'L/ha',
   distanciaSurco: null,
+  incremento: null,
   clase: 'mezcla',
   fueraDeZona: null,
   totalEsperado: null,
@@ -263,6 +272,7 @@ export const ESTADO_INICIAL: Estado = {
 export const paraOtroEquipo = (): Partial<Estado> => ({
   equipo: null,
   firmware: '',
+  anchoDeTrabajo: null,
   mapa: null,
   aplicadas: [],
   conversion: null,
