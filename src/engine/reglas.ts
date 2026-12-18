@@ -263,6 +263,59 @@ const G06: Regla = {
   },
 };
 
+/* ---------- A04: contraste entre zonas ---------- */
+/* Solo informa (docs/01 §5, P-26). No hay umbral y no lo inventamos: cuánto
+   contraste es «mucho» depende del cultivo, del insumo y del criterio de quien
+   prescribe, y esta herramienta no aconseja. Lo que hace es poner el número
+   adelante, que es lo que nadie mira hasta que la aplicación ya salió.
+
+   Por qué importa: una prescripción de 1 a 3 L/ha le pide al controlador que
+   triplique el caudal entre zona y zona. Con poco contraste, en cambio, la
+   variable quizá no justifique el trabajo. Las dos cosas se ven en un número. */
+const A04: Regla = {
+  id: 'A04',
+  porProducto: true,
+  que: 'cuánto se separan la dosis más alta y la más baja',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    const reparto = delProducto(c.cifras, c.indiceProducto).repartoDosis;
+    const dosis = [...reparto.keys()].sort((a, b) => a - b);
+    /* Con una sola dosis no hay contraste del que hablar, y decirlo sería ruido:
+       que la prescripción tenga una sola clase ya lo dice G05. */
+    if (dosis.length < 2) return nada;
+    const min = dosis[0] as number;
+    const max = dosis[dosis.length - 1] as number;
+
+    /* Con una zona en cero el contraste no es un número: es «hay superficie que no
+       se aplica». Dividir por cero daría infinito y eso no se le muestra a nadie. */
+    if (min <= 0) {
+      return soloHallazgos({
+        id: 'A04',
+        sev: 'informa',
+        titulo: 'rA04T',
+        detalle: 'rA04ceroD',
+        vars: { n: dosis.length, max: `${max} ${c.unidad}` },
+        seConfirma: false,
+      });
+    }
+
+    const veces = max / min;
+    return soloHallazgos({
+      id: 'A04',
+      sev: 'informa',
+      titulo: 'rA04T',
+      detalle: 'rA04D',
+      vars: {
+        veces: veces.toFixed(1).replace('.', ','),
+        n: dosis.length,
+        min: `${min} ${c.unidad}`,
+        max: `${max} ${c.unidad}`,
+      },
+      seConfirma: false,
+    });
+  },
+};
+
 /* ---------- P01: dónde va el archivo ---------- */
 /* La app genera la carpeta al exportar (M5), así que acá no puede fallar: lo único
    útil es decir dónde va, o avisar que el perfil no lo declara. */
@@ -898,6 +951,7 @@ export const REGLAS: readonly Regla[] = [
   M05,
   A01,
   A03,
+  A04,
   A06,
   VERIFICACION,
 ];
