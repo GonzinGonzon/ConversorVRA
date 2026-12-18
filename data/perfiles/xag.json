@@ -1,6 +1,6 @@
 {
   "id": "xag",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "marca": "XAG",
   "modelos": [
     "P150",
@@ -44,6 +44,13 @@
       "nombre": "Agremo, cómo armar un mapa VRA para dron pulverizador XAG",
       "enlace": "https://agremo.com/documentation/how-to-create-a-vra-map-in-agremo-for-xag-spraying-drone",
       "nota": "La más específica de las que se encontraron, y la que explica la contradicción. El paquete que exporta trae «SHP and RX files» Y una «XAG folder containing the required KML and JSON files for the spraying mission»: el shapefile sale, pero lo que la MISIÓN usa es el KML+JSON de esa carpeta. De acá salen también la carpeta «XAG» y los tres límites, y acá están atribuidos al dron y no al exportador: «set the tile size to 5x5 meters and up to 3 zones, as this is required for compatibility with their spraying system» y «XAG drones support spraying missions of up to 33 hectares». No dice cómo llega el archivo al equipo ni nombra modelos."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "XAG, manuales oficiales del P150 2024, del P100 Pro 2023 y del control ARC3 Pro",
+      "enlace": "https://www.xa.com/service/downloads",
+      "fecha": "2024",
+      "nota": "HALLAZGO NEGATIVO, y vale la pena dejarlo escrito para no volver a buscar: los tres manuales se bajaron y se les extrajo el texto, y NINGUNO menciona 处方图 (mapa de prescripción) ni una sola vez. Tampoco 导入 (importar), ni una extensión de archivo, ni tarjeta de memoria. La página de descargas de XAG no publica ningún documento sobre prescripciones ni manual de la app XAG One. Lo único que XAG dice en su propio sitio es, en la página del P60: «Prescription Map / Variable-Rate Application on Demand» con la nota «*Compatible with VRA maps from PIX4Dfields», sin nombrar formato; y en su gacetilla, «the new export format from PIX4Dfields», tampoco nombrado. O sea que XAG no documenta el formato de la prescripción en ningún idioma. Un detalle que sí aclaran los manuales en chino: el «变量喷洒» del ARC3 Pro es caudal variable SEGÚN LA VELOCIDAD DE VUELO, que es otra cosa distinta de la dosis variable por mapa; conviene no confundirlos."
     },
     {
       "tipo": "guia-de-formatos",
