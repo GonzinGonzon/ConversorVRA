@@ -1,0 +1,44 @@
+{
+  "id": "xag",
+  "version": "0.1.0",
+  "marca": "XAG",
+  "modelos": ["P150", "P100H 2022", "P100H Pro 2023", "V50H 2023"],
+  "tipo": "dron",
+  "operaciones": ["pulverizacion"],
+  "salida": {
+    "etiqueta": "XAG",
+    "formatos": ["kml", "json"],
+    "medio": ["nube"]
+  },
+  "geometria": {},
+  "atributos": {
+    "unidad": "L/ha"
+  },
+  "ceroYFueraDeZona": {
+    "aceptaCero": true
+  },
+  "requisitosExternos": [
+    "App XAG ONE V5.8 o superior: sin eso no hay función VRA",
+    "La prescripción se sube a la plataforma XAG FMS (nf.xa.com, o nf-us.xa.com en EE.UU.) y desde ahí se sincroniza a la app. No se carga por tarjeta",
+    "El formato con el que Pix4D exporta para XAG admite hasta 3 dosis distintas",
+    "El formato con el que Pix4D exporta para XAG admite hasta 33 ha",
+    "Las misiones VRA de XAG no admiten un límite con varios polígonos"
+  ],
+  "fuentes": [
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Pix4D, mapas de pulverización dirigida para drones XAG",
+      "enlace": "https://support.pix4d.com/hc/en-us/articles/12451352818973",
+      "nota": "De acá salen todos los campos. Formatos: «XAG boundary mission … Exported file: KML» y «XAG VRA mission … Exported files: KML and JSON»; el shapefile NO figura para XAG, solo para DJI Agras, TopXGun, EAVision y Talos. Modelos: «Compatible models: P150, P100H 2022, P100H Pro 2023, V50H 2023» para VRA (para la misión de límite dice «all models», por eso los modelos de acá son los de VRA). Medio: «Select Import prescription map. Click Upload and select the JSON file», en la plataforma XAG FMS, y después «Import App» para sincronizar; no se menciona tarjeta en ningún lado. Dosis cero: «if they are set to 0 L/ha, the whole field will be treated as a no-spraying area», que es lo que sostiene aceptaCero y también la unidad, aunque esa frase está en la parte de la misión de límite y no en la de VRA. Los topes de 3 dosis y 33 ha están redactados como límites DEL FORMATO DE EXPORTACIÓN («This export format supports a maximum of 3 rates», «This export format only supports areas up to 33 ha»), no del dron, y por eso van como requisito externo y no como límite del equipo."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Pix4D, cómo exportar un mapa de pulverización dirigida",
+      "enlace": "https://support.pix4d.com/hc/en-us/articles/11317942862109",
+      "nota": "Confirma que XAG tiene dos tipos de misión y que el .shp aparece para las otras marcas, no para XAG. No trae carpeta, ni nombre de columna de dosis, ni estructura del JSON."
+    }
+  ],
+  "verificacion": {
+    "estado": "documentado"
+  }
+}
