@@ -1,14 +1,27 @@
 {
   "id": "xag",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "marca": "XAG",
-  "modelos": ["P150", "P100H 2022", "P100H Pro 2023", "V50H 2023"],
+  "modelos": [
+    "P150",
+    "P100H 2022",
+    "P100H Pro 2023",
+    "V50H 2023"
+  ],
   "tipo": "dron",
-  "operaciones": ["pulverizacion"],
+  "operaciones": [
+    "pulverizacion"
+  ],
   "salida": {
     "etiqueta": "XAG",
-    "formatos": ["kml", "json"],
-    "medio": ["nube"]
+    "formatos": [
+      "kml",
+      "json"
+    ],
+    "medio": [
+      "nube"
+    ],
+    "carpeta": "XAG"
   },
   "geometria": {},
   "atributos": {
@@ -19,23 +32,36 @@
   },
   "requisitosExternos": [
     "App XAG ONE V5.8 o superior: sin eso no hay función VRA",
-    "La prescripción se sube a la plataforma XAG FMS (nf.xa.com, o nf-us.xa.com en EE.UU.) y desde ahí se sincroniza a la app. No se carga por tarjeta",
-    "El formato con el que Pix4D exporta para XAG admite hasta 3 dosis distintas",
-    "El formato con el que Pix4D exporta para XAG admite hasta 33 ha",
-    "Las misiones VRA de XAG no admiten un límite con varios polígonos"
+    "Hasta 3 dosis distintas por misión",
+    "Hasta 33 ha por misión: un lote más grande se parte en bloques",
+    "Celda de 5 × 5 m",
+    "Las misiones VRA de XAG no admiten un límite con varios polígonos",
+    "La prescripción se sube a la plataforma XAG FMS (nf.xa.com, o nf-us.xa.com en EE.UU.) y desde ahí se sincroniza a la app"
   ],
   "fuentes": [
     {
       "tipo": "guia-de-formatos",
-      "nombre": "Pix4D, mapas de pulverización dirigida para drones XAG",
-      "enlace": "https://support.pix4d.com/hc/en-us/articles/12451352818973",
-      "nota": "De acá salen todos los campos. Formatos: «XAG boundary mission … Exported file: KML» y «XAG VRA mission … Exported files: KML and JSON»; el shapefile NO figura para XAG, solo para DJI Agras, TopXGun, EAVision y Talos. Modelos: «Compatible models: P150, P100H 2022, P100H Pro 2023, V50H 2023» para VRA (para la misión de límite dice «all models», por eso los modelos de acá son los de VRA). Medio: «Select Import prescription map. Click Upload and select the JSON file», en la plataforma XAG FMS, y después «Import App» para sincronizar; no se menciona tarjeta en ningún lado. Dosis cero: «if they are set to 0 L/ha, the whole field will be treated as a no-spraying area», que es lo que sostiene aceptaCero y también la unidad, aunque esa frase está en la parte de la misión de límite y no en la de VRA. Los topes de 3 dosis y 33 ha están redactados como límites DEL FORMATO DE EXPORTACIÓN («This export format supports a maximum of 3 rates», «This export format only supports areas up to 33 ha»), no del dron, y por eso van como requisito externo y no como límite del equipo."
+      "nombre": "Agremo, cómo armar un mapa VRA para dron pulverizador XAG",
+      "enlace": "https://agremo.com/documentation/how-to-create-a-vra-map-in-agremo-for-xag-spraying-drone",
+      "nota": "La más específica de las que se encontraron, y la que explica la contradicción. El paquete que exporta trae «SHP and RX files» Y una «XAG folder containing the required KML and JSON files for the spraying mission»: el shapefile sale, pero lo que la MISIÓN usa es el KML+JSON de esa carpeta. De acá salen también la carpeta «XAG» y los tres límites, y acá están atribuidos al dron y no al exportador: «set the tile size to 5x5 meters and up to 3 zones, as this is required for compatibility with their spraying system» y «XAG drones support spraying missions of up to 33 hectares». No dice cómo llega el archivo al equipo ni nombra modelos."
     },
     {
       "tipo": "guia-de-formatos",
-      "nombre": "Pix4D, cómo exportar un mapa de pulverización dirigida",
-      "enlace": "https://support.pix4d.com/hc/en-us/articles/11317942862109",
-      "nota": "Confirma que XAG tiene dos tipos de misión y que el .shp aparece para las otras marcas, no para XAG. No trae carpeta, ni nombre de columna de dosis, ni estructura del JSON."
+      "nombre": "Pix4D, mapas de pulverización dirigida para drones XAG",
+      "enlace": "https://support.pix4d.com/hc/en-us/articles/12451352818973",
+      "nota": "De acá salen los modelos: «Compatible models: P150, P100H 2022, P100H Pro 2023, V50H 2023» para VRA. Coincide en los formatos («XAG VRA mission … Exported files: KML and JSON») y en los topes de 3 dosis y 33 ha, aunque los redacta como límites del formato de exportación y no del dron. Describe la carga por la plataforma XAG FMS y después «Import App». Sostiene la unidad y aceptaCero con «if they are set to 0 L/ha, the whole field will be treated as a no-spraying area», frase que está en la parte de la misión de límite."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "AvanSys (Argentina), prescripción variable y mapa de malezas con drone",
+      "enlace": "https://avansys.com.ar/prescripcion-variable-drone/",
+      "nota": "CONTRADICE en parte a las otras: lista «KML o Shapefile para drones pulverizadores DJI Agras, XAG y TOP GUN». No nombra modelo, ni carpeta, ni cómo llega el archivo al equipo, ni dice que el dron lea el .shp para la misión. Se anota porque es la fuente más cercana al uso local y porque Gon señaló que el archivo se puede pasar al control remoto en .shp."
+    },
+    {
+      "tipo": "foro",
+      "nombre": "DroneSprayPro, guía de pulverización variable con datos de drone",
+      "fecha": "2026",
+      "nota": "Secundaria, cita a Pix4D y Agremo. Coincide: «XAG drones require KML and JSON files packaged together», carpeta «XAG», 3 dosis, 33 ha, celda de 5 x 5 m, y modelos P100H, P150 y V50H. Agrega la microSD como vía de carga, que ninguna fuente de XAG confirma."
     }
   ],
   "verificacion": {
