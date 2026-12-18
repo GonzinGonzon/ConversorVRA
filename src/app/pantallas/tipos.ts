@@ -7,6 +7,8 @@ export type Props = {
   e: Estado;
   set: (parche: Partial<Estado>) => void;
   ir: (p: Pantalla) => void;
+  /** Abre el cajón de la guía, que vive en el estado de App. */
+  abrirGuia: () => void;
   t: T;
   idioma: Idioma;
 };

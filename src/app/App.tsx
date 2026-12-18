@@ -132,7 +132,7 @@ export function App() {
   }
 
   const t = traductor(dic);
-  const props: Props = { e: estado, set, ir, t, idioma };
+  const props: Props = { e: estado, set, ir, t, idioma, abrirGuia: () => setGuiaAbierta(true) };
 
   const alternarExperto = () => {
     const encendiendo = !estado.modoExperto;

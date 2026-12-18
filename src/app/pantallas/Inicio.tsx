@@ -1,3 +1,4 @@
+import { Banda } from '../../ui/Banda';
 import { Pasadas } from '../../ui/Pasadas';
 import { Instalar } from '../../ui/Instalar';
 import { cargarEjemplo, sinElEjemplo } from '../cargar';
@@ -5,7 +6,7 @@ import { BloqueEspinal } from '../../ui/Espinal';
 import { PedirEquipo } from '../../ui/PedirEquipo';
 import type { Props } from './tipos';
 
-export function Inicio({ e, set, t, ir }: Props) {
+export function Inicio({ e, set, t, ir, abrirGuia }: Props) {
   /* «Probar con un ejemplo» carga el lote de muestra y lleva al paso 2 con el
      archivo ya leído. Antes llevaba a la pantalla de cargar y había que apretar
      «usar el lote de ejemplo» otra vez: dos clics para lo mismo (D-161).
@@ -35,6 +36,22 @@ export function Inicio({ e, set, t, ir }: Props) {
           <p class="apoyo">{t('privacy')}</p>
         </div>
         <Pasadas total={7} actual={0} rotulo={t('heroAlt')} />
+      </section>
+
+      {/* Arriba de los tres caminos a propósito: Gon pidió que el aviso de la
+          guía esté remarcado en la parte principal (17-12-2026). Va antes de
+          elegir camino porque la guía es lo que explica cómo leer los avisos
+          que van a aparecer después, y el que arranca sin leerla llega al paso
+          4 sin saber qué hacer con lo que encontró. */}
+      <section aria-label={t('guide')} class="banda-inicio">
+        <Banda sev="informa" rotulo={t('homeGuiaT')}>
+          <p>{t('homeGuiaD')}</p>
+          <p>
+            <button type="button" class="boton-guia" onClick={abrirGuia}>
+              {t('homeGuiaA')}
+            </button>
+          </p>
+        </Banda>
       </section>
 
       <section aria-label={t('home')}>

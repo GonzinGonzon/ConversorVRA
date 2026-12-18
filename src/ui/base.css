@@ -659,6 +659,32 @@ button.tarjeta[aria-pressed='true'] {
   justify-self: end;
 }
 
+/* El aviso de la guía en el inicio, remarcado y arriba de los tres caminos
+   (Gon, 17-12-2026). Lleva aire arriba y abajo para que no se lea pegado ni a
+   la portada ni a las tarjetas: una banda sin margen parece el pie del bloque
+   anterior. */
+.banda-inicio {
+  margin: var(--e5) 0;
+}
+
+/* Un botón adentro de una banda hereda el color del texto de la banda. Con los
+   colores normales de botón desaparece sobre el relleno azul, y si se le pone
+   un color fijo deja de funcionar cuando cambia la severidad. */
+.boton-guia {
+  margin-top: var(--e2);
+  padding: var(--e2) var(--e3);
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton-guia:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
 .caminos {
   display: grid;
   gap: var(--e3);
