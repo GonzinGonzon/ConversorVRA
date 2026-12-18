@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Qué fija esta prueba: que cada build estrene caché, y que dos builds iguales
    compartan el suyo.
 

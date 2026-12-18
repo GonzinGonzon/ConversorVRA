@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* @vitest-environment happy-dom */
 
 /* Casos F-B de docs/06 §8: lectura del límite del lote en los tres formatos.

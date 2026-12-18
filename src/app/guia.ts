@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Carga y parseo de la guia completa (content/guia/*.md, 15 secciones con ids
    estables). El parseo devuelve una estructura, no HTML: se dibuja con componentes,
    asi no hace falta insertar HTML crudo y la politica de seguridad de contenido

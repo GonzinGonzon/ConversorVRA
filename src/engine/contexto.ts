@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Lo que una regla necesita para decidir, y nada más.
 
    Separar el contexto del estado de la interfaz tiene un motivo: una regla se

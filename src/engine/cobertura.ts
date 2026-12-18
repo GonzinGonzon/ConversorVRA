@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Qué no se va a poder verificar con el perfil elegido (P-25).
 
    El paso 1 lo dice ANTES de cargar el archivo: un perfil que declara poco no es un

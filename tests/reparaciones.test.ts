@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Criterio de aceptación de M4 (docs/01 §13):
    - nada con costo se aplica sin confirmación;
    - toda confirmación queda en la bitácora;

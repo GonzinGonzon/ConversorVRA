@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El mapa sobre el que trabajan las reparaciones: geometrías y la dosis de cada una.
 
    Es una copia, no la lectura original. La lectura del archivo no se toca nunca:

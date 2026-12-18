@@ -1,10 +1,13 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Las marcas de verificación de un perfil (docs/01 §8, docs/04 M6).
 
    **El sello no baja solo.** Una prueba parado hecha con un firmware queda como
    está mientras no haya un antecedente que la contradiga; lo que la app hace es
    dejar documentada la versión con la que se probó y la que declara la persona
    (decisión de Gon, 30-11-2026). Subirlo tampoco: eso exige evidencia y se revisa
-   en el repositorio (regla 6 de CLAUDE.md).
+   en el repositorio (regla 6 del proyecto).
 
    Antes la app bajaba el sello a «Desactualizado» cuando la versión declarada no
    era la probada, o cuando la prueba tenía más de dos años. Las dos cosas eran

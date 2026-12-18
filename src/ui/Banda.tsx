@@ -1,6 +1,9 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Severidad, en dos formas. Cuatro niveles con la misma estructura: qué pasó, por
    qué importa y qué hacer (docs/02). El color nunca va solo: ícono + texto siempre
-   (regla 9 de CLAUDE.md).
+   (regla 9 del proyecto).
 
    **Banda**: relleno de color, para UN aviso suelto en medio de otra cosa —el
    archivo que no se pudo leer, la reparación que empeora otra regla—. Ahí el

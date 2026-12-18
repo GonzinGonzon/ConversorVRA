@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Saltear un bloqueo en modo experto tiene que dejar seguir (D-214).
 
    `salteados` existía desde siempre pero solo lo miraba una regla (P04): nadie lo

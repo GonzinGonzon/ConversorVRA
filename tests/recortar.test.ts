@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Reparaciones con costo del límite (docs/06 §6).
 
    Criterio del anexo: F-R12 (recortar, con antes y después y deshacer), F-R16

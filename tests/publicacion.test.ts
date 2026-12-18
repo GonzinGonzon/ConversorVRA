@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* M7: lo que hace falta para publicar, verificado desde el repositorio.
 
    Son pruebas de archivos, no de funciones: un manifiesto roto, un ícono que no

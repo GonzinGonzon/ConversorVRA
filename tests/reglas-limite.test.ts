@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Reglas del límite: G07 y L01 a L07 (docs/06 §5.2).
 
    Criterio del anexo: cada regla con un caso que dispara y otro que pasa.

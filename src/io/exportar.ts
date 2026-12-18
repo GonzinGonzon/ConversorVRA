@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Escritura de la salida, según lo que pide cada equipo (docs/01 §5, P01 a P03).
 
    Lo que cambia de un perfil a otro: la carpeta donde va el archivo, el largo

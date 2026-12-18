@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El proceso de la sesion de trabajo, para que suspenderla no la reinicie.
 
    En el celular, cambiar de app puede hacer que el sistema descarte la pagina. Al

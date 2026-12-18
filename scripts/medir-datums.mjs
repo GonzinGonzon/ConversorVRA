@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* P-32: qué hace proj4 con un .prj argentino.
 
    Se corre con el proj4 que tiene instalado el proyecto, que es el que va a correr

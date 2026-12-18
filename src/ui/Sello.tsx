@@ -1,7 +1,10 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Sello de verificacion de un perfil. Solo texto y color: sin icono ni trama
    (decision de Gon, D-31). Lo que distingue un estado de otro es la palabra, que
    se sigue leyendo en escala de grises y no depende de ver bien el color.
-   Un perfil nunca arranca como Verificado ni Confirmado (regla 6 de CLAUDE.md). */
+   Un perfil nunca arranca como Verificado ni Confirmado (regla 6 del proyecto). */
 import type { Clave } from '../i18n/index';
 
 export type EstadoSello =

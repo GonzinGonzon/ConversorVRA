@@ -1,7 +1,10 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Lector de KML y KMZ.
 
    Lo más importante de este archivo no es lo que lee, es **lo que no pide**
-   (D-56 y regla 2 de CLAUDE.md): un KML puede traer `NetworkLink`, íconos y
+   (D-56 y regla 2 del proyecto): un KML puede traer `NetworkLink`, íconos y
    superposiciones de imagen que apuntan a servidores. Acá no se sigue ninguno.
    Se cuentan y se informan. Un KMZ se abre en el dispositivo con fflate y solo se
    mira el `.kml` de adentro; los íconos y las imágenes se descartan sin cargarlos.

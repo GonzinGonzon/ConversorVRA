@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* A dónde van los archivos (docs/01 §5, docs/04 M5).
 
    Cuatro destinos y un orden de preferencia honesto: si el navegador deja escribir

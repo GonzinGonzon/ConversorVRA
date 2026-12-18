@@ -1,7 +1,10 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* En qué unidad está la columna de dosis del archivo.
 
    Ojo con la diferencia: **qué unidad acepta cada equipo** es un dato del perfil
-   (`atributos.unidad`) y necesita fuente (regla 6 de CLAUDE.md). Esta lista es otra
+   (`atributos.unidad`) y necesita fuente (regla 6 del proyecto). Esta lista es otra
    cosa: en qué unidad está escrito el archivo que trajo la persona, que lo declara
    ella y la regla P09 compara contra el perfil.
 

@@ -33,7 +33,7 @@ apretón de manos para usarlo suelto. Si algún día hace falta comprobarlo, el
 ## Qué no se hace
 
 - **No se trae del CDN de Mercado Pago.** Un `<img src="https://...">` es un
-  pedido de red a un tercero en tiempo de ejecución, y la regla 2 de `CLAUDE.md`
+  pedido de red a un tercero en tiempo de ejecución, y la regla 2 del proyecto
   no lo permite. Tiene que ser un archivo propio, servido por la app.
 - **No se dibuja a mano.** Es marca registrada, y una imitación en un botón de
   pago se nota. En un botón de pago lo que se juega es que la persona crea lo

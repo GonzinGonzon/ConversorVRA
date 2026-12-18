@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El mapa de prueba sale solo si lo piden, y nunca en la carpeta de la receta.
 
    Antes salía siempre, y metido adentro de la carpeta donde el monitor busca

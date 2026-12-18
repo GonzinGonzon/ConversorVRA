@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El hilo aparte donde se hace la geometría cara. UNO solo para todo (D-216).
 
    **Por qué existe** (D-210). La geometría es lo único caro de esta app: medido

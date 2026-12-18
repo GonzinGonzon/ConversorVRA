@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* La propuesta de verificación de un perfil (docs/01 §8, docs/04 M6).
 
    Quien hace la prueba parado llena la hoja impresa y después manda una propuesta al

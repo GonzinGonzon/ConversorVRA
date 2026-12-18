@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Los perfiles que la persona armó, guardados en este dispositivo (P-55, D-193).
 
    **Qué cambió y qué no.** Hasta ahora el dispositivo guardaba el idioma y el tema

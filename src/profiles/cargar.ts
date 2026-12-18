@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Carga de los perfiles de data/perfiles/.
 
    Se importan de forma estática: son pocos, chicos, y tienen que estar antes de que

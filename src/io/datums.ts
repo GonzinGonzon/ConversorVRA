@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Qué se sabe del datum que declara un `.prj`, y qué no (M9, bloque 1).
 
    El problema que resuelve está medido en `docs/adr/0003-datums-argentinos-y-proj4.md`:

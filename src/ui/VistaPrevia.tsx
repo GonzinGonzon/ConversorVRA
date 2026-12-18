@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Vista previa del mapa: cuadrícula, sin mapa de fondo, con la rampa de dosis,
    norte y escala (docs/02, «Varios dispositivos y uso en campo»).
 

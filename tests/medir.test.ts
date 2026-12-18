@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Mediciones entre la prescripción y el límite (casos F-R de docs/06 §8).
 
    Esto también es la evaluación de `polyclip-ts` que pide el anexo §10: el criterio

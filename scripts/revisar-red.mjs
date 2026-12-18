@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Revisa que el paquete construido no traiga ningun origen externo salvo los
    enlaces declarados en scripts/origenes-permitidos.json.
    Criterio de aceptacion de M0: la app carga sin ningun pedido externo. */

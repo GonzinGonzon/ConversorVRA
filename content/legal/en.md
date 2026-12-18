@@ -37,7 +37,7 @@ The report you download does name your file and your column, because that is wha
 
 ## Licences {#licencias}
 
-The code is under **AGPL-3.0**. You may use, study, modify and distribute it, under that licence's condition: if you offer it as a service to others, the modified code must be available too.
+Copyright (C) 2026 Gonzalo Amieva García. The code is under **AGPL-3.0**. You may use, study, modify and distribute it, under that licence's condition: if you offer it as a service to others, the modified code must be available too.
 
 An **optional commercial licence** is available for anyone who needs different terms.
 

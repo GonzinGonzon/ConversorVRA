@@ -1,8 +1,11 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* A04: contraste entre zonas (P-26, elegida por Gon el 17-12-2026).
 
    Solo informa. No hay umbral y no se inventa: cuánto contraste es «mucho»
    depende del cultivo, del insumo y del criterio de quien prescribe, y esta
-   herramienta no aconseja (CLAUDE.md). Lo que se fija acá es que el número salga
+   herramienta no aconseja (las reglas del proyecto). Lo que se fija acá es que el número salga
    bien y que no hable cuando no tiene nada que decir. */
 
 import { describe, expect, it } from 'vitest';

@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Maquina de estados del flujo. Explicita a proposito: que se puede hacer en cada
    paso y que lo bloquea esta escrito en un solo lugar, no repartido por las pantallas.
    Orden de los 7 pasos en docs/02-ux-diseno-y-voz.md. */

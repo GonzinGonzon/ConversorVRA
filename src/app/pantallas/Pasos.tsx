@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Los pasos del flujo, menos Archivo, que tiene su propio archivo.
    Los hallazgos salen del motor de reglas (src/engine/), no de acá. */
 import { useEffect, useState } from 'preact/hooks';

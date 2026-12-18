@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Qué fija esta prueba: que el mail de «¿No está tu monitor?» lleve los datos del
    equipo y **nada del archivo ni del lote**, y que vaya a la dirección de contacto
    de Espinal y no a otra.

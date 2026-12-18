@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* CRS de análisis: una proyección métrica local, centrada en el lote (D-49).
 
    Por qué hace falta. Intersecar dos polígonos en grados da resultados que no son

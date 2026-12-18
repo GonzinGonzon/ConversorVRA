@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El lote de ejemplo: un shapefile de verdad, armado en el dispositivo.
 
    No se descarga nada: se generan los bytes acá y se leen con el MISMO lector que

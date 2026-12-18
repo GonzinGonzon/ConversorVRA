@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Armar el perfil de un equipo desde un archivo que YA ANDUVO en él (M9, bloque 3).
 
    De dónde sale la idea: de los aprendizajes de VRA. Una guía de formatos declaraba
@@ -6,7 +9,7 @@
    ejecutado le ganó al manual. Por eso `archivo-ejecutado` es la fuente de más
    confianza del esquema.
 
-   **La regla que manda acá** (regla 6 de CLAUDE.md y D-135): lo que el archivo
+   **La regla que manda acá** (regla 6 del proyecto y D-135): lo que el archivo
    muestra es una OBSERVACIÓN, nunca un límite. Que un archivo de 312 polígonos haya
    andado dice que el equipo acepta 312; no dice cuál es el máximo. Escribir 312 en
    `geometria.limite` convertiría un dato que no tenemos en una regla que bloquea.

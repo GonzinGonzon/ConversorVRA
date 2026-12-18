@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Los perfiles propios guardados en el dispositivo (P-55, D-193).
 
    Lo que más importa de este archivo es la prueba del sello. El almacenamiento del

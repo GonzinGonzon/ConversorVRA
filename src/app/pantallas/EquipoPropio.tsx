@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Paso 1: armar el equipo desde un archivo que ya anduvo (M9, bloque 3).
 
    Para quien tiene un terminal que no está en la lista. En vez de pedirle que
@@ -6,7 +9,7 @@
    puede afirmar.
 
    Dos cosas que esta pantalla dice con todas las letras, porque son la diferencia
-   entre un dato y una suposición (regla 6 de CLAUDE.md, D-135):
+   entre un dato y una suposición (regla 6 del proyecto, D-135):
 
    - lo que se lee son **observaciones**: que un archivo de 312 polígonos haya andado
      no dice que el máximo sean 312, así que los conteos van a la nota de la fuente

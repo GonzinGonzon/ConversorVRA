@@ -1,6 +1,9 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Paso 5: reparaciones.
 
-   Las dos reglas que mandan acá (docs/01 §6 y regla 3 de CLAUDE.md):
+   Las dos reglas que mandan acá (docs/01 §6 y regla 3 del proyecto):
    - Ninguna reparación que cambie superficie o dosis se aplica sola.
    - El costo se muestra ANTES de aplicar: la opción se calcula sobre una copia y
      lo que se ve es el resultado real, no una estimación.

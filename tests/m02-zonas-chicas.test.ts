@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* M02: la prescripción partida más fino de lo que el equipo puede seguir.
 
    El controlador persigue la dosis (docs/01 §5): si las zonas son muy chicas, la

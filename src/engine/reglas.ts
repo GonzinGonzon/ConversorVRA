@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Las reglas ★ de docs/01-direccion-v0.2.md §5, menos las del límite, que viven en
    `reglas-limite.ts`. El total lo cuenta el código, no este comentario: ya mintió una
    vez quedándose en 15 cuando eran 33.

@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El límite en otro sistema de coordenadas (D-213).
 
    El caso no es teórico: un cliente mandó la prescripción en WGS84 y el límite en

@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Siembra y fertilización en el mismo archivo (M8, D-130).
 
    Gon: «puede suceder que se haga siembra y fertilización a la vez, por lo que no

@@ -191,6 +191,17 @@ programa está acá, que es lo que pide la AGPL.
 
 ## Licencias
 
+Copyright (C) 2026 Gonzalo Amieva García
+
+Este programa es software libre: podés redistribuirlo y modificarlo bajo los términos
+de la GNU Affero General Public License publicada por la Free Software Foundation, en
+su versión 3. Se distribuye con la esperanza de que sea útil, pero **SIN NINGUNA
+GARANTÍA**; ni siquiera la garantía implícita de COMERCIABILIDAD o APTITUD PARA UN
+PROPÓSITO PARTICULAR. Mirá la GNU Affero General Public License para más detalles. El
+texto completo está en `LICENSE`, y si no, en <https://www.gnu.org/licenses/>.
+
+Contacto: contacto@espinal.com.ar
+
 - **Código:** AGPL-3.0-only (`LICENSE`), con licencia comercial opcional. Quien ofrezca
   una versión modificada como servicio tiene que ofrecer su fuente a los usuarios.
 - **Datos de perfiles de equipos:** CC BY 4.0.

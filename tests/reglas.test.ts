@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Criterio de aceptación de M3: cada regla tiene prueba con un caso que bloquea y
    otro que pasa, y el caso de ejemplo (312 polígonos contra un límite de 50) da el
    hallazgo P04.

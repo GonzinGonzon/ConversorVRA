@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Criterio de aceptacion de M0: un test falla si falta una clave en algun idioma
    o si cambian los marcadores. Lee los JSON del disco a proposito, no por el modulo:
    asi tambien cubre un archivo mal formado. */

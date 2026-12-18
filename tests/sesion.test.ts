@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El proceso de la sesion suspendida (Gon, 17-12-2026).
 
    Lo que mas importa de este archivo es el bloque de la vida util. Anotar el

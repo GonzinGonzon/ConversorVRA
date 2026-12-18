@@ -1,6 +1,9 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Esquema de un perfil de equipo. La estructura es la de docs/01-direccion-v0.2.md §4.
 
-   Regla que manda sobre todo lo demás (regla 6 de CLAUDE.md): **no se inventan
+   Regla que manda sobre todo lo demás (regla 6 del proyecto): **no se inventan
    datos de monitores.** Por eso casi todos los campos son opcionales: un campo que
    no tiene fuente queda sin poner, y la regla que lo necesita informa que no pudo
    verificarse. Nunca se rellena con un valor «razonable».

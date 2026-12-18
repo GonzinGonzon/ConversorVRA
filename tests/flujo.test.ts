@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Pruebas del flujo de M1: qué habilita cada paso y qué hallazgos salen.
    El motor de reglas de verdad es M3; acá se prueba la cáscara, que es lo que hay. */
 import { describe, expect, it } from 'vitest';

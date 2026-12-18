@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Lee el límite del lote venga como venga.
 
    **El formato se detecta por contenido, no por la extensión** (docs/06 §5.6). Un

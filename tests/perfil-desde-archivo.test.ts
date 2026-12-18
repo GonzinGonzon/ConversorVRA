@@ -1,9 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El perfil de un equipo armado desde un archivo que ya anduvo (M9, bloque 3).
 
    Lo que se prueba acá, más que nada, es lo que NO entra. Que un archivo de 312
    polígonos haya andado dice que el equipo aceptó 312; no dice cuál es el máximo.
    Escribir 312 en `geometria.limite` convertiría un dato que no tenemos en una regla
-   que bloquea, y eso es justo lo que la regla 6 de CLAUDE.md no deja hacer. */
+   que bloquea, y eso es justo lo que la regla 6 del proyecto no deja hacer. */
 
 import { describe, expect, it } from 'vitest';
 import {

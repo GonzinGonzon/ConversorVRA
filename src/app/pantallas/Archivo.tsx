@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Paso 2: cargar la prescripción.
 
    Acá el archivo se lee de verdad (M2). Todo pasa en el dispositivo: el <input> y
@@ -238,8 +241,8 @@ function Leido({ e, set, t, idioma }: Props) {
   );
 }
 
-/* La app nunca adivina el sistema de coordenadas (regla G02 y regla 5 de
-   CLAUDE.md). Si falta el .prj, lo declara la persona y queda registrado en el
+/* La app nunca adivina el sistema de coordenadas (regla G02 y regla 5 del
+   proyecto). Si falta el .prj, lo declara la persona y queda registrado en el
    informe como declarado a mano. La única opción que se ofrece es WGS84, que es lo
    que piden los equipos de v0.1: no se ofrece una lista de la que elegir a ojo. */
 type Declarado = Extract<Crs, { clase: 'declarado' }>;

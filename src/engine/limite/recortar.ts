@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Operaciones que producen geometría nueva: recortar al límite, quitar la dosis
    sobre las exclusiones y sacar los fragmentos que quedan.
 
@@ -7,7 +10,7 @@
 
    Nada de esto se aplica solo: cambian superficie y dosis, así que el que las
    llama tiene que mostrar el antes y el después y esperar confirmación
-   (regla 3 de CLAUDE.md). */
+   (regla 3 del proyecto). */
 
 import * as polyclip from 'polyclip-ts';
 import type { Anillo, Registro } from '../../io/shp';

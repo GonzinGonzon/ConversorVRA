@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Cómo hablar con Espinal: WhatsApp, mail, Instagram y el sitio.
 
    Son los mismos cuatro datos que publica la portada de espinal.com.ar, con los

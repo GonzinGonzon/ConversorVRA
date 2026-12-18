@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Escritura de shapefile: .shp, .shx, .dbf y .prj.
 
    Acá se usa para dos cosas de M2: el lote de ejemplo (se arma en el dispositivo y

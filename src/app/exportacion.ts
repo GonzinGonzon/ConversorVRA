@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Todo lo que pasa al apretar «Exportar archivos», en orden (docs/01 §5 y §9).
 
    1. Se escribe la prescripción con los nombres y la columna que pide el equipo.

@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Los datos del informe de auditoría (docs/01 §9 y docs/06 §7).
 
    Una sola estructura, de la que salen el JSON y el PDF: si fueran dos armados

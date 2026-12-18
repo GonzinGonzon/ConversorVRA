@@ -1,5 +1,5 @@
 {
-  "comentario": "Origenes externos que pueden aparecer en el paquete. Son enlaces que abre la persona (<a href>), nunca pedidos que hace la app. Regla 2 de CLAUDE.md. Cualquier origen que no este en esta lista hace fallar la revision.",
+  "comentario": "Origenes externos que pueden aparecer en el paquete. Son enlaces que abre la persona (<a href>), nunca pedidos que hace la app. Regla 2 del proyecto. Cualquier origen que no este en esta lista hace fallar la revision.",
   "permitidos": [
     "https://creativecommons.org",
     "https://espinal.com.ar",

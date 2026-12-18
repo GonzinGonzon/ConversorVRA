@@ -1,6 +1,9 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Hoja base. Los colores NO se definen aca: la fuente unica es design/tokens.css. */
 
-/* Tipografias dentro de la app (regla 2 de CLAUDE.md: ningun pedido a terceros).
+/* Tipografias dentro de la app (regla 2 del proyecto: ningun pedido a terceros).
    Barlow Condensed solo en los dos pesos que usan los titulos: 600 y 700.
    Verificacion de licencia y glifos en docs/08-tipografias.md. */
 @import '@fontsource/barlow-condensed/latin-600.css';
@@ -616,6 +619,13 @@ button.tarjeta[aria-pressed='true'] {
   gap: var(--e1);
   align-items: center;
   cursor: pointer;
+}
+
+/* El numero de version, ultimo renglon del pie. Va en gris y mas chico: sirve
+   para informar una falla, no para leerlo todos los dias. */
+.pie-version {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
 }
 
 .franja-version {

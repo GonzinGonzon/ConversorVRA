@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Cómo se llama el archivo que sale (D-163).
 
    El esquema lo definió Gon: `Lote-aammdd-monitor`, y sin lote `aammdd-monitor`.

@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El número de reglas que anuncian los leeme tiene que ser el que el motor corre.
 
    Decía 15 cuando eran 33 (D-221): menos de la mitad. No lo escribió nadie mal, se

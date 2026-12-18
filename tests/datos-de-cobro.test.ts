@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Los datos de cobro y de contacto no cambian sin que se note.
 
    **Por qué existe esta prueba.** El código es público: cualquiera puede mandar un

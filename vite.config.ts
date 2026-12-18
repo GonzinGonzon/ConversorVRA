@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,7 +12,7 @@ const { version } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ) as { version: string };
 
-/* Politica de seguridad de contenido estricta (regla 2 de CLAUDE.md: ningun pedido
+/* Politica de seguridad de contenido estricta (regla 2 del proyecto: ningun pedido
    a terceros en tiempo de ejecucion). Se inyecta solo en el build: el servidor de
    desarrollo necesita estilos en linea y un websocket para recargar.
 
@@ -37,7 +40,7 @@ const CSP = [
    La lista de archivos se arma en el build y no a mano: los nombres llevan huella
    («index-CwuRmCMb.js») y una lista escrita a mano quedaría vieja en el primer
    cambio. Guarda la APP, nunca los archivos de la persona: no hay a dónde
-   mandarlos (regla 1 de CLAUDE.md).
+   mandarlos (regla 1 del proyecto).
 
    Solo responde pedidos GET del mismo origen. Un pedido a otro dominio ni se mira,
    que es lo que corresponde a una app que no habla con nadie (regla 2).

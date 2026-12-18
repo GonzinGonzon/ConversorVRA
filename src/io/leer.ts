@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Junta todo: conjunto de archivos -> lectura -> lo que la interfaz necesita saber.
 
    Esto NO decide si el archivo sirve: solo describe lo que hay, con sus problemas.

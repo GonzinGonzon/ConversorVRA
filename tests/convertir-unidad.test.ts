@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Convertir la unidad de la dosis (M9, bloque 2).
 
    El caso de verdad: el Cuffia AG9500 pide sem/m y casi todo lo que sale de un SIG
@@ -6,7 +9,7 @@
 
    Lo que se prueba, sobre todo, es que el total no se mueva: una conversión que
    cambia la cantidad de semillas que entran al lote no es una conversión, es un
-   error. Y que no se aplique sola (regla 3 de CLAUDE.md), porque cambia la dosis
+   error. Y que no se aplique sola (regla 3 del proyecto), porque cambia la dosis
    de todas las zonas. */
 
 import { describe, expect, it } from 'vitest';

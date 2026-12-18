@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Numeros con el separador de cada idioma: coma decimal en es-AR y pt-BR
    (docs/02-ux-diseno-y-voz.md, "Idiomas"). */
 import { LOCALE, type Idioma } from './index';

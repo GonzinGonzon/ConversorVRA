@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Lector de .shp y .shx.
 
    Formato: ESRI Shapefile Technical Description (julio de 1998). Es chico y está

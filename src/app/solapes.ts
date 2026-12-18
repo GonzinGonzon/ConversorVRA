@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Quién sabe los solapes de cada archivo, y quién avisa cuando todavía no.
 
    **El problema** (D-210). Buscar solapes es lo más caro que hace la app. Estaba

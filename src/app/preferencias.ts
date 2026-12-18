@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El idioma y el tema, guardados en el dispositivo (D-20).
    Sin cookies, sin analitica, sin historial. Si el almacenamiento no esta
    disponible (ventana privada, permisos), la app funciona igual con los valores

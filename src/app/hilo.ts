@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El único worker de la app, y quién espera qué cosa de él (D-216).
 
    Antes cada cuenta cara se hacía su propio worker. Dos workers son dos copias de

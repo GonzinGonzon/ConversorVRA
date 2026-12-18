@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Poner el límite en el mismo sistema de coordenadas que la prescripción (D-213).
 
    Por qué hace falta. Todo el análisis —recortes, superficies, distancias al
@@ -9,7 +12,7 @@
    36.924.913.301 ha, sin ningún error (medido el 17-12-2026).
 
    Esto NO corre solo. Mueve geometría, así que es una reparación que la persona
-   aprueba y que queda en el registro (regla 3 de CLAUDE.md). La prescripción no
+   aprueba y que queda en el registro (regla 3 del proyecto). La prescripción no
    se toca nunca: se mueve el límite hacia ella. */
 
 import proj4 from 'proj4';

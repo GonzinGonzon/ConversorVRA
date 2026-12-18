@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* La codificación del texto del .dbf.
 
    **Por qué importa.** Las prescripciones entran desde QGIS y desde ArcGIS, y los

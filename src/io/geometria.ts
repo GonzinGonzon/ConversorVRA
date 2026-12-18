@@ -1,7 +1,10 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Geometría: superficie, orientación de anillos y validez.
 
    Para M2 esto solo DETECTA. Reparar es M4, y ninguna reparación que cambie
-   superficie o dosis se aplica sola (regla 3 de CLAUDE.md). */
+   superficie o dosis se aplica sola (regla 3 del proyecto). */
 
 import { ES_POLIGONO } from './shp';
 import type { Anillo, Registro } from './shp';

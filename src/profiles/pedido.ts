@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Pedir que agreguen un equipo, o contar cómo salió (pedido de Gon, 09-12-2026).
 
    Lo que faltaba. El paso 7 pregunta «¿te funcionó en el equipo?» (D-145, D-160),

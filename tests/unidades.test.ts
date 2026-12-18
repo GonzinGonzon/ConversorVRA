@@ -1,7 +1,10 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Las unidades de dosis (pedido de Gon, 30-11-2026: siembra y fertilización).
 
    Lo que se prueba acá es la aritmética y la lista, no qué unidad acepta cada
-   equipo: eso es un dato del perfil y necesita fuente (regla 6 de CLAUDE.md). */
+   equipo: eso es un dato del perfil y necesita fuente (regla 6 del proyecto). */
 
 import { describe, expect, it } from 'vitest';
 import {

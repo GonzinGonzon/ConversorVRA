@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* «¿No está tu monitor, o ya lo probaste?»: el botón que escribe el mail.
 
    Va en dos lugares a propósito (pedido de Gon, 09-12-2026):

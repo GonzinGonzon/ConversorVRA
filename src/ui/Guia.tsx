@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Dibuja la guia completa. Recibe la estructura que arma src/app/guia.ts, no HTML:
    nada de insertar marcado crudo. */
 import type { Bloque, Seccion, Trozo } from '../app/guia';

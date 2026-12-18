@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Qué hace `proj4` con los datums argentinos (P-32, medido en `docs/adr/0003`).
 
    Esto no prueba código nuestro: fija el comportamiento de `proj4` del que depende

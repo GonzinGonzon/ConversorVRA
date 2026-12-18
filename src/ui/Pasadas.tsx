@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El indicador de avance: pasadas de una maquina sobre un lote (docs/02).
    Lineas paralelas, una por paso, y un marcador que avanza por la linea activa.
    Al exportar llega al final de la ultima pasada. Es el unico movimiento de autor

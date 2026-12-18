@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* La pantalla de términos de uso (docs/04 M7).
 
    Es una pantalla y no un documento aparte porque tiene que estar a mano desde el

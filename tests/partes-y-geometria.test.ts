@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Lo que salió de probar con archivos reales de un cliente (P-23 y P-36).
 
    Los archivos no están en el repositorio —son de un cliente— pero sí las tres

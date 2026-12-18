@@ -37,7 +37,7 @@ O relatório que você baixa nomeia sim o seu arquivo e a sua coluna, porque é 
 
 ## Licenças {#licencias}
 
-O código está sob **AGPL-3.0**. Você pode usar, estudar, modificar e distribuir, com a condição dessa licença: se oferecer como serviço a terceiros, o código modificado também tem que estar disponível.
+Copyright (C) 2026 Gonzalo Amieva García. O código está sob **AGPL-3.0**. Você pode usar, estudar, modificar e distribuir, com a condição dessa licença: se oferecer como serviço a terceiros, o código modificado também tem que estar disponível.
 
 Há **licença comercial opcional** para quem precisar de outras condições.
 

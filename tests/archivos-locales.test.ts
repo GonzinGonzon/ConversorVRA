@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Probar la app contra TUS archivos, sin que salgan de tu máquina.
 
    **Para qué sirve.** Las otras 23 pruebas usan archivos que el código se arma
@@ -15,7 +18,7 @@
    instrucciones completas están en `archivos-locales/LEEME.md`.
 
    **Tus archivos no se versionan nunca.** La carpeta está en `.gitignore`: lo
-   único que se publica de ahí es el LEEME. Es la regla de CLAUDE.md, y es la
+   único que se publica de ahí es el LEEME. Es la regla del proyecto, y es la
    razón por la que esta prueba existe en vez de guardar un archivo de cliente
    adentro del repositorio.
 

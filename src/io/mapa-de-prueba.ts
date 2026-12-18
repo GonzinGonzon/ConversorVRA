@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El mapa de prueba, uno por perfil (docs/01 §8).
 
    No es una muestra decorativa: está armado para que la prueba parado en el

@@ -37,7 +37,7 @@ El informe que descargás sí nombra tu archivo y tu columna, porque sirve para 
 
 ## Licencias {#licencias}
 
-El código está bajo **AGPL-3.0**. Podés usarlo, estudiarlo, modificarlo y distribuirlo, con la condición que pone esa licencia: si lo ofrecés como servicio a terceros, el código modificado también tiene que estar disponible.
+Copyright (C) 2026 Gonzalo Amieva García. El código está bajo **AGPL-3.0**. Podés usarlo, estudiarlo, modificarlo y distribuirlo, con la condición que pone esa licencia: si lo ofrecés como servicio a terceros, el código modificado también tiene que estar disponible.
 
 Hay **licencia comercial opcional** para quien necesite otras condiciones.
 

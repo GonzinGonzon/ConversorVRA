@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Varios equipos en una pasada (M9, bloque 4).
 
    El caso: la misma prescripción va a dos terminales distintos. Volver a cargar el

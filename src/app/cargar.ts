@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Leer un archivo de prescripción hacia el estado.
 
    Estaba adentro del paso 2 y ahora lo usan dos pantallas: la portada, donde
@@ -7,7 +10,7 @@
    cambia para los dos (D-161).
 
    Todo pasa en el dispositivo: el `<input>` y el arrastrar y soltar entregan los
-   bytes y de ahí no salen (regla 1 de CLAUDE.md). */
+   bytes y de ahí no salen (regla 1 del proyecto). */
 
 import { columnaSugerida } from './auditoria';
 import { CONFIG } from '../config/app';

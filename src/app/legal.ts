@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Los términos de uso (content/legal/*.md).
 
    Se leen con el MISMO parser que la guía: títulos de nivel 2 con id, párrafos,

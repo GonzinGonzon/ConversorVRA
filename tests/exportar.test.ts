@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Criterio de aceptación de M5 (docs/04):
 
    - **Ida y vuelta**: leer la salida con el mismo lector y comparar área y dosis.

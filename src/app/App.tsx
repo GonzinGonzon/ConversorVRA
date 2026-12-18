@@ -1,9 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Cáscara de la app: cabecera, avance, pasos, cajón de guía y pie.
    El flujo vive en flujo.ts; cada paso es una pantalla de pantallas/. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { cargar, IDIOMAS, traductor, type Diccionario, type Idioma } from '../i18n/index';
 import { aplicarIdioma, aplicarTema, idiomaInicial, temaInicial, type Tema } from './preferencias';
-import { NOMBRE } from '../config/app';
+import { NOMBRE, VERSION } from '../config/app';
 import {
   CLAVE_AVANZAR,
   CLAVE_PASO,
@@ -244,7 +247,7 @@ export function App() {
       ) : null}
 
       {/* Ocupado o libre, con color, ícono y texto: el color nunca va solo
-          (regla 9 de CLAUDE.md). Mientras piensa, el botón de seguir queda
+          (regla 9 del proyecto). Mientras piensa, el botón de seguir queda
           deshabilitado y el motivo lo dice. */}
       {pensando || reciénLibre ? (
         <div class="franja-pensando" aria-live="polite">
@@ -421,6 +424,10 @@ export function App() {
             {t('legalLink')}
           </button>
         </p>
+        {/* Al final del pie, y sin traducir: «v0.0.1» se lee igual en los tres
+            idiomas. Sirve para que un informe de falla diga contra qué build se
+            probó, así que sale del package.json y no de una constante a mano. */}
+        <p class="apoyo pie-version">v{VERSION}</p>
       </footer>
 
       <CajonGuia

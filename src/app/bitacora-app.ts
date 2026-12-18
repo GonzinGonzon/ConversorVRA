@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Registrar en la bitácora desde la interfaz.
 
    Un solo lugar que sabe armar la entrada a partir del estado: así cada entrada

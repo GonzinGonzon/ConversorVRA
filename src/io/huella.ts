@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Huellas SHA-256 con Web Crypto. Sin dependencias.
 
    El informe lista la huella de cada archivo de entrada y de salida (docs/01 §9).

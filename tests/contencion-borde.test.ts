@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El vértice que cae justo sobre el borde del otro anillo (D-215).
 
    `clasificarPorContencion` probaba la contención con EL PRIMER VÉRTICE del

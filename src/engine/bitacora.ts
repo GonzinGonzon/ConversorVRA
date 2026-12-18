@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* La bitácora de decisiones (docs/01 §7).
 
    Dos cosas que no dependen del modo:
@@ -7,7 +10,7 @@
      hace que la bitácora valga algo cuando alguien la mira después.
 
    El responsable se escribe a mano y **solo va al informe**: no se guarda en el
-   dispositivo (regla 1 de CLAUDE.md, lo único que se guarda es idioma y tema). */
+   dispositivo (regla 1 del proyecto, lo único que se guarda es idioma y tema). */
 
 import { huella } from '../io/huella';
 import type { Cifras } from './mapa';

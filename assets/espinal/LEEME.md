@@ -8,7 +8,7 @@
 - `logo-dark.svg`: versión para fondo oscuro.
 - `logo-mark.svg` (opcional): solo el símbolo, para tamaños chicos.
 
-## Qué hace Claude Code con esto
+## Qué se hace con esto
 
 1. Mientras no estén los archivos, mostrar un rótulo de texto «Espinal» con el lema «Territorio en datos». **No inventar ni redibujar un logo.**
 2. Con el logo cargado, tomar su color dominante y asignarlo a `--espinal` en `design/tokens.css` (hoy vale `--ink`).

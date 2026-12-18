@@ -1,4 +1,7 @@
-/* Iconos en linea. El color nunca va solo (regla 9 de CLAUDE.md): cada banda y
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
+/* Iconos en linea. El color nunca va solo (regla 9 del proyecto): cada banda y
    cada sello lleva icono y texto. Sin libreria externa. */
 import type { SVGAttributes } from 'preact';
 

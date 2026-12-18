@@ -1,6 +1,9 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Lectura del .prj.
 
-   Regla G02 y regla 5 de CLAUDE.md: **la app nunca adivina el sistema de
+   Regla G02 y regla 5 del proyecto: **la app nunca adivina el sistema de
    coordenadas**. Acá solo se reconoce lo que el archivo dice de sí mismo. Si el
    .prj no está, el resultado es `sin-prj` y lo declara la persona, y eso queda
    registrado en el informe. Si el .prj está pero no se reconoce, se muestra el

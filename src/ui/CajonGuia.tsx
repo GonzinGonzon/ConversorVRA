@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Cajón de guía. En escritorio es un cajón lateral; en celular, una hoja inferior
    (lo decide el CSS). Dos pestañas: la ayuda del paso en el que estás y la guía
    completa, que se lee de content/guia/*.md. */

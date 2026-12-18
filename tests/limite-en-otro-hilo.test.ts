@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Medir contra el límite se fue al worker, y mientras tanto no se miente (D-216).
 
    `medirRelacion` tarda 1,5 s con el archivo real de un cliente. Corriendo en el

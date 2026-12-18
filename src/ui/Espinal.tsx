@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Bloque de Espinal. Los datos salen de un solo archivo (src/config/espinal.ts).
 
    El logo va como imagen desde que está el archivo (P-10). Si alguna vez no

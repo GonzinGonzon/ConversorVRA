@@ -1,4 +1,7 @@
-/* Textos de la interfaz. Tres idiomas completos desde M0 (regla 10 de CLAUDE.md).
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
+/* Textos de la interfaz. Tres idiomas completos desde M0 (regla 10 del proyecto).
    es-AR se importa de forma estatica porque es el respaldo: una clave que falte en
    otro idioma cae en es-AR en vez de mostrar la clave cruda. Los otros dos se cargan
    solo si se usan. */

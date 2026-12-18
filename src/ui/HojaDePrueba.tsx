@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* La hoja «Probá parado», para imprimir y llevar al equipo (docs/01 §9, docs/04 M5).
 
    Es la única parte de la salida que se imprime y se escribe a mano, así que está

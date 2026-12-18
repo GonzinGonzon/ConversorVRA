@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Página de aportes.
 
    La estructura es la de una donación: se elige cuánto y hay un solo botón. No una
@@ -18,7 +21,7 @@
    mostrarse rota.
 
    Los enlaces son vínculos comunes a las páginas que aloja cada plataforma: sin
-   widgets ni scripts de terceros (regla 2 de CLAUDE.md). */
+   widgets ni scripts de terceros (regla 2 del proyecto). */
 
 import { useState } from 'preact/hooks';
 import { moneda } from '../../i18n/formato';

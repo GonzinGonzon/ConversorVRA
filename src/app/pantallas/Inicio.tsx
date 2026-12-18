@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 import { Banda } from '../../ui/Banda';
 import { Pasadas } from '../../ui/Pasadas';
 import { Instalar } from '../../ui/Instalar';

@@ -1,5 +1,8 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Configuracion en un solo lugar. Los valores marcados TODO(P-NN) son provisorios:
-   los define Gon en docs/05-decisiones-y-pendientes.md y no los decide Claude Code. */
+   los define Gon en docs/05-decisiones-y-pendientes.md y no se deciden en el código. */
 
 /** Nombre del proyecto, elegido por Gon el 01-12-2026 (P-01). La busqueda de
     antecedentes en el INPI sigue pendiente y es tramite, no codigo. */

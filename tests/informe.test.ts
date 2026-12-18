@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright (C) 2026 Gonzalo Amieva García
+   Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* El informe de auditoría y la entrega (M5, docs/01 §9 y docs/06 §7).
 
    Lo que se prueba acá:
