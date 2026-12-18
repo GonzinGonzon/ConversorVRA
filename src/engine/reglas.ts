@@ -8,10 +8,12 @@
 import { nada, noSePuede, soloHallazgos, type Contexto, type Regla } from './contexto';
 import { delProducto } from './mapa';
 import { ES_NUMERICO } from '../io/dbf';
-import { revisarGeometria } from '../io/geometria';
+import { aHectareas, areaDelRegistro, revisarGeometria } from '../io/geometria';
 import { clasificarDatum } from '../io/datums';
 import { baseDe, factorDelTotal, sePuedeConvertir } from '../config/unidades';
 import type { FormatoSalida, UnidadLimite } from '../profiles/esquema';
+import type { Registro } from '../io/shp';
+import { CONFIG } from '../config/app';
 import type { Clave } from '../i18n/index';
 
 /* ---------- G01: archivo completo y legible ---------- */
@@ -312,6 +314,70 @@ const A04: Regla = {
         max: `${max} ${c.unidad}`,
       },
       seConfirma: false,
+    });
+  },
+};
+
+/* ---------- M02: demasiadas dosis distintas en zonas chicas ---------- */
+/* El controlador persigue la dosis (docs/01 §5). Cuando la prescripcion esta
+   partida mas fino de lo que el equipo alcanza a seguir, la maquina pasa el lote
+   cambiando de caudal sin llegar nunca al valor de cada zona: lo que se aplica no
+   es lo que dice el mapa, y nadie se entera.
+
+   **El umbral es un sustituto y se dice.** Lo que de verdad decide si alcanza a
+   estabilizar es el ancho de trabajo y el tiempo de respuesta del controlador, y
+   ningun perfil los declara (regla 6, D-219). Mientras tanto se mira el tamano de
+   la zona, que es lo unico que se puede medir sin inventar nada. Los dos numeros
+   estan en `CONFIG` marcados como propuesta.
+
+   Advierte, no bloquea: una prescripcion asi se puede aplicar igual, y hay quien
+   la quiere asi. La reparacion que corresponde es «reducir clases». */
+const M02: Regla = {
+  id: 'M02',
+  porProducto: true,
+  que: 'la prescripción no está partida más fino de lo que el equipo puede seguir',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    /* Con una sola dosis no hay nada que perseguir, por chicas que sean las zonas. */
+    if (delProducto(c.cifras, c.indiceProducto).repartoDosis.size < 2) return nada;
+
+    let haTotal = 0;
+    let haChicas = 0;
+    let chicas = 0;
+    const dosisEnChicas = new Set<number>();
+    for (let i = 0; i < c.mapa.registros.length; i++) {
+      const d = (c.mapa.dosis[i] ?? [])[c.indiceProducto];
+      if (d === null || d === undefined) continue;
+      const ha = aHectareas(areaDelRegistro(c.mapa.registros[i] as Registro));
+      haTotal += ha;
+      if (ha >= CONFIG.zonaChicaHa) continue;
+      haChicas += ha;
+      chicas++;
+      dosisEnChicas.add(d);
+    }
+
+    if (haTotal === 0) return nada;
+    /* Si todas las zonas chicas llevan la misma dosis no hay persecucion: el
+       equipo entra, se queda en ese valor y sale. El problema es el cambio. */
+    if (dosisEnChicas.size < 2) return nada;
+    const proporcion = haChicas / haTotal;
+    if (proporcion < CONFIG.zonaChicaProporcion) return nada;
+
+    return soloHallazgos({
+      id: 'M02',
+      sev: 'advierte',
+      titulo: 'rM02T',
+      detalle: 'rM02D',
+      vars: {
+        n: chicas,
+        total: c.mapa.registros.length,
+        ha: CONFIG.zonaChicaHa.toFixed(2).replace('.', ','),
+        pct: `${(proporcion * 100).toFixed(0)} %`,
+        dosis: dosisEnChicas.size,
+      },
+      seConfirma: true,
+      resolverEn: 'reparaciones',
+      resolverCon: 'seeRep',
     });
   },
 };
@@ -952,6 +1018,7 @@ export const REGLAS: readonly Regla[] = [
   A01,
   A03,
   A04,
+  M02,
   A06,
   VERIFICACION,
 ];

@@ -486,6 +486,8 @@
   "rP09sinSurcoD": "O arquivo está em {v} e o equipamento espera {max}. Uma das duas é por metro de linha: sem o espaçamento não há com o que fazer a conta.",
   "rP11T": "O equipamento não aceita o formato que este aplicativo escreve",
   "rP11D": "O perfil declara {v}. Este aplicativo escreve {esc} e nada mais, então o arquivo não serviria para o equipamento.",
+  "rM02T": "A prescrição está dividida muito fino",
+  "rM02D": "{n} de {total} polígonos têm menos de {ha} ha e juntos cobrem {pct} do tratado, com {dosis} doses diferentes. O controlador persegue a dose: em zonas assim pode não chegar ao valor antes de sair, e o aplicado não é o que o mapa diz. Reduzir classes deixa mais parelho.",
   "rM04T": "Há doses fora da faixa do equipamento",
   "rM04D": "{n} valores ficam fora de {max}: {v}.",
   "rA01infoT": "Produto que sai da conta",

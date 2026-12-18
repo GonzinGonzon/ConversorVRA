@@ -486,6 +486,8 @@
   "rP09sinSurcoD": "The file is in {v} and the equipment expects {max}. One of the two is per metre of row: without the row spacing there is nothing to do the arithmetic with.",
   "rP11T": "The equipment does not accept the format this app writes",
   "rP11D": "The profile declares {v}. This app writes {esc} and nothing else, so the file would be of no use to the equipment.",
+  "rM02T": "The prescription is split very finely",
+  "rM02D": "{n} of {total} polygons are under {ha} ha and together cover {pct} of the treated area, with {dosis} different rates. The controller chases the rate: in zones this small it may not reach the value before leaving, so what goes out is not what the map says. Reducing classes evens it out.",
   "rM04T": "Some rates are outside the range of the equipment",
   "rM04D": "{n} values fall outside {max}: {v}.",
   "rA01infoT": "Product the calculation gives",

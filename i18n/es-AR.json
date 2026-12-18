@@ -486,6 +486,8 @@
   "rP09sinSurcoD": "El archivo está en {v} y el equipo espera {max}. Una de las dos es por metro de surco: sin el distanciamiento no hay con qué hacer la cuenta.",
   "rP11T": "El equipo no acepta el formato que escribe esta app",
   "rP11D": "El perfil declara {v}. Esta app escribe {esc} y nada más, así que el archivo no le serviría al equipo.",
+  "rM02T": "La prescripción está partida muy fino",
+  "rM02D": "{n} de {total} polígonos tienen menos de {ha} ha y entre todos cubren el {pct} de lo tratado, con {dosis} dosis distintas. El controlador persigue la dosis: en zonas así puede no llegar al valor antes de salir, y lo aplicado no es lo que dice el mapa. Reducir clases lo deja más parejo.",
   "rM04T": "Hay dosis fuera del rango del equipo",
   "rM04D": "{n} valores quedan fuera de {max}: {v}.",
   "rA01infoT": "Producto que sale de la cuenta",

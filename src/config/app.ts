@@ -54,6 +54,20 @@ export const CONFIG = {
       sirve llevar al monitor. Confirmado por Gon (P-29). */
   fragmentoMinimoHa: 0.05,
 
+  /** Hasta que superficie una zona es «chica» para M02.
+      TODO(P-26): propuesta de 0,25 ha, sin confirmar.
+
+      Es un sustituto, y se dice: lo que de verdad decide si el equipo alcanza a
+      estabilizar la dosis es el ancho de trabajo y el tiempo de respuesta del
+      controlador, y ningun perfil los declara todavia (regla 6, D-219). Mientras
+      tanto se mira el tamano de la zona, que es lo que si se puede medir. */
+  zonaChicaHa: 0.25,
+
+  /** Cuanta de la superficie tratada tiene que caer en zonas chicas para que M02
+      hable. TODO(P-26): propuesta de 30 %, sin confirmar. Por debajo de eso son
+      unos pocos retazos y la reparacion de fragmentos ya los cubre. */
+  zonaChicaProporcion: 0.3,
+
   /** Tolerancia de simplificacion, en metros: cuanto se permite que el contorno
       se mueva al sacarle vertices. Confirmado por Gon (P-27). */
   toleranciaSimplificacion: 2,
