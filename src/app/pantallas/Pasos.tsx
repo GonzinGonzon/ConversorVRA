@@ -997,6 +997,40 @@ export function Exportar({ e, set, t, idioma, ir }: Props) {
         </p>
       </fieldset>
 
+      {/* Qué viaja al equipo además de la receta. Va acá, junto al mapa de prueba,
+          porque las dos preguntas son la misma: qué archivos salen. El límite se
+          apaga sobre todo cuando no coincide con la prescripción y la persona
+          prefiere llevar la receta sola antes que un contorno que miente
+          (Gon, 21-12-2026). */}
+      {e.limite.clase === 'cargado' && e.limite.respuesta ? (
+        <section class="tarjeta">
+          <h3>{t('limSalidaT')}</h3>
+          <p>
+            <label class="casilla">
+              <input
+                type="checkbox"
+                checked={e.limiteEnLaSalida}
+                onChange={(ev) => {
+                  const puesto = ev.currentTarget.checked;
+                  set({ limiteEnLaSalida: puesto });
+                  /* Regla 11: lo que la persona decide queda en la bitácora, o el
+                     informe no explica por qué faltaba un archivo. */
+                  void registrarDecision(e, set, {
+                    tipo: 'valor-declarado',
+                    sobre: 'limite',
+                    detalle: puesto
+                      ? 'El límite del lote va en la exportación.'
+                      : 'El límite del lote NO va en la exportación, por decisión de la persona.',
+                  });
+                }}
+              />{' '}
+              {t('limSalidaPedir')}
+            </label>
+          </p>
+          <p class="apoyo">{t(e.limiteEnLaSalida ? 'limSalidaSi' : 'limSalidaNo')}</p>
+        </section>
+      ) : null}
+
       <section class="tarjeta proba-parado">
         <h3>{t('testT')}</h3>
         <div>

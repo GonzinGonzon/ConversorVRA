@@ -555,8 +555,6 @@
   "repAnchoD": "Cada zona más angosta que tu ancho de trabajo crece hasta alcanzarlo, centrada en el mismo lugar, y las que quedan pisándose con la misma dosis se funden. Las que ya eran más anchas no se tocan. Sirve cuando el mapa es de manchones: el equipo no coloca menos que su franja, así que el archivo pasa a decir lo que de verdad va a pasar en el lote. Suma superficie y producto.",
   "repRemMenorT": "Remuestrear al ancho: la dosis menor",
   "repRemMenorD": "En cada celda queda la dosis más baja que había ahí. Baja el producto total. Es la opción para un insumo caro, o para un producto que no querés que llegue a donde no corresponde.",
-  "repRemPromedioT": "Remuestrear al ancho: el promedio",
-  "repRemPromedioD": "En cada celda queda el promedio de lo que había, ponderado por superficie. Es el único de los cuatro que conserva el producto total, y también el único que puede dar un valor que no estaba en el mapa. Si cargaste el escalón del controlador, cae en un múltiplo suyo.",
   "repRemDominanteT": "Remuestrear al ancho: la que más cubre",
   "repRemDominanteD": "En cada celda queda la dosis que más superficie ocupaba ahí. Nunca inventa un valor nuevo: si el mapa traía tres dosis, sigue trayendo tres. Es la que conviene cuando el equipo tiene un tope de dosis distintas.",
   "repEjesT": "Intercambiar latitud y longitud",
@@ -733,8 +731,8 @@
   "oWorse": "Esta opción sube los polígonos de {from} a {to} y el equipo acepta {max}.",
   "oRecortarT": "Recortar la prescripción al límite",
   "oRecortarD": "Se quitan {ha} ha que caen fuera del lote. Polígonos: de {from} a {to}, porque el borde puede partir un manchón.",
-  "oFragT": "Eliminar los fragmentos mínimos",
-  "oFragD": "Quedan {n} pedazos menores a {min} ha, que suman {ha} ha. Llevarlos al monitor no sirve de nada.",
+  "oFragT": "Fundir las astillas en la zona vecina",
+  "oFragD": "Hay {n} pedazos menores a {min} ha, que suman {ha} ha. Cada uno toma la dosis de la zona grande más cercana y se une a ella: no se pierde superficie, bajan los objetos.",
   "oSolapT": "Unir los polígonos superpuestos con la misma dosis",
   "oSolapD": "Deja de contar dos veces la superficie compartida. No cambia la dosis de ninguna zona.",
   "oSinHuecosT": "Quitar los huecos del contorno del lote",
@@ -840,5 +838,10 @@
   "x.ajustesT": "Qué se ajustó para este equipo",
   "x.informe": "Informe (PDF y JSON)",
   "x.deNuevo": "Exportar de nuevo",
-  "x.vaDescarga": "Se baja un .zip con la prescripción y el informe."
+  "x.vaDescarga": "Se baja un .zip con la prescripción y el informe.",
+  "limSalidaT": "Llevar el límite del lote",
+  "limSalidaPedir": "Incluir el límite en la exportación",
+  "limSalidaSi": "El límite va como archivo aparte. Es lo que piden muchos monitores para delimitar la zona de trabajo.",
+  "limSalidaNo": "Sale solo la prescripción. Útil cuando el límite no coincide con la receta y preferís corregirlo después.",
+  "cClases": "Dosis distintas"
 }

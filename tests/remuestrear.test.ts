@@ -3,14 +3,18 @@
    Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Remuestreo al ancho de trabajo (D-233).
 
-   Lo que se fija acá es la promesa de la reparación: que la geometría NO se
-   toca, que el producto total se conserva, y que después no queda variación de
-   dosis por debajo del ancho de trabajo, que es justo lo que el equipo no puede
-   ejecutar. */
+   Lo que se fija acá es la promesa de la reparación: que REHACE el mapa sobre
+   una grilla del ancho de trabajo, que después no queda variación de dosis por
+   debajo de ese ancho —que es justo lo que el equipo no puede ejecutar— y que la
+   superficie no se achica nunca.
+
+   Hasta D-245 la promesa era la contraria: no tocar la geometría. Se cayó con un
+   archivo real de 956 manchones que seguían siendo 956 después de remuestrear
+   (ver el comentario de la reparación). */
 import { describe, expect, it } from 'vitest';
 import { aplicar, type Entorno } from '../src/engine/reparaciones';
 import { costoDeCadaOpcionParaPruebas } from '../src/app/pantallas/Reparaciones';
-import { aHectareas, areaDelRegistro } from '../src/io/geometria';
+import { areaDelRegistro } from '../src/io/geometria';
 import type { Mapa } from '../src/engine/mapa';
 import type { Registro } from '../src/io/shp';
 import { REGLAS } from '../src/engine/reglas';
@@ -78,45 +82,26 @@ const entorno = (ancho: number): Entorno =>
     anchoDeTrabajo: ancho,
   }) as Entorno;
 
-const productoTotal = (m: Mapa): number =>
-  m.registros.reduce(
-    (s, r, i) => s + aHectareas(Math.abs(areaDelRegistro(r))) * ((m.dosis[i] ?? [])[0] ?? 0),
-    0,
-  );
-
 describe('remuestrear al ancho de trabajo', () => {
-  it('no toca la geometría: los mismos anillos, punto por punto', () => {
+  it('rehace la geometría: baja la cantidad de objetos', () => {
+    /* Dieciséis celdas de 4 m entran en una sola de 16: tienen que salir unidas
+       en un objeto, no seguir siendo dieciséis con otra etiqueta. */
     const m = grilla(4, 4, (f, c) => 10 + f + c);
-    const r = aplicar('remuestrear-promedio', m, entorno(16));
-    expect(r.mapa.registros.length).toBe(m.registros.length);
-    for (let i = 0; i < m.registros.length; i++) {
-      expect(r.mapa.registros[i]?.anillos).toEqual(m.registros[i]?.anillos);
-    }
+    const r = aplicar('remuestrear-dominante', m, entorno(16));
+    expect(r.mapa.registros.length).toBeLessThan(m.registros.length);
+    expect(r.mapa.registros.length).toBe(1);
   });
 
-  it('conserva la superficie tratada', () => {
+  it('la superficie no se achica: la celda se cubre entera', () => {
     const m = grilla(4, 4, (f, c) => 10 + f + c);
-    const r = aplicar('remuestrear-promedio', m, entorno(16));
+    const r = aplicar('remuestrear-dominante', m, entorno(16));
     const ha = (x: Mapa) => x.registros.reduce((s, g) => s + Math.abs(areaDelRegistro(g)), 0);
-    expect(ha(r.mapa)).toBeCloseTo(ha(m), 6);
-  });
-
-  it('conserva el producto total, que es para lo que se pondera por superficie', () => {
-    const m = grilla(4, 4, (f, c) => 10 + 3 * f + c);
-    const r = aplicar('remuestrear-promedio', m, entorno(16));
-    expect(productoTotal(r.mapa)).toBeCloseTo(productoTotal(m), 2);
-  });
-
-  it('con celdas iguales, la dosis nueva es el promedio simple de las viejas', () => {
-    /* Cuatro celdas de 10 m en una de 20: 10, 20, 30 y 40 dan 25. */
-    const m = grilla(2, 10, (f, c) => 10 + (f * 2 + c) * 10);
-    const r = aplicar('remuestrear-promedio', m, entorno(20));
-    for (const t of r.mapa.dosis) expect(t[0]).toBeCloseTo(25, 2);
+    expect(ha(r.mapa)).toBeGreaterThanOrEqual(ha(m) - 1);
   });
 
   it('deja de haber variación por debajo del ancho de trabajo', () => {
     const m = grilla(6, 5, (f, c) => 1 + ((f * 6 + c) % 7));
-    const r = aplicar('remuestrear-promedio', m, entorno(30));
+    const r = aplicar('remuestrear-dominante', m, entorno(30));
     /* Una sola celda de 30 m cubre los 6 por 6 de 5 m: una sola dosis. */
     const distintas = new Set(r.mapa.dosis.map((t) => t[0]));
     expect(distintas.size).toBe(1);
@@ -124,23 +109,42 @@ describe('remuestrear al ancho de trabajo', () => {
 
   it('un ancho más chico que la celda no cambia nada', () => {
     const m = grilla(3, 20, (f, c) => 10 + f + c);
-    const r = aplicar('remuestrear-promedio', m, entorno(5));
+    const r = aplicar('remuestrear-dominante', m, entorno(5));
     expect(r.mapa.dosis).toEqual(m.dosis);
   });
 
   it('sin ancho declarado devuelve el mapa igual y no rompe', () => {
     const m = grilla(3, 10, () => 12);
-    const r = aplicar('remuestrear-promedio', m, { ...entorno(0) });
+    const r = aplicar('remuestrear-dominante', m, { ...entorno(0) });
     expect(r.mapa.dosis).toEqual(m.dosis);
     expect(r.mapa.registros.length).toBe(m.registros.length);
   });
 
-  it('respeta los nulos: una zona sin dosis sigue sin dosis', () => {
-    const m = grilla(2, 10, (f, c) => 10 + f + c);
+  it('sin dosis gana su celda y esa superficie no sale con dosis', () => {
+    /* «Sin dosis» es una zona donde el equipo no aplica, no un dato que falta. Si
+       manda en la celda, esa celda no sale: aplicar ahí sería poner producto
+       donde la prescripción decía que no va.
+
+       Cuatro celdas de 20 m sobre una grilla de 4x4 de 10 m. La de abajo a la
+       izquierda queda entera sin dosis, así que tienen que sobrevivir tres. */
+    const m = grilla(4, 10, () => 10);
+    for (const i of [0, 1, 4, 5]) (m.dosis[i] as (number | null)[])[0] = null;
+    const r = aplicar('remuestrear-dominante', m, entorno(20));
+    const ha = (x: Mapa) => x.registros.reduce((s, g) => s + Math.abs(areaDelRegistro(g)), 0);
+    expect(r.mapa.dosis.some((t) => t[0] === null)).toBe(false);
+    /* Proporción y no valor absoluto: la entrada se mide en grados sobre el
+       elipsoide y la salida en metros proyectados, así que los dos números no
+       son comparables al milímetro. Lo que importa es que falte un cuarto. */
+    expect(ha(r.mapa) / ha(m)).toBeCloseTo(0.75, 1);
+  });
+
+  it('con dosis en la mayor parte, la celda sale con dosis', () => {
+    /* Al revés del anterior: un cuarto sin dosis no alcanza. El barral aplica en
+       todo su ancho igual, así que el mapa dice lo que de verdad va a pasar. */
+    const m = grilla(2, 10, () => 10);
     (m.dosis[0] as (number | null)[])[0] = null;
-    const r = aplicar('remuestrear-promedio', m, entorno(20));
-    expect(r.mapa.dosis[0]?.[0]).toBeNull();
-    expect(r.mapa.dosis[1]?.[0]).not.toBeNull();
+    const r = aplicar('remuestrear-dominante', m, entorno(20));
+    expect(r.mapa.dosis.every((t) => t[0] === 10)).toBe(true);
   });
 
   it('M01 la ofrece: la pantalla de correcciones la tiene que encontrar', () => {
@@ -152,7 +156,7 @@ describe('remuestrear al ancho de trabajo', () => {
     const ids = r.map((x) => (x.ok ? x.r.opcion.id : x.id));
     expect(ids).toContain('remuestrear-mayor');
     expect(ids).toContain('remuestrear-menor');
-    expect(ids).toContain('remuestrear-promedio');
+    expect(ids).toContain('remuestrear-dominante');
     expect(ids).toContain('remuestrear-dominante');
   });
 
@@ -179,16 +183,16 @@ describe('remuestrear al ancho de trabajo', () => {
     expect(h?.resolverEn).toBe('reparaciones');
   });
 
-  it('los cuatro criterios dan lo que prometen', () => {
+  it('los tres criterios dan lo que prometen', () => {
     /* Una celda de 20 m con cuatro zonas iguales de 10 m: 10, 20, 30 y 40.
        Mismas superficies, así que la dominante desempata por la menor. */
     const m = grilla(2, 10, (f, c) => 10 + (f * 2 + c) * 10);
     const de = (id: Parameters<typeof aplicar>[0]) =>
       aplicar(id, m, entorno(20)).mapa.dosis.map((t) => t[0]);
-    expect(de('remuestrear-mayor')).toEqual([40, 40, 40, 40]);
-    expect(de('remuestrear-menor')).toEqual([10, 10, 10, 10]);
-    expect(de('remuestrear-promedio')).toEqual([25, 25, 25, 25]);
-    expect(de('remuestrear-dominante')).toEqual([10, 10, 10, 10]);
+    /* Sale UN objeto, porque las cuatro celdas se unen al tener la misma dosis. */
+    expect(de('remuestrear-mayor')).toEqual([40]);
+    expect(de('remuestrear-menor')).toEqual([10]);
+    expect(de('remuestrear-dominante')).toEqual([10]);
   });
 
   it('la dominante es la que más superficie cubre, no la más repetida', () => {
@@ -197,10 +201,13 @@ describe('remuestrear al ancho de trabajo', () => {
        gana 7, que cubre tres cuartos. */
     const m = grilla(2, 10, (f, c) => (f === 1 && c === 1 ? 9 : 7));
     const d = aplicar('remuestrear-dominante', m, entorno(20)).mapa.dosis.map((t) => t[0]);
-    expect(d).toEqual([7, 7, 7, 7]);
+    expect(d).toEqual([7]);
   });
 
-  it('solo el promedio inventa valores: los otros tres salen del mapa original', () => {
+  it('NINGÚN criterio inventa valores: todos salen del mapa original', () => {
+    /* La propiedad que define a los tres desde que se sacó el promedio (D-248).
+       Era el único que devolvía una dosis que no estaba, y con un mapa de clases
+       dejaba cientos de valores donde había tres. */
     const m = grilla(4, 4, (f, c) => 10 + 3 * f + c);
     const originales = new Set(m.dosis.map((t) => t[0]));
     for (const id of ['remuestrear-mayor', 'remuestrear-menor', 'remuestrear-dominante'] as const) {
@@ -210,19 +217,9 @@ describe('remuestrear al ancho de trabajo', () => {
     }
   });
 
-  it('el escalón solo toca el promedio, que es el único que lo necesita', () => {
-    const m = grilla(2, 10, (f, c) => 10 + (f * 2 + c) * 7);
-    const con = { ...entorno(20), incrementos: [5] } as Entorno;
-    // 10, 17, 24, 31 -> promedio 20,5 -> con escalón 5 queda 20
-    expect(aplicar('remuestrear-promedio', m, con).mapa.dosis[0]?.[0]).toBe(20);
-    // los otros devuelven un valor original, sin redondear
-    expect(aplicar('remuestrear-mayor', m, con).mapa.dosis[0]?.[0]).toBe(31);
-    expect(aplicar('remuestrear-menor', m, con).mapa.dosis[0]?.[0]).toBe(10);
-  });
-
   it('es con presupuesto de error: cambia dosis, así que nunca es técnica', () => {
     const m = grilla(4, 4, (f, c) => 10 + 5 * f + c);
-    const r = aplicar('remuestrear-promedio', m, entorno(16));
+    const r = aplicar('remuestrear-dominante', m, entorno(16));
     /* La familia no se declara, se mide: si movió dosis, sale «con-costo» sola. */
     expect(r.familia).toBe('con-costo');
     expect(r.opcion.familiaDeclarada).toBe('con-costo');

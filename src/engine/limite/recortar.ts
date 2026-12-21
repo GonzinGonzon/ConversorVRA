@@ -16,7 +16,7 @@ import * as polyclip from 'polyclip-ts';
 import type { Anillo, Registro } from '../../io/shp';
 import type { PoligonoLimite } from '../../io/limite/modelo';
 import { claveDosis, type Dosis, type Mapa } from '../mapa';
-import { aHectareas, areaDelAnillo, revisarGeometria } from '../../io/geometria';
+import { aHectareas, areaDelAnillo, centroideDe, revisarGeometria } from '../../io/geometria';
 import { clasificarPorContencion } from '../../io/limite/contencion';
 import { RUIDO_M2 } from './medir';
 import {
@@ -238,19 +238,56 @@ export function contarFragmentos(
   return { cuantos, hectareas };
 }
 
-/** Saca los polígonos más chicos que el umbral. Recortar deja astillas en el
-    borde del lote y llevarlas al monitor no sirve de nada. */
-export function eliminarFragmentos(mapa: Mapa, umbralHa: number): Mapa {
-  const registros: Registro[] = [];
-  const dosis: Dosis[] = [];
-  let n = 1;
+/** Funde las astillas en la zona vecina: toman su dosis y se unen a ella.
+
+    **Por qué no se borran.** Antes esto las sacaba del mapa. Con un archivo real
+    de Gon eso se llevaba 4,34 ha —el 20,3 % de lo tratado— y 924 objetos: esa
+    superficie quedaba sin prescripción y el equipo no iba a aplicar nada ahí.
+    Una astilla no es basura, es lote. Borrar no es una reparación (Gon,
+    21-12-2026); recategorizar sí.
+
+    **Qué hace.** Cada polígono más chico que el umbral adopta la dosis de la
+    zona grande más cercana y después se unen los de igual dosis. La superficie
+    se conserva entera: lo único que cambia es a qué zona pertenece cada astilla,
+    y bajan los objetos, que era el problema real de llevarlas al monitor.
+
+    Si NO hay ninguna zona grande, no hay a quién fundirlas y el mapa vuelve como
+    entró. Es el caso de un mapa que es todo astillas: ahí lo que corresponde es
+    remuestrear, no tocar una por una. */
+export function absorberFragmentos(mapa: Mapa, umbralHa: number): Mapa {
+  const chica = mapa.registros.map((r) => haDe(r) < umbralHa);
+  if (!chica.some(Boolean)) return mapa;
+
+  const grandes: number[] = [];
+  for (let i = 0; i < mapa.registros.length; i++) if (!chica[i]) grandes.push(i);
+  if (grandes.length === 0) return mapa;
+
+  const centros = mapa.registros.map((r) => centroideDe(r));
+
+  const dosis: Dosis[] = mapa.dosis.map((d) => [...(d ?? [])]);
   for (let i = 0; i < mapa.registros.length; i++) {
-    const r = mapa.registros[i] as Registro;
-    if (haDe(r) < umbralHa) continue;
-    registros.push({ ...r, numero: n++ });
-    dosis.push(mapa.dosis[i] ?? []);
+    if (!chica[i]) continue;
+    const c = centros[i];
+    if (!c) continue;
+    let mejor = -1;
+    let mejorD = Infinity;
+    for (const j of grandes) {
+      const o = centros[j];
+      if (!o) continue;
+      const dx = o[0] - c[0];
+      const dy = o[1] - c[1];
+      const d2 = dx * dx + dy * dy;
+      if (d2 < mejorD) {
+        mejorD = d2;
+        mejor = j;
+      }
+    }
+    if (mejor >= 0) dosis[i] = [...(mapa.dosis[mejor] ?? [])];
   }
-  return { registros, dosis };
+
+  /* Unir los de igual dosis es lo que baja los objetos. Sin esto la astilla
+     seguiría siendo un objeto aparte, con la dosis del vecino pero suelta. */
+  return unirSolapadosDeIgualDosis({ registros: mapa.registros, dosis });
 }
 
 /* ---------- G07: unir los solapados de la misma dosis ---------- */
@@ -370,6 +407,219 @@ export function agrandarAlAncho(mapa: Mapa, anchoM: number): Mapa {
     dosis.push(...salida.dosis);
   }
   return { registros, dosis };
+}
+
+/** Cuántas celdas puede tocar UN registro antes de que reconstruir deje de tener
+    sentido. Pasado eso el ancho es tan fino comparado con el mapa que la grilla
+    no agrupa nada: lo parte. */
+const TOPE_CELDAS_POR_REGISTRO = 400;
+
+/** Superficie en m² de un resultado de polyclip, ya en metros. */
+function areaPlanaDe(multi: Multi): number {
+  let total = 0;
+  for (const poli of multi)
+    for (let i = 0; i < poli.length; i++) {
+      const anillo = poli[i];
+      if (!anillo) continue;
+      let doble = 0;
+      for (let k = 0, j = anillo.length - 1; k < anillo.length; j = k++) {
+        const a = anillo[j];
+        const b = anillo[k];
+        if (a && b) doble += (a[0] - b[0]) * (a[1] + b[1]);
+      }
+      /* El primer anillo suma y los huecos restan: polyclip devuelve el exterior
+         primero, igual que el resto del módulo. */
+      total += (i === 0 ? 1 : -1) * Math.abs(doble / 2);
+    }
+  return total;
+}
+
+/** Rehace el mapa sobre una grilla de celdas cuadradas del ancho de trabajo.
+
+    **Por qué existe.** El remuestreo viejo solo cambiaba las dosis y dejaba la
+    geometría intacta. Con un mapa de 956 manchones salidos de un píxel de 4 m
+    eso no mueve nada: quedan los mismos 956 objetos, las mismas astillas y la
+    misma vista previa. Medido sobre un archivo real de Gon, reetiquetar movió
+    8 mL sobre 220 L (21-12-2026). El problema no eran las dosis, era el tamaño
+    de celda con que se armó el mapa, así que hay que rehacer la celda.
+
+    **Qué hace.** Agrupa los registros en celdas del ancho de trabajo —el
+    centroide decide a cuál va cada uno—, le resuelve a cada celda una dosis con
+    el criterio que eligió la persona, y emite un cuadrado por celda. Después une
+    los cuadrados vecinos de IGUAL dosis, así que el resultado no es una grilla a
+    la vista sino zonas limpias: las aristas internas desaparecen.
+
+    Los de dosis distinta no se funden, por lo mismo de siempre: elegir una dosis
+    entre dos sería decidir por la persona (regla 3).
+
+    **Qué cuesta.** La superficie cambia, y hacia arriba: un cuadrado cubre
+    también lo que dentro de esa celda no tenía prescripción. Es lo mismo que ya
+    hace `agrandarAlAncho`, y por el mismo motivo: el equipo aplica en todo su
+    ancho igual. No se aplica sola y la tabla de costo lo muestra antes.
+
+    Para que ese crecimiento no se escape del lote, el que llama recorta contra
+    el límite cuando hay uno cargado. Eso también saca el escalonado del borde,
+    que era la objeción que mantenía al remuestreo sin tocar la geometría.
+
+    `resolver` llega como parámetro y no importado para no cruzar los módulos:
+    el criterio vive en las reparaciones, la geometría acá. */
+export function reconstruirEnGrilla(
+  mapa: Mapa,
+  anchoM: number,
+  resolver: (porDosis: ReadonlyMap<number, number>, producto: number) => number,
+): Mapa {
+  if (mapa.registros.length === 0 || !(anchoM > 0)) return mapa;
+  const p = proyeccionDe(mapa, []);
+
+  /* La caja de cada registro en metros, y la caja de todo, que fija el origen. */
+  const cajas = mapa.registros.map((r) => {
+    const poli = aPoligono(r.anillos, p);
+    let ax = Infinity;
+    let ay = Infinity;
+    let bx = -Infinity;
+    let by = -Infinity;
+    for (const anillo of poli)
+      for (const [x, y] of anillo) {
+        if (x < ax) ax = x;
+        if (x > bx) bx = x;
+        if (y < ay) ay = y;
+        if (y > by) by = y;
+      }
+    return { poli, ax, ay, bx, by };
+  });
+  let x0 = Infinity;
+  let y0 = Infinity;
+  for (const c of cajas) {
+    if (c.ax < x0) x0 = c.ax;
+    if (c.ay < y0) y0 = c.ay;
+  }
+  if (!Number.isFinite(x0) || !Number.isFinite(y0)) return mapa;
+
+  const cuantosP = mapa.dosis.reduce((n, d) => Math.max(n, d.length), 0);
+  if (cuantosP === 0) return mapa;
+
+  /* Remuestrear es ENGROSAR. Si la celda del ancho es más chica que lo que ya
+     mide una zona típica, la grilla no agrupa: parte lo que estaba entero y
+     devuelve una versión escalonada del mismo mapa. En ese caso no se toca. */
+  const areas = mapa.registros
+    .map((r) => Math.abs(areaDelAnillo(r.anillos[0] ?? [])))
+    .sort((u, v) => u - v);
+  const mediana = areas[Math.floor(areas.length / 2)] ?? 0;
+  if (anchoM * anchoM < mediana) return mapa;
+
+  /* Cada registro se reparte entre TODAS las celdas que toca, con la superficie
+     que de verdad le cae en cada una. Mandarlo entero a la celda del centroide
+     era más barato pero encogía al que es más grande que la celda: se lo
+     reemplazaba por un solo cuadrado del ancho y se perdía el resto. */
+  const celdas = new Map<string, { porDosis: Map<number, number>[]; nulos: number[] }>();
+  for (let i = 0; i < mapa.registros.length; i++) {
+    const c = cajas[i];
+    if (!c) continue;
+    const ix0 = Math.floor((c.ax - x0) / anchoM);
+    const ix1 = Math.floor((c.bx - x0) / anchoM);
+    const iy0 = Math.floor((c.ay - y0) / anchoM);
+    const iy1 = Math.floor((c.by - y0) / anchoM);
+    /* Un registro que toca demasiadas celdas significa que el ancho es mucho más
+       fino que el mapa: eso no es remuestrear, es partirlo. Se deja como está. */
+    if ((ix1 - ix0 + 1) * (iy1 - iy0 + 1) > TOPE_CELDAS_POR_REGISTRO) return mapa;
+    /* Cómo se reparte la superficie del registro entre las celdas que toca.
+
+       NO se usa polyclip acá. Recortar de verdad cada manchón contra cada celda
+       daba 18 segundos con el archivo real de Gon, y esta cuenta solo decide QUÉ
+       DOSIS gana cada celda: la geometría que sale es la celda entera igual. Se
+       reparte en proporción al solape de las CAJAS, que para manchones chicos
+       frente a la celda da lo mismo y cuesta cuatro restas.
+
+       El que entra entero en una celda ni se reparte: su superficie es la suya. */
+    const propia = areaPlanaDe([c.poli]);
+    if (propia <= RUIDO_M2) continue;
+    const anchoCaja = Math.max(c.bx - c.ax, 1e-9);
+    const altoCaja = Math.max(c.by - c.ay, 1e-9);
+    const entero = ix0 === ix1 && iy0 === iy1;
+    for (let ix = ix0; ix <= ix1; ix++) {
+      for (let iy = iy0; iy <= iy1; iy++) {
+        const ax = x0 + ix * anchoM;
+        const ay = y0 + iy * anchoM;
+        let m2 = propia;
+        if (!entero) {
+          const solapeX = Math.max(0, Math.min(c.bx, ax + anchoM) - Math.max(c.ax, ax));
+          const solapeY = Math.max(0, Math.min(c.by, ay + anchoM) - Math.max(c.ay, ay));
+          m2 = propia * (solapeX / anchoCaja) * (solapeY / altoCaja);
+        }
+        if (m2 <= RUIDO_M2) continue;
+        const clave = `${ix}|${iy}`;
+        let acc = celdas.get(clave);
+        if (!acc) {
+          acc = {
+            porDosis: Array.from({ length: cuantosP }, () => new Map<number, number>()),
+            nulos: Array.from({ length: cuantosP }, () => 0),
+          };
+          celdas.set(clave, acc);
+        }
+        const ha = aHectareas(m2);
+        for (let j = 0; j < cuantosP; j++) {
+          const d = (mapa.dosis[i] ?? [])[j];
+          /* «Sin dosis» NO es ausencia de dato: es una zona donde el equipo no
+             tiene que aplicar. Si no se le contara la superficie, una celda que
+             cae mitad sobre una zona sin dosis y mitad sobre una con dosis
+             saldría con dosis, y se terminaría aplicando donde no correspondía. */
+          if (d === null || d === undefined) {
+            acc.nulos[j] = (acc.nulos[j] ?? 0) + ha;
+            continue;
+          }
+          const porDosis = acc.porDosis[j];
+          if (porDosis) porDosis.set(d, (porDosis.get(d) ?? 0) + ha);
+        }
+      }
+    }
+  }
+
+  /* Un cuadrado por celda, agrupados por dosis para unir los vecinos iguales. */
+  const porClave = new Map<string, Poligono[]>();
+  const valorDe = new Map<string, Dosis>();
+  for (const [clave, acc] of celdas) {
+    const partes = clave.split('|');
+    const ix = Number(partes[0]);
+    const iy = Number(partes[1]);
+    const valores: Dosis = acc.porDosis.map((m, j) => {
+      if (m.size === 0) return null;
+      let conDosis = 0;
+      for (const ha of m.values()) conDosis += ha;
+      return (acc.nulos[j] ?? 0) > conDosis ? null : resolver(m, j);
+    });
+    if (valores.every((v) => v === null)) continue;
+    const ax = x0 + ix * anchoM;
+    const ay = y0 + iy * anchoM;
+    const bx = ax + anchoM;
+    const by = ay + anchoM;
+    const cuadrado: Poligono = [
+      [
+        [ax, ay],
+        [bx, ay],
+        [bx, by],
+        [ax, by],
+        [ax, ay],
+      ],
+    ];
+    const k = claveDosis(valores);
+    const ya = porClave.get(k);
+    if (ya) ya.push(cuadrado);
+    else {
+      porClave.set(k, [cuadrado]);
+      valorDe.set(k, valores);
+    }
+  }
+
+  const registros: Registro[] = [];
+  const dosis: Dosis[] = [];
+  for (const [k, polis] of porClave) {
+    const salida = aRegistros(unir(polis), p, valorDe.get(k) ?? [], registros.length + 1);
+    registros.push(...salida.registros);
+    dosis.push(...salida.dosis);
+  }
+  /* Si la grilla no dejó nada en pie, vuelve el mapa como entró: es preferible no
+     cambiar nada a devolver un mapa vacío que la persona no pidió. */
+  return registros.length === 0 ? mapa : { registros, dosis };
 }
 
 /* ---------- reparaciones del límite ---------- */

@@ -21,6 +21,7 @@ import {
   type CambioDelLimite,
   type IdReparacion,
 } from '../../engine/reparaciones';
+import { contarFragmentos } from '../../engine/limite/recortar';
 import { limiteCon } from '../limite-app';
 import { reglasQueEmpeoran } from '../../engine/motor';
 import { cambiaAlgo, delProducto, medir, type Cifras, type Presupuesto } from '../../engine/mapa';
@@ -240,8 +241,15 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
   const despues = contextoCon(estadoDespues, mapa);
   const empeoran = antes && despues ? reglasQueEmpeoran(antes, despues) : [];
 
-  // cuántas astillas deja: después se van a poder sacar, con su propia confirmación
+  // cuántas astillas deja: después se van a poder fundir, con su propia confirmación
   const fragmentos = fragmentosQueDeja(resultado, entornoDe(e));
+
+  /* Las astillas que HAY, medidas sobre el mapa de ahora. La frase de absorber
+     habla de las que va a fundir, así que su `n` y sus `ha` tienen que salir del
+     mismo momento. Antes `n` se contaba DESPUÉS de la reparación y las `ha` eran
+     lo que la reparación movía: por eso salía «Quedan 0 pedazos, que suman 4,34
+     ha», dos momentos distintos en la misma oración (Gon, 21-12-2026). */
+  const astillas = contarFragmentos(mapaDeTrabajo(e) ?? mapa, entornoDe(e).fragmentoMinimoHa);
 
   const u = resultado.cambiaUnidad;
 
@@ -278,13 +286,18 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
   const varsDelDetalle = {
     /* Siempre en positivo: el signo lo pone la frase («se quitan»), y un
        «se quitan -0,58 ha» se lee al revés de lo que pasa. */
-    ha: hectareas(Math.abs(p.delta.hectareas), idioma),
+    ha:
+      opcion.id === 'absorber-fragmentos'
+        ? hectareas(astillas.hectareas, idioma)
+        : hectareas(Math.abs(p.delta.hectareas), idioma),
     from: entero(p.antes.objetos, idioma),
     to: entero(p.despues.objetos, idioma),
     n:
       opcion.id === 'quitar-sobre-exclusiones'
         ? entero(antes?.limite.clase === 'cargado' ? antes.limite.exclusiones.length : 0, idioma)
-        : entero(fragmentos.cuantos, idioma),
+        : opcion.id === 'absorber-fragmentos'
+          ? entero(astillas.cuantos, idioma)
+          : entero(fragmentos.cuantos, idioma),
     min: hectareas(CONFIG.fragmentoMinimoHa, idioma),
   };
 
@@ -381,7 +394,7 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
         </Banda>
       ) : null}
 
-      {fragmentos.cuantos > 0 && opcion.id !== 'eliminar-fragmentos' ? (
+      {fragmentos.cuantos > 0 && opcion.id !== 'absorber-fragmentos' ? (
         <p class="apoyo">
           {t('repDejaFrag', {
             n: fragmentos.cuantos,
@@ -428,7 +441,7 @@ function TablaCosto({
      con el nombre de su columna: un total que no dice de qué es no se puede leer
      (D-130). Con uno solo, la tabla queda exactamente como estaba. */
   const varios = productos.length > 1;
-  const rotulo = (clave: 'cProd' | 'cMedia', prod: Producto) =>
+  const rotulo = (clave: 'cProd' | 'cMedia' | 'cClases', prod: Producto) =>
     varios ? `${t(clave)} · ${prod.columna}` : t(clave);
 
   /* Cada fila trae los tres valores ya armados y no una función que lee las cifras.
@@ -489,6 +502,24 @@ function TablaCosto({
         despues: mediaDespues,
         // dos unidades distintas no se restan
         delta: cambioMedia,
+      },
+      /* Cuántos valores de dosis distintos quedan. Es la cifra que faltaba y la
+         que más decide cuál criterio conviene: con el archivo real de Gon,
+         remuestrear al promedio dejaba 312 valores donde el mapa tenía 3, y eso
+         no se veía en ningún lado hasta aplicarlo (21-12-2026). Un monitor con
+         tope de clases lo rechaza, y un mapa de tres zonas deja de serlo. */
+      {
+        rotulo: rotulo('cClases', a),
+        antes: entero(delProducto(p.antes, i).repartoDosis.size, idioma),
+        despues: entero(delProducto(p.despues, i).repartoDosis.size, idioma),
+        delta:
+          delProducto(p.antes, i).repartoDosis.size === delProducto(p.despues, i).repartoDosis.size
+            ? '—'
+            : entero(
+                delProducto(p.despues, i).repartoDosis.size -
+                  delProducto(p.antes, i).repartoDosis.size,
+                idioma,
+              ),
       },
     ];
   };

@@ -144,26 +144,27 @@ As cores lembram as dos rótulos de agroquímicos porque são as que você já c
 - **Técnicas.** Mudam o arquivo, mas não a área nem a taxa: reprojetar, renomear, encurtar nomes. Aplicam-se sozinhas e ficam no relatório.
 - **Com custo.** Mudam hectares, produto ou taxa: simplificar o contorno, reduzir as classes de dose, reamostrar para a largura de trabalho, recortar ao limite do talhão. Nunca se aplicam sozinhas. Você vê o antes e o depois, e confirma.
 
-A reamostragem é a que resolve a troca de plataforma. Se uma prescrição desenhada com células de 4 m para um drone vai ser aplicada por uma barra de 24 m, a barra não consegue dar uma dose diferente dentro da própria largura: ela mesma faz a média, e o que se aplica deixa de ser o que o mapa diz. Ao reamostrar, todas as zonas que caem em uma célula da sua largura de trabalho passam a ter a mesma dose. A geometria fica intacta: só a dose muda, então a área tratada não se move um metro.
+A reamostragem é a que resolve a troca de plataforma. Se uma prescrição desenhada com células de 4 m para um drone vai ser aplicada por uma barra de 24 m, a barra não consegue dar uma dose diferente dentro da própria largura: ela mesma faz a média, e o que se aplica deixa de ser o que o mapa diz. Ao reamostrar, o mapa é refeito sobre uma grade da sua largura de trabalho: cada célula fica com uma única dose e as vizinhas de igual dose se unem, então saem zonas limpas e não uma grade à vista. Os pedacinhos soltos desaparecem porque deixam de existir, não porque sejam apagados. A área cresce um pouco, porque uma célula cobre também o que dentro dela não tinha prescrição, e isso você vê no quadro de custos antes de confirmar. Se você tem o limite do talhão carregado, o resultado é recortado contra ele e a borda do trabalho continua sendo a do talhão.
 
 Qual dose fica em cada célula é você quem escolhe, e há quatro cartões, cada um com o seu custo à vista:
 
 - **A maior.** O produto total sobe. Para um herbicida, onde ficar curto custa mais do que passar.
 - **A menor.** Ele cai. Para um insumo caro, ou um produto que você não quer que chegue onde não deve.
-- **A média**, ponderada por área. A única que conserva o produto total, e a única que pode dar um valor que não estava no mapa. Se você informou o passo do controlador, ela cai em um múltiplo dele.
-- **A que mais cobre.** Nunca inventa um valor: se o mapa trazia três doses, continua trazendo três. A indicada quando o equipamento tem um limite de doses distintas, como o XAG.
+- **A que mais cobre.** A dose que ocupa mais área dentro da célula. É a que preserva melhor a forma do mapa e a indicada quase sempre.
+
+Nenhum dos três inventa uma dose: o valor que sai já estava no seu mapa. Se trazia três classes, continua trazendo três.
 
 Qualquer correção pode ser desfeita antes de exportar.
 
 ### Mapas de manchas {#manchones}
 
-A reamostragem serve quando o mapa é contínuo. Se o seu arquivo é de aplicação por manchas — polígonos soltos do tamanho do pixel com que você classificou, com talhão sem tratar entre um e outro — a reamostragem não basta: muda a dose de cada mancha mas não o seu tamanho, e a mancha continua mais estreita que a sua faixa.
+**Olhe a linha «Doses distintas» no quadro de custos.** Diz quantos valores de dose sobram depois de reparar. Muitos monitores têm limite de classes, então é a cifra que decide se o arquivo vai caber no equipamento.
 
 Para isso existe **aumentar as manchas até a largura de trabalho**. Cada zona mais estreita que a sua largura cresce até alcançá-la, centrada no mesmo lugar, e as que ficam se sobrepondo com a mesma dose são fundidas em uma. As que já eram mais largas não se tocam.
 
 O motivo é simples: um equipamento não coloca menos que a sua faixa. Passar com 7 m de largura por cima de uma mancha de 4 m trata 7 m, não 4. Antes de aumentar, o arquivo dizia uma coisa e a máquina ia fazer outra; depois diz o que de fato vai acontecer. Soma superfície e soma produto, e as duas cifras estão à vista antes de aplicar.
 
-**O que não se deve fazer com um mapa de manchas é apagá-las.** Se a reparação que tira os fragmentos mínimos leva uma parte grande do talhão, avisamos à parte do quadro de custos: essa superfície fica sem prescrição e o equipamento não aplica nada ali.
+**Aqui não se apaga nada.** Os pedacinhos que o recorte contra o limite deixa não são eliminados: assumem a dose da zona grande mais próxima e se fundem com ela. A superfície se conserva inteira e o que cai é a quantidade de objetos, que era o problema de levá-los ao monitor. Um pedacinho não é lixo, é talhão.
 
 ### Como ficou o talhão {#como-quedo}
 

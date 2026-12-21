@@ -13,7 +13,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   contarFragmentos,
-  eliminarFragmentos,
+  absorberFragmentos,
   hayHuecosEnElContorno,
   intercambiarEjesDelLimite,
   lineaAPoligono,
@@ -186,22 +186,43 @@ describe('F-R16: fragmentos mínimos tras recortar', () => {
     expect(c.hectareas).toBeCloseTo(0.04, 2);
   });
 
-  it('los saca, y el resto queda igual', () => {
-    const m = conAstilla();
-    const r = eliminarFragmentos(m, CONFIG.fragmentoMinimoHa);
+  /* La astilla de verdad es la que deja el recorte: queda PEGADA a su zona, con
+     otra dosis. La suelta a 100 m es otra cosa y se prueba aparte. */
+  const astillaPegada = (): Mapa => ({
+    registros: [reg(rect(0, 0, 500, 500), 1), reg(rect(500, 0, 20, 20), 2)],
+    dosis: [[20], [30]],
+  });
+
+  it('la funde en el vecino: toma su dosis y NO se pierde superficie', () => {
+    const m = astillaPegada();
+    const antes = ha(m);
+    const r = absorberFragmentos(m, CONFIG.fragmentoMinimoHa);
     expect(r.registros.length).toBe(1);
-    expect(ha(r)).toBeCloseTo(25, 1);
+    expect(r.dosis[0]?.[0]).toBe(20);
+    /* Lo que más importa de toda la reparación: la superficie entra y sale igual.
+       Antes esto borraba las astillas y se llevaba lote con ellas. */
+    expect(ha(r)).toBeCloseTo(antes, 2);
+  });
+
+  it('una astilla suelta y de igual dosis no tiene a quién fundirse: no se borra', () => {
+    const m = conAstilla();
+    const r = absorberFragmentos(m, CONFIG.fragmentoMinimoHa);
+    expect(ha(r)).toBeCloseTo(ha(m), 2);
+    expect(r.registros.length).toBe(2);
   });
 
   it('se ofrece como reparación aparte, con su propia confirmación', () => {
-    const r = aplicar('eliminar-fragmentos', conAstilla(), ENTORNO);
+    const r = aplicar('absorber-fragmentos', astillaPegada(), ENTORNO);
     expect(r.opcion.familiaDeclarada).toBe('con-costo');
     expect(r.presupuesto.delta.objetos).toBe(-1);
+    /* La superficie no se mueve: el costo de esta reparación es de dosis, no de
+       lote. */
+    expect(r.presupuesto.delta.hectareas).toBeCloseTo(0, 3);
     expect(cambiaAlgo(r.presupuesto)).toBe(true);
   });
 
   it('sin astillas no cambia nada, así que no se ofrece', () => {
-    const r = aplicar('eliminar-fragmentos', mapaP0(), ENTORNO);
+    const r = aplicar('absorber-fragmentos', mapaP0(), ENTORNO);
     expect(cambiaAlgo(r.presupuesto)).toBe(false);
   });
 
@@ -526,7 +547,7 @@ describe('ninguna reparación del límite se aplica sola', () => {
     };
     aplicar('recortar-al-limite', m, conLimite);
     aplicar('quitar-sobre-exclusiones', m, conLimite);
-    aplicar('eliminar-fragmentos', m, conLimite);
+    aplicar('absorber-fragmentos', m, conLimite);
     aplicar('unir-solapados', m, conLimite);
     aplicar('quitar-huecos-del-limite', m, conLimite);
     expect(m.registros.length).toBe(objetos);

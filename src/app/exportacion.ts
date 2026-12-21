@@ -54,7 +54,7 @@ export async function generarSalida(
   /* El límite viaja al equipo si la persona lo cargó y contestó qué es cada
      polígono: es lo que muchos monitores piden aparte (P-31). */
   const limite =
-    e.limite.clase === 'cargado' && e.limite.respuesta
+    e.limite.clase === 'cargado' && e.limite.respuesta && e.limiteEnLaSalida
       ? { lotes: e.limite.lotes, exclusiones: e.limite.exclusiones }
       : null;
 

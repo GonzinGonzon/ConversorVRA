@@ -206,6 +206,10 @@ export type Estado = {
       juguete y el que no va a probar parado no tiene por qué llevárselos
       (Gon, 17-12-2026). */
   conMapaDePrueba: boolean;
+  /** Si el límite del lote viaja al equipo. Encendido por defecto: el que lo
+      cargó normalmente lo quiere. Se apaga cuando el límite y la prescripción no
+      coinciden y la persona prefiere llevar la receta sola (Gon, 21-12-2026). */
+  limiteEnLaSalida: boolean;
 
   /* Lo que se generó al exportar y qué pasó con la entrega. Vive en memoria y nada
      más: al recargar se pierde, como todo lo demás (regla 1). Está acá y no en la
@@ -254,6 +258,7 @@ export const ESTADO_INICIAL: Estado = {
   exportado: false,
   destino: 'usb',
   conMapaDePrueba: false,
+  limiteEnLaSalida: true,
   salida: null,
   entrega: null,
 };

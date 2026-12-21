@@ -476,11 +476,11 @@ describe('qué reparaciones se ofrecen', () => {
 
   it('las palancas de P04 son las cuatro de docs/01 §6, ni una más', () => {
     const conLimite = { ...ENTORNO, lotes: [], exclusiones: [] };
-    expect(opcionesPara(['P04'], conLimite).map((x) => x.id)).not.toContain('eliminar-fragmentos');
+    expect(opcionesPara(['P04'], conLimite).map((x) => x.id)).not.toContain('absorber-fragmentos');
   });
 
   it('las del límite solo aparecen si hay límite cargado', () => {
-    expect(opcionesPara(['L05'], ENTORNO).map((x) => x.id)).toEqual(['eliminar-fragmentos']);
+    expect(opcionesPara(['L05'], ENTORNO).map((x) => x.id)).toEqual(['absorber-fragmentos']);
     expect(opcionesPara(['L06'], ENTORNO).map((x) => x.id)).toEqual([]);
   });
 
