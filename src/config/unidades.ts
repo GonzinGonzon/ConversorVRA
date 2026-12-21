@@ -57,8 +57,16 @@ export const unidadesDe = (op: Operacion): Unidad[] =>
 
 /** La operación de una unidad: la primera que declara. Es con lo que la pantalla
     decide qué preguntar y cómo llamar al total (P-38, decisión de Gon). */
-export const operacionDe = (id: string): Operacion =>
-  unidadPorId(id)?.operaciones[0] ?? 'pulverizacion';
+/** ¿Esta unidad sirve para esta tarea?
+
+    Antes había un `operacionDe` que devolvía `operaciones[0]`, la PRIMERA de la
+    lista, y con eso se deducía la tarea y se armaba el desplegable. Estaba mal en
+    los dos sentidos: `L/ha` es de pulverización y fertilización, así que no
+    aparecía nunca bajo Fertilización y fertilizar líquido quedaba anotado como
+    pulverización; `kg/ha` es de fertilización y siembra, con el mismo problema.
+    Ahora la tarea la declara la persona (D-234) y esto solo filtra. */
+export const sirveParaLaTarea = (id: string, op: Operacion): boolean =>
+  unidadPorId(id)?.operaciones.includes(op) ?? false;
 
 /** ¿La dosis está por metro de surco? Entonces hace falta el distanciamiento. */
 export const esPorDistancia = (id: string): boolean => unidadPorId(id)?.por === 'm';

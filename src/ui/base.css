@@ -802,6 +802,87 @@ button.enlace {
   font: inherit;
 }
 
+/* Los medios de pago del exterior. Lista y no una frase con comas: son cinco y
+   en una frase el quinto no se lee. El punto va afuera del texto para que un
+   lector de pantalla los cuente. */
+.medios {
+  margin: var(--e2) 0 var(--e3);
+  padding-left: var(--e4);
+}
+
+.medios li {
+  margin-bottom: var(--e1);
+}
+
+/* La flecha del enlace que te saca de la app (D-240). Chica y un poco levantada:
+   es la marca del enlace, no un ícono más de la frase. `flex: none` porque
+   varios de estos enlaces son `.boton`, que es inline-flex y la encogería. */
+.flecha-salida {
+  width: 12px;
+  height: 12px;
+  margin-left: 3px;
+  vertical-align: -1px;
+  flex: none;
+}
+
+/* Tercer formato de botón: el control suelto en una fila (D-241).
+
+   No todo lo que no es la acción principal es texto. «Quitar» y el enlace de la
+   cinta estaban con `.enlace`, o sea subrayados y sin caja, indistinguibles de
+   una palabra de la frase; pero no están DENTRO de una frase, están sueltos al
+   lado de un título o de un aviso. Esos llevan caja.
+
+   Los que sí están dentro de una frase se quedan como enlace a propósito: una
+   caja de 48px en medio de un párrafo lo rompe, y la WCAG 2.5.8 exceptúa
+   justamente al enlace embebido en texto. */
+.boton-chico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e1);
+  min-height: var(--tactil);
+  padding: 0 var(--e3);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Respuesta al toque. En el táctil no hay puntero: no hay hover que te adelante
+   que algo es tocable, y lo único que confirma que el dedo registró es que el
+   botón se hunda. La hoja no tenía NINGÚN `:active`, así que tocar no devolvía
+   nada y se tocaba dos veces. Vale para mouse igual. */
+.boton:active,
+.boton-chico:active,
+.boton-guia:active,
+button.enlace:active {
+  transform: translateY(1px);
+}
+
+.boton:active {
+  background: color-mix(in srgb, var(--ink) 82%, var(--bg));
+}
+
+.boton-chico:active,
+.boton-guia:active {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+/* Quien pidió menos movimiento no quiere que los botones salten. El hundido es
+   comodidad, no información: sacarlo no esconde nada (regla 9). */
+@media (prefers-reduced-motion: reduce) {
+  .boton:active,
+  .boton-chico:active,
+  .boton-guia:active,
+  button.enlace:active {
+    transform: none;
+  }
+}
+
 .grupo {
   border: 0;
   padding: 0;
@@ -1814,4 +1895,11 @@ button[data-primario]:disabled {
   font-variant-numeric: tabular-nums;
   font-size: 0.85em;
   white-space: nowrap;
+}
+
+/* El aviso de tarea en la tarjeta del modelo. No va en rojo ni solo en color: la
+   regla 9 pide que la señal no viaje en el color, y acá la lleva el texto. */
+.aviso-tarea {
+  margin: var(--e2) 0 0;
+  font-weight: 600;
 }

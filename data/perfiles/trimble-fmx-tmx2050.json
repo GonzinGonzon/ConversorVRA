@@ -1,6 +1,6 @@
 {
   "id": "trimble-fmx-tmx2050",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "marca": "Trimble",
   "modelos": [
     "FMX",
@@ -30,10 +30,22 @@
       "tipo": "guia-de-formatos",
       "nombre": "VRAFY, guía de formatos de pantallas",
       "enlace": "https://vrafy.helpjuice.com/prescription-formatting/common-display-prescription-formatting-guide"
+    },
+    {
+      "tipo": "manual",
+      "nombre": "PTx Trimble, página oficial del Field-IQ",
+      "enlace": "https://www.ptxag.com/us/en/products/brand/ptx-trimble/flow-application-control/field-iq-crop-input-control-system/",
+      "fecha": "2026-12-21",
+      "nota": "Textual: «Compatible with planters, spreaders, sprayers, air seeders and liquid strip-till bars» y, en la misma lista, «Variable rate application control powered by Trimble’s Rawson drives». El sistema «manages flow and application to prevent seed and fertilizer overlap… and automatically control spinner speed for spreading». La misma página pone al TMX-2050 entre las pantallas, descrito como «Large PTx Trimble FmX+ display», que cubre los dos modelos del perfil."
     }
   ],
   "verificacion": {
     "estado": "discrepante",
     "discrepancia": "Para FMX y TMX-2050 la fuente indica la carpeta AgGPS/Prescriptions. Para GFX y PIQ se mencionó AgData/Prescriptions. Falta confirmar qué modelo es el monitor con el que se va a probar (P-16)."
-  }
+  },
+  "operaciones": [
+    "pulverizacion",
+    "siembra",
+    "fertilizacion"
+  ]
 }

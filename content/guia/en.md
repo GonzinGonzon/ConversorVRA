@@ -14,7 +14,7 @@ If a change alters hectares or rates, you see its cost before it is applied. Non
 At the end you take away two things: the file for the equipment and a report. If you
 are going to test it parked, tick the box on Export and a test map comes out too.
 
-1. Equipment: pick machine, drone or plane, and the model.
+1. Equipment: pick ground, drone or plane, what you are applying (spraying, fertilising or seeding), and the model.
 2. File: load the prescription.
 3. Data: confirm the column, the unit and what the rate represents. Here you can
    also enter, if you want, the working width and your rate controller's step: with
@@ -92,6 +92,22 @@ The prescription, for now, is accepted only as a shapefile.
 
 **What it does not do.** It does not draw boundaries for you. It does not check buffer distances or regulations: it only sees the exclusions you loaded.
 
+## What you are applying {#tarea}
+
+In step 1, between the equipment type and the model, you declare the task: spraying, fertilizing or seeding. We do not infer it from the unit you pick, because inferring it went wrong: liquid fertilizing is measured in L/ha just like spraying, and seeding in kg/ha just like fertilizing.
+
+The task decides three things:
+
+- **Which units are offered** in step 3. Only the ones for that task, not all nine at once.
+- **Whether we ask about tank mix.** Seeding or fertilizing there is nothing to mix, so the column is the product and the question is not asked.
+- **Whether the equipment has a documented prescription for that task.** If it does not, we flag it on the model card as you pick it, and it becomes a warning to confirm in Review.
+
+That flag does not say the equipment cannot do the task. It says something more precise: **we found nothing documenting that it reads a rate map for that task**.
+
+The difference is real. A DJI Agras T100 spreads seed and solid fertilizer, as DJI says on its own spec page. But in its manual the phrase "variable rate" appears exactly once, inside the spraying section, and the operation chapter has no spreading part. So: the machine seeds, and we have nothing to build it a seeding prescription it would actually read. Same with XAG, which documents variable rate for "pesticides, fertilizers or growth regulator" and never names seed.
+
+That is why it warns instead of blocking. If you have tried it and it worked, write to us and we will add it with your case as the source.
+
 ## The prescription data {#datos}
 
 - **Rate column.** The one with the amount per hectare. It must be numeric, with no blanks or negatives.
@@ -126,9 +142,32 @@ The colors resemble those of agrochemical labels because those are the ones you 
 ## Repairs {#reparaciones}
 
 - **Technical.** They change the file, but not the area or the rate: reproject, rename, shorten names. They apply on their own and go into the report.
-- **With a cost.** They change hectares, product or rate: simplify the outline, reduce the rate classes, clip to the field boundary. They never apply on their own. You see before and after, and you confirm.
+- **With a cost.** They change hectares, product or rate: simplify the outline, reduce the rate classes, resample to the working width, clip to the field boundary. They never apply on their own. You see before and after, and you confirm.
+
+Resampling is the one that handles a change of platform. If a prescription drawn with 4 m cells for a drone is going to be applied by a 24 m boom, the boom cannot deliver a different rate inside its own width: it averages the cells itself, and what gets applied stops being what the map says. Resampling gives every zone inside one cell of your working width the same rate. The geometry stays untouched: only the rate changes, so the treated area does not move an inch.
+
+Which rate wins in each cell is your call, and there are four cards, each showing what it costs:
+
+- **The highest.** Total product goes up. For a herbicide, where falling short costs more than overshooting.
+- **The lowest.** It goes down. For a costly input, or a product you do not want reaching where it should not.
+- **The mean**, area-weighted. The only one that preserves total product, and the only one that can produce a value that was not in the map. If you entered the controller step, it lands on a multiple of it.
+- **The one that covers most.** It never invents a value: if the map had three rates, it still has three. The one to pick when the equipment caps how many distinct rates it takes, like the XAG.
 
 Any repair can be undone before exporting.
+
+### Patch maps {#manchones}
+
+Resampling works when the map is continuous. If your file is a patch application map — loose polygons the size of the pixel you classified with, untreated field between them — resampling is not enough: it changes each patch's rate but not its size, and the patch stays narrower than your swath.
+
+That is what **growing the patches to the working width** is for. Every zone narrower than your width grows until it reaches it, centred on the same spot, and those that end up overlapping with the same rate are merged into one. The ones already wider are left alone.
+
+The reason is simple: equipment cannot place less than its swath. Passing with a 7 m width over a 4 m patch treats 7 m, not 4. Before growing, the file said one thing and the machine was going to do another; afterwards it says what will actually happen. It adds area and adds product, and both figures are in plain sight before you apply.
+
+**What you must not do with a patch map is delete the patches.** If the repair that removes minimum fragments takes away a large part of the field, we flag it separately from the cost table: that area is left with no prescription and the equipment applies nothing there.
+
+### How the field turned out {#como-quedo}
+
+After you apply a repair, the map with the result appears. The table figures can all look reasonable and the field still come out broken, and that does not show in a table. Look at the map before moving on: from that screen you can still undo.
 
 ## Expert mode {#modo-experto}
 

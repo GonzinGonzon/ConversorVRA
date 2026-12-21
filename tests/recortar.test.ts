@@ -316,6 +316,7 @@ describe('F-R17: si una reparación hace saltar otra regla, se avisa antes', () 
       areaDeTrabajo: CONFIG.areaDeTrabajo,
       salteados: new Set<string>(),
       modoExperto: false,
+      tarea: 'pulverizacion' as const,
       distanciaSurco: null,
       incremento: null,
       productos: [

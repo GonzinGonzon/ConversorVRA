@@ -1,13 +1,14 @@
 {
   "id": "dji-agras-t100",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "marca": "DJI",
   "modelos": [
     "Agras T100"
   ],
   "tipo": "dron",
   "operaciones": [
-    "pulverizacion"
+    "pulverizacion",
+    "fertilizacion"
   ],
   "salida": {
     "etiqueta": "T100",
@@ -72,6 +73,13 @@
       "nombre": "Gon (Espinal), que opera el equipo",
       "fecha": "2026-12-01",
       "nota": "Verificado por Gon: al T100 la dosis se le carga en L/ha. Por SD con el menú de importación en «ha» va tal cual; por la nube el control multiplica por 15 y eso no se modela (D-141), se pregunta si alguna vez hace falta."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "DJI, AGRAS T100 User Manual v1.0 (en)",
+      "enlace": "https://dl.djicdn.com/downloads/t70_t100/20250612_multi/T100_User_Manual_v1.0_en.pdf",
+      "fecha": "2026-12-21",
+      "nota": "§4.3 «Spraying Operation» → «Downloading Prescription Maps»: «Download prescription maps first in order to perform variable rate fertilization.» Es la ÚNICA vez que aparece «variable rate» en todo el manual, y cae dentro de la sección de pulverización, así que la fertilización que nombra es líquida, por picos. El capítulo de operación no tiene sección de esparcido (4.1 caudalímetro, 4.2 mapeo, 4.3 pulverización, 4.4 reanudación, 4.5 tanque vacío). El equipo esparce granulado —DJI lo vende con tolva y lo documenta para semilla y fertilizante sólido— pero la prescripción variable NO está documentada para esa tarea."
     }
   ],
   "verificacion": {

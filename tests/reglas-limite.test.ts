@@ -151,6 +151,7 @@ async function contexto(
     areaDeTrabajo: CONFIG.areaDeTrabajo,
     salteados: new Set(),
     modoExperto: false,
+    tarea: 'pulverizacion' as const,
   };
 }
 

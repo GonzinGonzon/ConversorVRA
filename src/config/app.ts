@@ -57,6 +57,16 @@ export const CONFIG = {
       sirve llevar al monitor. Confirmado por Gon (P-29). */
   fragmentoMinimoHa: 0.05,
 
+  /** A partir de esta parte de lo tratado, una reparación que QUITA superficie
+      deja de ser una limpieza y pasa a ser otra cosa, y hay que decirlo fuerte.
+
+      Sale de un caso real (D-237): en un mapa de aplicación por manchones, con
+      924 polígonos de 4×4 m, «eliminar los fragmentos mínimos» se llevaba 4,34 de
+      21,34 ha. El 20 % del lote, y el costo estaba en la tabla, pero entre seis
+      cifras. Quitar astillas del recorte anda bien por debajo del 1 %; esto era
+      otro orden. El aviso no bloquea ni esconde la opción: la pone en contexto. */
+  quitaDemasiado: 0.02,
+
   /** Hasta que superficie una zona es «chica» para M02.
       TODO(P-26): propuesta de 0,25 ha, sin confirmar.
 

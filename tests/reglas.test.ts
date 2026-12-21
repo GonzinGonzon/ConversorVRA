@@ -96,6 +96,7 @@ function contexto(l: Lectura, extra: Partial<Contexto> = {}): Contexto {
     superposicionMinima: CONFIG.superposicionMinima,
     salteados: new Set(),
     modoExperto: false,
+    tarea: 'pulverizacion' as const,
     ...extra,
   };
 
@@ -536,6 +537,7 @@ describe('P04 · límite de polígonos (el caso de docs/01 §13)', () => {
       perfil: CON_LIMITE_50,
       salteados: new Set(['P04']),
       modoExperto: true,
+      tarea: 'pulverizacion' as const,
     });
     expect(sevDe(c, 'P04')).toBe('advierte');
   });

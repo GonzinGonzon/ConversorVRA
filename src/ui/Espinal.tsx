@@ -6,7 +6,8 @@
    El logo va como imagen desde que está el archivo (P-10). Si alguna vez no
    estuviera, el rótulo de texto con el lema sigue funcionando: no se inventa ni se
    redibuja un logo. */
-import { ENLACE_EXTERNO, ESPINAL } from '../config/espinal';
+import { ESPINAL } from '../config/espinal';
+import { Afuera } from './Afuera';
 import type { Clave, Variables } from '../i18n/index';
 
 type T = (c: Clave, v?: Variables) => string;
@@ -53,15 +54,15 @@ export function BloqueEspinal({ t }: { t: T }) {
           {/* Secundario: es una oferta de Espinal, no la acción de la pantalla
               (D-159). En la portada el bloque negro era lo más pesado de la
               página, y lo más importante son las tres tarjetas de entrada. */}
-          <a class="boton" data-secundario href={ESPINAL.sitio} {...ENLACE_EXTERNO}>
+          <Afuera clase="boton" secundario href={ESPINAL.sitio} t={t}>
             {t('espCta')}
-          </a>
-          <a href={ESPINAL.sitio} {...ENLACE_EXTERNO}>
+          </Afuera>
+          <Afuera href={ESPINAL.sitio} t={t}>
             {t('esp.cta.web')}
-          </a>
-          <a href={ESPINAL.instagram} {...ENLACE_EXTERNO}>
+          </Afuera>
+          <Afuera href={ESPINAL.instagram} t={t}>
             {t('esp.cta.ig')}
-          </a>
+          </Afuera>
         </div>
       </div>
     </section>
@@ -72,9 +73,9 @@ export function BloqueEspinal({ t }: { t: T }) {
 export function PieEspinal({ t }: { t: T }) {
   return (
     <p class="apoyo">
-      <a href={ESPINAL.sitio} {...ENLACE_EXTERNO}>
+      <Afuera href={ESPINAL.sitio} t={t}>
         {t('cr1')}
-      </a>{' '}
+      </Afuera>{' '}
       · {t('cr2')}
       {/* El código, en el pie de todas las pantallas. La AGPL-3.0 pide que quien
           usa el programa por red pueda conseguirlo, y un enlace enterrado en los
@@ -84,9 +85,9 @@ export function PieEspinal({ t }: { t: T }) {
         <>
           {' '}
           ·{' '}
-          <a href={ESPINAL.codigoFuente} {...ENLACE_EXTERNO}>
+          <Afuera href={ESPINAL.codigoFuente} t={t}>
             {t('crCodigo')}
-          </a>
+          </Afuera>
         </>
       ) : null}
     </p>

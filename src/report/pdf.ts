@@ -32,7 +32,6 @@ import {
 } from './etiquetas';
 import { CLAVE_TIPO } from '../app/bitacora-app';
 import { huboVariosEquipos } from '../engine/bitacora';
-import { operacionDe } from '../config/unidades';
 import type { Idioma } from '../i18n/index';
 import type { Informe } from './datos';
 import type { Severidad } from '../engine/contexto';
@@ -175,7 +174,7 @@ export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[]
     }
   }
   // mezcla o producto solo se declara cuando la pregunta se hizo (P-38)
-  if (operacionDe(i.datos.unidad) === 'pulverizacion') {
+  if (i.datos.tarea === 'pulverizacion') {
     l.push(r(t('rep.indica', { clase: t(CLAVE_CLASE[i.datos.clase]) }), 'normal', 12));
   }
   l.push(

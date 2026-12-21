@@ -10,7 +10,7 @@
 import type { Lectura, ResumenColumna } from '../io/leer';
 import type { Cifras, Mapa } from './mapa';
 import type { Conversion } from '../config/unidades';
-import type { CampoDePerfil, Perfil } from '../profiles/esquema';
+import type { CampoDePerfil, Perfil, Operacion } from '../profiles/esquema';
 import type { Area } from '../io/geometria';
 import type { Clave, Variables } from '../i18n/index';
 import type { LimiteLeido, PoligonoLimite } from '../io/limite/modelo';
@@ -128,6 +128,9 @@ export type Contexto = {
   /** Ancho de trabajo en metros, el del botalón o la barra. Lo escribe la persona
       por trabajo: depende del implemento, no del monitor (D-222). `null` = no lo
       cargó, y M01 queda no evaluada. */
+  /** La tarea declarada en el paso 1 (D-234). La necesita P12, que compara lo que
+      vas a hacer contra lo que el perfil documenta. */
+  tarea: Operacion;
   anchoDeTrabajo: number | null;
 
   /** Todos los productos de la operación, en orden. Siempre hay al menos uno. */

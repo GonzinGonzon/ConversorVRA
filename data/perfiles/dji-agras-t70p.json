@@ -1,13 +1,14 @@
 {
   "id": "dji-agras-t70p",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "marca": "DJI",
   "modelos": [
     "Agras T70P"
   ],
   "tipo": "dron",
   "operaciones": [
-    "pulverizacion"
+    "pulverizacion",
+    "fertilizacion"
   ],
   "salida": {
     "etiqueta": "T70P",
@@ -44,6 +45,13 @@
       "enlace": "https://www.dji.com/global/newsroom/news/dji-release-agras-t100-t70p-t25p",
       "fecha": "2025-07-15",
       "nota": "Solo respalda el nombre oficial del modelo, que es «Agras T70P» y no «T70»: no hay un T70 pelado en la línea. No aporta ningún dato de formato."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "DJI, AGRAS T70P User Manual v1.0 (en)",
+      "enlace": "https://dl.djicdn.com/downloads/t70_t100/20251106/T70P_User_Manual_v1.0_en.pdf",
+      "fecha": "2026-12-21",
+      "nota": "§5.3 «Spraying Operation» → «Downloading Prescription Maps»: «Download prescription maps first in order to perform variable rate fertilization.» Es la ÚNICA vez que aparece «variable rate» en todo el manual, y cae dentro de la sección de pulverización, así que la fertilización que nombra es líquida, por picos. El capítulo de operación no tiene sección de esparcido (el capítulo 4 es seguridad y el 5 operación; no hay apartado de esparcido). El equipo esparce granulado —DJI lo vende con tolva y lo documenta para semilla y fertilizante sólido— pero la prescripción variable NO está documentada para esa tarea."
     }
   ],
   "verificacion": {

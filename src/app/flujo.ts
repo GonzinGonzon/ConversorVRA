@@ -12,7 +12,7 @@ import type { Entrada } from '../engine/bitacora';
 import type { IdReparacion } from '../engine/reparaciones';
 import type { EstadoLimite, Producto } from '../engine/contexto';
 import type { Conversion } from '../config/unidades';
-import type { Perfil } from '../profiles/esquema';
+import type { Perfil, Operacion } from '../profiles/esquema';
 import type { Destino, Resultado } from './destinos';
 import type { Salida } from './exportacion';
 
@@ -127,6 +127,15 @@ export type Estado = {
       no del modelo de monitor (D-222). */
   anchoDeTrabajo: number | null;
 
+  /** Qué se va a aplicar: pulverizar, sembrar o fertilizar.
+
+      Se pregunta en el paso 1, al lado del equipo, y NO se deduce de la unidad
+      (D-234). Deducirla era mentir en los dos sentidos: fertilizar líquido en
+      L/ha quedaba registrado como pulverización, y sembrar en kg/ha como
+      fertilización. Decide qué unidades se ofrecen, si se pregunta por el caldo, y
+      si el equipo documenta esa tarea. */
+  tarea: Operacion;
+
   /** El límite del lote es opcional (D-46): sin él todo funciona y las reglas que
       lo necesitan quedan no evaluadas. */
   limite: EstadoLimite;
@@ -223,6 +232,7 @@ export const ESTADO_INICIAL: Estado = {
   crsDeclarado: null,
   limite: { clase: 'no-cargado' },
   columna: 'dosis',
+  tarea: 'pulverizacion',
   unidad: 'L/ha',
   distanciaSurco: null,
   incremento: null,

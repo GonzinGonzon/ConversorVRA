@@ -284,6 +284,94 @@ export function unirSolapadosDeIgualDosis(mapa: Mapa): Mapa {
   return { registros, dosis };
 }
 
+/** Agranda al ancho de trabajo los manchones que no llegan a esa medida (D-237).
+
+    **Por qué existe.** Un mapa de aplicación por manchones trae polígonos del
+    tamaño del píxel con el que se clasificó: en el archivo con el que se midió
+    esto, 924 rectángulos de 4,10 × 4,09 m, a 7,96 m de mediana del vecino más
+    cercano. No son ruido ni astillas del recorte: son los manchones a tratar, y
+    suman 4,34 ha de 21,34, el 20 % del lote.
+
+    Lo que no se puede hacer con ellos es borrarlos, que era la única reparación
+    que se ofrecía. Y unirlos tampoco: no se tocan.
+
+    **Qué hace.** Un equipo no coloca menos que su franja. Pasar por encima de un
+    manchón de 4 m con 7 m de ancho trata 7 m, no 4: el archivo decía una cosa y
+    la máquina iba a hacer otra. Así que cada manchón más angosto que el ancho de
+    trabajo se reemplaza por el rectángulo centrado en el mismo lugar que sí lo
+    alcanza, y después se unen los que quedaron pisándose. El resultado dice lo
+    que de verdad va a pasar en el lote.
+
+    El que ya es más ancho que la franja NO se toca: se copia tal cual, con sus
+    vértices y sus huecos. Solo crecen los que no llegaban.
+
+    Crece la superficie y crece el producto, así que no se aplica sola (regla 3) y
+    la tabla de costo lo muestra antes. */
+export function agrandarAlAncho(mapa: Mapa, anchoM: number): Mapa {
+  if (mapa.registros.length === 0 || !(anchoM > 0)) return mapa;
+  const p = proyeccionDe(mapa, []);
+
+  /* Se agrupa por dosis igual que al unir solapados: el rectángulo agrandado puede
+     pisar al vecino, y dos manchones de la MISMA dosis que se pisan son uno solo.
+     Los de dosis distinta se dejan pisándose a propósito: fundirlos elegiría una
+     dosis por el otro, y esa no es una decisión del conversor (regla 3). */
+  const porDosis = new Map<string, Poligono[]>();
+  const valorDe = new Map<string, Dosis>();
+  for (let i = 0; i < mapa.registros.length; i++) {
+    const r = mapa.registros[i] as Registro;
+    const enMetros = r.anillos.map((a) => a.map((q) => p.aMetros(q)) as AnilloPlano);
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const a of enMetros)
+      for (const [x, y] of a) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    const ancho = x1 - x0;
+    const alto = y1 - y0;
+    /* El que ya llega por los dos lados se copia tal cual. Reemplazarlo por su caja
+       convertiría cada zona irregular en un rectángulo, que es perder el mapa. */
+    const poli: Poligono =
+      ancho >= anchoM && alto >= anchoM
+        ? aPoligono(r.anillos, p)
+        : (() => {
+            const cx = (x0 + x1) / 2;
+            const cy = (y0 + y1) / 2;
+            const w = Math.max(ancho, anchoM) / 2;
+            const h = Math.max(alto, anchoM) / 2;
+            return [
+              [
+                [cx - w, cy - h],
+                [cx + w, cy - h],
+                [cx + w, cy + h],
+                [cx - w, cy + h],
+                [cx - w, cy - h],
+              ] as AnilloPlano,
+            ];
+          })();
+    const clave = claveDosis(mapa.dosis[i]);
+    const ya = porDosis.get(clave);
+    if (ya) ya.push(poli);
+    else {
+      porDosis.set(clave, [poli]);
+      valorDe.set(clave, mapa.dosis[i] ?? []);
+    }
+  }
+
+  const registros: Registro[] = [];
+  const dosis: Dosis[] = [];
+  for (const [clave, polis] of porDosis) {
+    const salida = aRegistros(unir(polis), p, valorDe.get(clave) ?? [], registros.length + 1);
+    registros.push(...salida.registros);
+    dosis.push(...salida.dosis);
+  }
+  return { registros, dosis };
+}
+
 /* ---------- reparaciones del límite ---------- */
 
 /** Convierte una línea en polígono cerrándola. Para la ruta dibujada a mano. */

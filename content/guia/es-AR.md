@@ -14,7 +14,7 @@ Si un cambio modifica hectáreas o dosis, ves el costo antes de aplicarlo. Nada 
 Al final te llevás dos cosas: el archivo para el equipo y un informe. Si vas a probar
 parado, marcá la casilla en Exportar y sale también un mapa de prueba.
 
-1. Equipo: elegís máquina, dron o avión, y el modelo.
+1. Equipo: elegís terrestre, dron o avión, qué vas a aplicar (pulverizar, fertilizar o sembrar) y el modelo.
 2. Archivo: cargás la prescripción.
 3. Datos: confirmás columna, unidad y qué representa la dosis. Acá también podés
    cargar, si querés, el ancho de trabajo y el escalón de tu controlador de caudal:
@@ -92,6 +92,22 @@ La prescripción, por ahora, solo se acepta en shapefile.
 
 **Qué no hace.** No arma límites por vos. No verifica distancias de resguardo ni normas: solo ve las exclusiones que cargaste.
 
+## Qué vas a aplicar {#tarea}
+
+En el paso 1, entre el tipo de equipo y el modelo, declarás la tarea: pulverizar, fertilizar o sembrar. No la deducimos de la unidad que elijas, y el motivo es que deducirla salía mal: fertilizar líquido se mide en L/ha igual que pulverizar, y sembrar se mide en kg/ha igual que fertilizar.
+
+La tarea decide tres cosas:
+
+- **Qué unidades se ofrecen** en el paso 3. Solo las de esa tarea, no las nueve juntas.
+- **Si te preguntamos por el caldo.** Sembrando o fertilizando no hay mezcla que preparar, así que la columna es el producto y la pregunta no se hace.
+- **Si el equipo tiene prescripción documentada para esa tarea.** Si no, te lo marcamos en la tarjeta del modelo al elegirlo, y queda como advertencia a confirmar en Revisión.
+
+Ese aviso no dice que el equipo no pueda hacer la tarea. Dice algo más preciso: **no encontramos documentado que lea un mapa de dosis para esa tarea**.
+
+La diferencia es real. Un DJI Agras T100 esparce semilla y fertilizante sólido, lo dice DJI en su propia ficha. Pero en su manual la palabra «variable rate» aparece una sola vez, dentro de la sección de pulverización, y el capítulo de operación no tiene apartado de esparcido. O sea: el equipo siembra, y nosotros no tenemos con qué armarle una prescripción de siembra que vaya a leer. Lo mismo con XAG, que documenta la dosis variable para «pesticides, fertilizers or growth regulator» y no nombra la semilla.
+
+Por eso el aviso avisa y no bloquea. Si lo probaste y anduvo, escribinos y lo sumamos con tu caso como fuente.
+
 ## Los datos de la prescripción {#datos}
 
 - **Columna de dosis.** La que tiene la cantidad por hectárea. Tiene que ser numérica, sin vacíos ni negativos.
@@ -126,9 +142,32 @@ Los colores se parecen a los de las etiquetas de agroquímicos porque son los qu
 ## Reparaciones {#reparaciones}
 
 - **Técnicas.** Cambian el archivo, pero no la superficie ni la dosis: reproyectar, renombrar, acortar nombres. Se aplican solas y quedan en el informe.
-- **Con costo.** Cambian hectáreas, producto o dosis: simplificar el contorno, reducir las clases de dosis, recortar al límite del lote. Nunca se aplican solas. Ves el antes y el después, y confirmás.
+- **Con costo.** Cambian hectáreas, producto o dosis: simplificar el contorno, reducir las clases de dosis, remuestrear al ancho de trabajo, recortar al límite del lote. Nunca se aplican solas. Ves el antes y el después, y confirmás.
+
+El remuestreo es el que resuelve el cambio de plataforma. Si una prescripción dibujada con celdas de 4 m para un dron la va a aplicar un equipo de 24 m de botalón, el barral no puede dar una dosis distinta dentro de su propio ancho: la promedia solo, y lo aplicado deja de ser lo que dice el mapa. Al remuestrear, todas las zonas que caen en una celda de tu ancho de trabajo pasan a tener la misma dosis. La geometría queda intacta: lo único que cambia es la dosis, así que la superficie tratada no se mueve ni un metro.
+
+Qué dosis queda en cada celda lo elegís vos, y hay cuatro tarjetas, cada una con su costo a la vista:
+
+- **La mayor.** Sube el producto total. Para un herbicida, donde quedarse corto cuesta más que pasarse.
+- **La menor.** Lo baja. Para un insumo caro, o un producto que no querés que llegue a donde no corresponde.
+- **El promedio**, ponderado por superficie. El único que conserva el producto total, y el único que puede dar un valor que no estaba en el mapa. Si cargaste el escalón del controlador, cae en un múltiplo suyo.
+- **La que más cubre.** Nunca inventa un valor: si el mapa traía tres dosis, sigue trayendo tres. La que conviene cuando el equipo tiene un tope de dosis distintas, como el XAG.
 
 Cualquier reparación se puede deshacer antes de exportar.
+
+### Mapas de manchones {#manchones}
+
+El remuestreo sirve cuando el mapa es continuo. Si tu archivo es de aplicación por manchones —polígonos sueltos del tamaño del píxel con el que clasificaste, con lote sin tratar entre uno y otro— el remuestreo no alcanza: cambia la dosis de cada manchón pero no su tamaño, y el manchón sigue siendo más angosto que tu franja.
+
+Para eso está **agrandar los manchones al ancho de trabajo**. Cada zona más angosta que tu ancho crece hasta alcanzarlo, centrada en el mismo lugar, y las que quedan pisándose con la misma dosis se funden en una. Las que ya eran más anchas no se tocan.
+
+El motivo es simple: un equipo no coloca menos que su franja. Pasar con 7 m de ancho por encima de un manchón de 4 m trata 7 m, no 4. Antes de agrandar, el archivo decía una cosa y la máquina iba a hacer otra; después dice lo que de verdad va a pasar. Suma superficie y suma producto, y las dos cifras están a la vista antes de aplicar.
+
+**Lo que no hay que hacer con un mapa de manchones es borrarlos.** Si la reparación que quita los fragmentos mínimos se lleva una parte grande del lote, te avisamos aparte del cuadro de costos: esa superficie se queda sin prescripción y el equipo no aplica nada ahí.
+
+### Cómo quedó el lote {#como-quedo}
+
+Después de aplicar una reparación aparece el mapa con el resultado. Las cifras de la tabla pueden dar todas razonables y el lote quedar partido igual, y eso en una tabla no se ve. Mirá el mapa antes de seguir: desde esa pantalla todavía podés deshacer.
 
 ## Modo experto {#modo-experto}
 

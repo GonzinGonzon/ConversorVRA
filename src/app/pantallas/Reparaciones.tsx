@@ -24,7 +24,16 @@ import {
 import { limiteCon } from '../limite-app';
 import { reglasQueEmpeoran } from '../../engine/motor';
 import { cambiaAlgo, delProducto, medir, type Cifras, type Presupuesto } from '../../engine/mapa';
-import { auditoriaDe, contextoCon, entornoDe, mapaDeTrabajo, productosDe } from '../auditoria';
+import {
+  auditoriaDe,
+  contextoCon,
+  entornoDe,
+  mapaDeTrabajo,
+  productosDe,
+  resumenDosis,
+} from '../auditoria';
+import { hectareasPorDosis } from '../../io/leer';
+import { clasificar, cortesDe, VistaPrevia } from '../../ui/VistaPrevia';
 import type { Producto } from '../../engine/contexto';
 import { registrarDecision } from '../bitacora-app';
 import { baseDe, factorDelTotal } from '../../config/unidades';
@@ -156,8 +165,56 @@ export function Reparaciones(props: Props) {
         )}
       </ul>
 
+      {e.aplicadas.length > 0 ? <ComoQuedo {...props} /> : null}
+
       {pendientes.length > 0 ? <SeguirSinResolver {...props} pendientes={pendientes} /> : null}
     </>
+  );
+}
+
+/** El mapa como quedó después de las reparaciones aplicadas (D-237).
+
+    **Por qué.** La pantalla mostraba el costo de cada reparación en cifras —
+    objetos, partes, vértices, hectáreas, producto— y una tabla de seis filas no
+    dice si el lote quedó bien. Una reparación puede dar todas las cifras
+    razonables y partir el mapa igual: borrar 924 manchones deja «-4,34 ha» en una
+    celda y un lote agujereado que nadie vio.
+
+    Va acá y no en el informe porque acá todavía se puede deshacer. */
+function ComoQuedo({ e, t, idioma }: Props) {
+  const mapa = mapaDeTrabajo(e);
+  const l = e.lectura;
+  if (!mapa || !l) return null;
+
+  const resumen = resumenDosis(e);
+  const { cortes, metodo } = cortesDe(resumen?.distintos ?? []);
+  const clases = clasificar(
+    mapa.dosis.map((d) => d[0] ?? null),
+    cortes,
+  );
+
+  return (
+    <section class="tarjeta">
+      <h3>{t('repVistaT')}</h3>
+      <p class="apoyo">
+        {e.aplicadas.length === 1
+          ? t('repVistaD1', { n: '1' })
+          : t('repVistaD', { n: entero(e.aplicadas.length, idioma) })}
+      </p>
+      <VistaPrevia
+        lectura={l}
+        registros={mapa.registros}
+        clases={clases}
+        porDosis={resumen ? hectareasPorDosis(l, resumen) : []}
+        unidad={e.unidad}
+        metodo={metodo}
+        t={t}
+        idioma={idioma}
+        {...(e.limite.clase === 'cargado' && e.limite.respuesta
+          ? { limite: { lotes: e.limite.lotes, exclusiones: e.limite.exclusiones } }
+          : {})}
+      />
+    </section>
   );
 }
 
@@ -202,6 +259,35 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
   const redondeoNotable =
     perdida && Math.abs(perdida.relativo) > CONFIG.toleranciaTecnica ? perdida : null;
 
+  /* Las cifras que van DENTRO del texto de la opción (D-236).
+
+     Hasta acá el detalle se pintaba con `t(opcion.detalle)` pelado, sin segundo
+     argumento, así que los textos que llevan variables salían con las llaves a la
+     vista: «Se quitan {ha} ha… Polígonos: de {from} a {to}». Las cifras estaban
+     ahí al lado, en la tabla de costo, pero la frase que explica QUÉ se quita no
+     las tenía. Son tres opciones y se arreglan juntas; el resto no lleva
+     variables y `t` las deja igual. */
+  /* ¿Se lleva una parte grande de lo tratado? Solo cuenta lo que QUITA: una
+     reparación que agranda también mueve mucho, y eso no es lo mismo que perder
+     superficie prescripta. */
+  const quitaDemasiado =
+    p.antes.hectareas > 0 &&
+    p.delta.hectareas < 0 &&
+    Math.abs(p.delta.hectareas) / p.antes.hectareas > CONFIG.quitaDemasiado;
+
+  const varsDelDetalle = {
+    /* Siempre en positivo: el signo lo pone la frase («se quitan»), y un
+       «se quitan -0,58 ha» se lee al revés de lo que pasa. */
+    ha: hectareas(Math.abs(p.delta.hectareas), idioma),
+    from: entero(p.antes.objetos, idioma),
+    to: entero(p.despues.objetos, idioma),
+    n:
+      opcion.id === 'quitar-sobre-exclusiones'
+        ? entero(antes?.limite.clase === 'cargado' ? antes.limite.exclusiones.length : 0, idioma)
+        : entero(fragmentos.cuantos, idioma),
+    min: hectareas(CONFIG.fragmentoMinimoHa, idioma),
+  };
+
   const aplicarla = () => {
     void registrarDecision(e, set, {
       tipo: 'reparacion-aplicada',
@@ -239,7 +325,7 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
         <h3>{t(opcion.titulo)}</h3>
         <span class="etiqueta">{familia === 'tecnica' ? t('repTecnica') : t('repCosto')}</span>
       </div>
-      <p>{t(opcion.detalle)}</p>
+      <p>{t(opcion.detalle, varsDelDetalle)}</p>
       {opcion.nota ? (
         <p class="apoyo">
           {u ? t(opcion.nota, { de: u.de, a: u.a, f: fFactor(u.factor, idioma) }) : t(opcion.nota)}
@@ -272,6 +358,19 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
             // `porcentaje` recibe el numero ya en porciento, no la fraccion
             pct: porcentaje(redondeoNotable.relativo * 100, idioma),
             a: u.a,
+          })}
+        </Banda>
+      ) : null}
+
+      {/* Una reparación que se lleva una parte grande de lo tratado no es una
+          limpieza, aunque se llame así. La cifra ya está en la tabla, pero ahí es
+          una entre seis: acá se dice sola y con el porcentaje (D-237). */}
+      {quitaDemasiado ? (
+        <Banda sev="advierte" rotulo={t('repQuitaMuchoT')}>
+          {t('repQuitaMuchoD', {
+            ha: hectareas(Math.abs(p.delta.hectareas), idioma),
+            pct: porcentaje(Math.abs(p.delta.hectareas / p.antes.hectareas) * 100, idioma),
+            obj: entero(Math.abs(p.delta.objetos), idioma),
           })}
         </Banda>
       ) : null}

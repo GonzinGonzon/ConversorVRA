@@ -46,6 +46,7 @@ const COMPLETO: Perfil = {
   marca: 'Prueba',
   modelos: ['X1'],
   tipo: 'monitor',
+  operaciones: ['pulverizacion', 'siembra', 'fertilizacion'],
   firmwareProbado: '1.2.3',
   salida: { formatos: ['shapefile'], carpeta: 'PRUEBA/Rx', largoNombre: 8 },
   geometria: { crs: 4326, multiparte: true, limite: { unidad: 'objetos', valor: 50 } },
@@ -313,6 +314,7 @@ describe('las reglas declaran el dato que miran', () => {
       ...COMPLETO,
       /* Ni `formatos`: P11 lo mira, así que un perfil que trae este dato no sirve
          para probar que las reglas avisan cuando el perfil no trae nada. */
+      operaciones: [],
       salida: {},
       geometria: {},
       atributos: {},

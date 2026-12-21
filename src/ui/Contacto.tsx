@@ -20,7 +20,8 @@
    en un `span` que solo leen los lectores de pantalla: así se anuncia «WhatsApp:
    +54 9 261 244-5218» y no un número suelto sin decir de qué es. El icono va con
    `aria-hidden`, que si no se anuncia dos veces. */
-import { ENLACE_EXTERNO, ESPINAL } from '../config/espinal';
+import { ESPINAL } from '../config/espinal';
+import { Afuera } from './Afuera';
 import type { Clave, Variables } from '../i18n/index';
 
 type T = (c: Clave, v?: Variables) => string;
@@ -49,11 +50,11 @@ export function Contacto({ t, clase = 'tarjeta' }: { t: T; clase?: string }) {
       <p>{t('con.d')}</p>
       <ul class="contacto">
         <li>
-          <a href={ESPINAL.whatsapp} {...ENLACE_EXTERNO}>
+          <Afuera href={ESPINAL.whatsapp} t={t}>
             <Icono de="wa" />
             <span class="solo-lectores">{t('con.wa')}: </span>
             {ESPINAL.telefono}
-          </a>
+          </Afuera>
         </li>
         <li>
           {/* Sin `target` ni `rel`: un `mailto:` no abre una pestaña, abre el
@@ -65,18 +66,18 @@ export function Contacto({ t, clase = 'tarjeta' }: { t: T; clase?: string }) {
           </a>
         </li>
         <li>
-          <a href={ESPINAL.instagram} {...ENLACE_EXTERNO}>
+          <Afuera href={ESPINAL.instagram} t={t}>
             <Icono de="ig" />
             <span class="solo-lectores">{t('con.ig')}: </span>
             @espinal.relevamientos
-          </a>
+          </Afuera>
         </li>
         <li>
-          <a href={ESPINAL.sitio} {...ENLACE_EXTERNO}>
+          <Afuera href={ESPINAL.sitio} t={t}>
             <Icono de="web" />
             <span class="solo-lectores">{t('con.web')}: </span>
             espinal.com.ar
-          </a>
+          </Afuera>
         </li>
       </ul>
     </section>
