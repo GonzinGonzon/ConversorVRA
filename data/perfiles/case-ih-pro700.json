@@ -1,6 +1,6 @@
 {
   "id": "case-ih-pro700",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "marca": "Case IH",
   "modelos": [
     "AFS Pro 700"
@@ -37,10 +37,22 @@
       "enlace": "https://vrafy.helpjuice.com/prescription-formatting/common-display-prescription-formatting-guide",
       "fecha": "2026-03-02",
       "nota": "El Pro 700 lee del pendrive y no de tarjeta SD. Acepta shapefile o .CN1 en ISO-XML."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "CNH, comunicado oficial de Case IH AFS (Pro 700)",
+      "enlace": "https://media.cnh.com/emea/case-ih/case-ih-afs--comprehensive-updates-improve-productivity-and-efficiency/s/7a6ca89b-d0eb-4c3f-92f2-bc4055e64e7a",
+      "fecha": "2026-12-21",
+      "nota": "Textual sobre el Pro 700: «different types of Shapefile data can be produced externally in relation to variable application rates such as sowing, fertilising or the spraying of insecticide». Nombra las tres tareas y nombra el shapefile, que es lo que escribe el conversor. El comunicado es de 2016, de la actualización de AFS: no se verificó contra una versión de software posterior."
     }
   ],
   "verificacion": {
     "estado": "discrepante",
     "discrepancia": "Las dos páginas de la misma fuente no coinciden en la versión mínima de software: la del Pro 700 dice que el shapefile anda de la versión 30 en adelante, y la tabla comparativa dice que la función «Import 2» es de la 32 o más nueva. Falta confirmarlo parado en un monitor. Aparte, no hay ninguna fuente del nombre de la columna de dosis ni de la unidad que acepta: por eso los atributos quedan vacíos y las reglas que los necesitan informan que no se pudo verificar."
-  }
+  },
+  "operaciones": [
+    "pulverizacion",
+    "siembra",
+    "fertilizacion"
+  ]
 }

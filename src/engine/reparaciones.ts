@@ -15,7 +15,7 @@
 
 import proj4 from 'proj4';
 import type { Anillo, Registro } from '../io/shp';
-import { aHectareas, areaDelRegistro } from '../io/geometria';
+import { aHectareas, areaDelRegistro, celdasDe } from '../io/geometria';
 import {
   claveDosis,
   cuantosProductos,
@@ -39,6 +39,7 @@ import {
   quitarSobreExclusiones,
   recortarAlLimite,
   sinHuecosEnElContorno,
+  agrandarAlAncho,
   unirSolapadosDeIgualDosis,
 } from './limite/recortar';
 import { prepararMedicion, superficieDeLotes } from './limite/medir';
@@ -48,6 +49,11 @@ export type IdReparacion =
   | 'agrupar-multiparte'
   | 'simplificar'
   | 'reducir-clases'
+  | 'agrandar-al-ancho'
+  | 'remuestrear-mayor'
+  | 'remuestrear-menor'
+  | 'remuestrear-promedio'
+  | 'remuestrear-dominante'
   | 'intercambiar-ejes'
   | 'recortar-rango'
   | 'reproyectar'
@@ -247,6 +253,139 @@ function reducirUnProducto(m: Mapa, cuantas: number, p: number): Mapa {
   };
 }
 
+
+/** 14. Remuestrear al ancho de trabajo.
+
+    **El problema.** Una prescripción dibujada para un dron, con celdas de 4 m,
+    no la puede ejecutar un equipo terrestre de 24 m de botalón: el barral aplica
+    UNA dosis en todo su ancho. Las celdas finas no se pierden, se promedian solas
+    dentro de la máquina, y lo que se aplica deja de ser lo que dice el mapa. M01
+    detecta ese desajuste; esta reparación lo arregla.
+
+    **Qué hace, y qué NO hace.** Agrupa los registros en celdas del ancho de
+    trabajo y le pone a todos los de una celda la misma dosis: la media ponderada
+    por superficie de lo que había. **La geometría no se toca.** Solo cambian las
+    dosis, así que la superficie tratada queda igual al milímetro y el producto
+    total se mueve lo mínimo que permite la media ponderada.
+
+    Se eligió así, y no recortando contra una grilla nueva, porque recortar
+    cambiaría el contorno del trabajo: la huella pasaría a ser un escalonado
+    pegado a la grilla, y eso es mover superficie para resolver un problema de
+    dosis. Cambiar solo la dosis alcanza, porque el equipo ya no ve variación por
+    debajo de su ancho.
+
+    **Limitación conocida, a propósito.** La celda es cuadrada, del ancho de
+    trabajo. En un terrestre la celda real no es cuadrada: a lo ancho manda el
+    botalón, pero a lo largo manda la velocidad por el tiempo de respuesta del
+    controlador, que suele dar menos. Una celda cuadrada es la opción
+    conservadora: nunca promete una resolución que la máquina no tenga, aunque
+    puede tirar detalle longitudinal que sí podría ejecutar. Afinar eso pide dos
+    datos más por trabajo —velocidad y tiempo de respuesta— y queda pendiente.
+
+    El centroide decide a qué celda va cada registro. Uno que cae justo sobre el
+    borde entra en una sola celda, no en las dos; con celdas del ancho de un
+    botalón y registros mucho más chicos, el error de borde es despreciable al
+    lado del que se está corrigiendo. */
+export type CriterioRemuestreo = 'mayor' | 'menor' | 'promedio' | 'dominante';
+
+/** La dosis que queda en una celda, segun el criterio.
+
+    `hectareasPorDosis` trae cuanta superficie ocupa cada valor dentro de la celda.
+    Nunca llega vacio: el que llama ya descarto las celdas sin dosis. */
+function resolverCelda(
+  hectareasPorDosis: ReadonlyMap<number, number>,
+  criterio: CriterioRemuestreo,
+  paso: number | null,
+): number {
+  const valores = [...hectareasPorDosis.keys()];
+  if (criterio === 'mayor') return Math.max(...valores);
+  if (criterio === 'menor') return Math.min(...valores);
+
+  if (criterio === 'dominante') {
+    /* La que mas superficie cubre. Empate: la menor, para no subir la dosis por
+       un desempate que la persona no eligio. */
+    let mejor = valores[0] as number;
+    let mejorHa = hectareasPorDosis.get(mejor) ?? 0;
+    for (const v of valores) {
+      const ha = hectareasPorDosis.get(v) ?? 0;
+      if (ha > mejorHa || (ha === mejorHa && v < mejor)) {
+        mejor = v;
+        mejorHa = ha;
+      }
+    }
+    return mejor;
+  }
+
+  // promedio ponderado por superficie: el unico que conserva el producto total
+  let suma = 0;
+  let ha = 0;
+  for (const v of valores) {
+    const h = hectareasPorDosis.get(v) ?? 0;
+    suma += v * h;
+    ha += h;
+  }
+  const media = ha > 0 ? suma / ha : (valores.reduce((a, b) => a + b, 0) / valores.length);
+  /* El escalon solo se aplica al promedio. Es el unico criterio que inventa un
+     valor que no estaba en el mapa, asi que es el unico que necesita caer en un
+     multiplo de lo que el controlador sabe entregar. Redondear los otros tres
+     moveria una dosis original a un valor que nadie puso. */
+  if (paso !== null && paso > 0) return Math.round(media / paso) * paso;
+  return Math.round(media * 100) / 100;
+}
+
+function remuestrear(
+  m: Mapa,
+  anchoM: number,
+  criterio: CriterioRemuestreo,
+  pasos: readonly (number | null)[] = [],
+): Mapa {
+  if (!(anchoM > 0) || m.registros.length === 0) return copiar(m);
+
+  const celdaDe = celdasDe(m.registros, anchoM);
+  const cuantosP = cuantosProductos(m);
+  /* Por celda y por producto: cuanta superficie ocupa cada valor de dosis. */
+  const celdas = new Map<string, Map<number, number>[]>();
+
+  for (let i = 0; i < m.registros.length; i++) {
+    const r = m.registros[i] as Registro;
+    const clave = celdaDe[i] ?? '';
+    if (clave === '') continue;
+    let acc = celdas.get(clave);
+    if (!acc) {
+      acc = Array.from({ length: cuantosP }, () => new Map<number, number>());
+      celdas.set(clave, acc);
+    }
+    const ha = aHectareas(Math.abs(areaDelRegistro(r)));
+    for (let p = 0; p < cuantosP; p++) {
+      const d = (m.dosis[i] ?? [])[p];
+      if (d === null || d === undefined) continue;
+      const porDosis = acc[p] as Map<number, number>;
+      porDosis.set(d, (porDosis.get(d) ?? 0) + ha);
+    }
+  }
+
+  /* Una celda con un solo valor se resuelve a ese valor con cualquier criterio.
+     Se memoriza por celda y producto para no repetir la cuenta por registro. */
+  const resuelto = new Map<string, (number | null)[]>();
+
+  return {
+    registros: m.registros.map((r) => ({ ...r, anillos: r.anillos.map((a) => [...a]) })),
+    dosis: m.dosis.map((tupla, i) => {
+      const clave = celdaDe[i] ?? '';
+      const acc = celdas.get(clave);
+      if (!acc) return tupla.map((d) => d ?? null);
+      let ya = resuelto.get(clave);
+      if (!ya) {
+        ya = acc.map((porDosis, p) =>
+          porDosis.size === 0 ? null : resolverCelda(porDosis, criterio, pasos[p] ?? null),
+        );
+        resuelto.set(clave, ya);
+      }
+      return tupla.map((d, p) => (d === null || d === undefined ? null : (ya[p] ?? d)));
+    }),
+  };
+}
+
 /** 5. Intercambiar latitud y longitud. */
 function intercambiarEjes(m: Mapa): Mapa {
   return {
@@ -347,6 +486,19 @@ export type Entorno = {
   /** TODO(P-29): por debajo de esto, un pedazo que quedo tras recortar es una
       astilla que no sirve llevar al monitor. Propuesta sin confirmar. */
   fragmentoMinimoHa: number;
+
+  /** El ancho de trabajo del equipo, en metros. Lo escribe la persona por trabajo
+      (D-222). Es el tamaño de celda del remuestreo: no sale de ningún perfil
+      porque no es una propiedad del modelo. */
+  anchoDeTrabajo?: number;
+
+  /** El escalón del controlador de caudal por producto, en la unidad de cada uno.
+      El remuestreo redondea a este paso. Sin esto, promediar celda por celda
+      devuelve un valor distinto por celda: medido con el archivo de Gon, 3 dosis
+      se convertían en 81, y eso rompe el tope de dosis de equipos como el XAG.
+      Redondear al escalón no es un apaño: el controlador solo sabe entregar
+      múltiplos de ese paso, así que es la dosis que de verdad va a salir. */
+  incrementos?: readonly (number | null)[];
 };
 
 const OPCIONES: Record<IdReparacion, Opcion> = {
@@ -379,6 +531,45 @@ const OPCIONES: Record<IdReparacion, Opcion> = {
     detalle: 'repClaD',
     familiaDeclarada: 'con-costo',
     resuelve: ['P04'],
+  },
+  'agrandar-al-ancho': {
+    /* La otra familia de respuesta a M01. Los remuestreos cambian la DOSIS de cada
+       zona angosta; esta cambia su GEOMETRÍA y deja la dosis intacta. Cuál sirve
+       depende de si el mapa es continuo o de manchones, y eso lo sabe quien mira
+       el lote, no el conversor: van las dos con su costo al lado (D-237). */
+    id: 'agrandar-al-ancho',
+    titulo: 'repAnchoT',
+    detalle: 'repAnchoD',
+    familiaDeclarada: 'con-costo',
+    resuelve: ['M01'],
+  },
+  'remuestrear-mayor': {
+    id: 'remuestrear-mayor',
+    titulo: 'repRemMayorT',
+    detalle: 'repRemMayorD',
+    familiaDeclarada: 'con-costo',
+    resuelve: ['M01'],
+  },
+  'remuestrear-menor': {
+    id: 'remuestrear-menor',
+    titulo: 'repRemMenorT',
+    detalle: 'repRemMenorD',
+    familiaDeclarada: 'con-costo',
+    resuelve: ['M01'],
+  },
+  'remuestrear-promedio': {
+    id: 'remuestrear-promedio',
+    titulo: 'repRemPromedioT',
+    detalle: 'repRemPromedioD',
+    familiaDeclarada: 'con-costo',
+    resuelve: ['M01'],
+  },
+  'remuestrear-dominante': {
+    id: 'remuestrear-dominante',
+    titulo: 'repRemDominanteT',
+    detalle: 'repRemDominanteD',
+    familiaDeclarada: 'con-costo',
+    resuelve: ['M01'],
   },
   'intercambiar-ejes': {
     id: 'intercambiar-ejes',
@@ -497,8 +688,25 @@ export function aplicar(id: IdReparacion, m: Mapa, e: Entorno): Resultado {
     case 'simplificar':
       nuevo = simplificar(m, e.toleranciaSimplificacion);
       break;
+    case 'agrandar-al-ancho':
+      if (!(e.anchoDeTrabajo && e.anchoDeTrabajo > 0))
+        throw new Error('agrandar al ancho necesita el ancho de trabajo');
+      nuevo = agrandarAlAncho(m, e.anchoDeTrabajo);
+      break;
     case 'reducir-clases':
       nuevo = reducirClases(m, 3);
+      break;
+    case 'remuestrear-mayor':
+      nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'mayor', e.incrementos ?? []);
+      break;
+    case 'remuestrear-menor':
+      nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'menor', e.incrementos ?? []);
+      break;
+    case 'remuestrear-promedio':
+      nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'promedio', e.incrementos ?? []);
+      break;
+    case 'remuestrear-dominante':
+      nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'dominante', e.incrementos ?? []);
       break;
     case 'intercambiar-ejes':
       nuevo = intercambiarEjes(m);
@@ -577,6 +785,11 @@ export function opcionesPara(ids: readonly string[], e: Entorno): Opcion[] {
     'agrupar-multiparte',
     'simplificar',
     'reducir-clases',
+    'agrandar-al-ancho',
+    'remuestrear-mayor',
+    'remuestrear-menor',
+    'remuestrear-promedio',
+    'remuestrear-dominante',
     'intercambiar-ejes',
     'reproyectar',
     'convertir-unidad',
@@ -594,6 +807,17 @@ export function opcionesPara(ids: readonly string[], e: Entorno): Opcion[] {
        los primeros, la opción no resuelve nada: cambia la forma del mapa, el
        bloqueo queda igual, y la persona aprieta y «no pasa nada» (D-214). */
     .filter((o) => (o.id === 'unir-solapados' ? (e.solapesIguales ?? 0) > 0 : true))
+    /* Sin ancho de trabajo no hay celda, así que el remuestreo devolvería el mapa
+       igual. Ofrecerlo sería ofrecer un botón que no hace nada; además M01
+       tampoco se evalúa sin ancho, así que esto casi nunca se nota: está para que
+       no dependa de ese «casi». */
+    /* Sin ancho de trabajo no hay con qué: ni el remuestreo sabe el tamaño de
+       celda ni agrandar sabe hasta dónde. */
+    .filter((o) =>
+      o.id.startsWith('remuestrear') || o.id === 'agrandar-al-ancho'
+        ? (e.anchoDeTrabajo ?? 0) > 0
+        : true,
+    )
     .filter((o) => (o.id === 'convertir-unidad' ? Boolean(e.conversion) : true))
     .filter((o) => (o.id === 'recortar-al-limite' ? (e.lotes?.length ?? 0) > 0 : true))
     .filter((o) => (o.id === 'quitar-sobre-exclusiones' ? (e.exclusiones?.length ?? 0) > 0 : true))

@@ -14,7 +14,7 @@ Se uma mudança altera hectares ou taxas, você vê o custo antes de aplicá-la.
 No final você leva duas coisas: o arquivo para o equipamento e um relatório. Se for
 testar parado, marque a caixa em Exportar e sai também um mapa de teste.
 
-1. Equipamento: escolha máquina, drone ou avião, e o modelo.
+1. Equipamento: escolha terrestre, drone ou avião, o que você vai aplicar (pulverizar, fertilizar ou semear) e o modelo.
 2. Arquivo: carregue a prescrição.
 3. Dados: confirme a coluna, a unidade e o que a taxa representa. Aqui também pode
    informar, se quiser, a largura de trabalho e o degrau do seu controlador de vazão:
@@ -92,6 +92,22 @@ A prescrição, por enquanto, só é aceita em shapefile.
 
 **O que não faz.** Não desenha limites por você. Não verifica distâncias de segurança nem normas: só vê as exclusões que você carregou.
 
+## O que você vai aplicar {#tarea}
+
+No passo 1, entre o tipo de equipamento e o modelo, você declara a tarefa: pulverizar, fertilizar ou semear. Não a deduzimos da unidade que você escolhe, porque deduzir dava errado: fertilizar líquido se mede em L/ha igual a pulverizar, e semear em kg/ha igual a fertilizar.
+
+A tarefa decide três coisas:
+
+- **Quais unidades são oferecidas** no passo 3. Só as dessa tarefa, não as nove juntas.
+- **Se perguntamos sobre a calda.** Semeando ou fertilizando não há mistura a preparar, então a coluna é o produto e a pergunta não se faz.
+- **Se o equipamento tem prescrição documentada para essa tarefa.** Se não, marcamos no cartão do modelo na hora de escolher, e fica como aviso a confirmar na Revisão.
+
+Esse aviso não diz que o equipamento não pode fazer a tarefa. Diz algo mais preciso: **não encontramos documentado que ele leia um mapa de doses para essa tarefa**.
+
+A diferença é real. Um DJI Agras T100 espalha semente e fertilizante sólido, a própria DJI diz na ficha. Mas no manual dele a expressão «variable rate» aparece uma única vez, dentro da seção de pulverização, e o capítulo de operação não tem parte de espalhamento. Ou seja: a máquina semeia, e nós não temos com o que montar uma prescrição de semeadura que ela vá ler. O mesmo com a XAG, que documenta a dose variável para «pesticides, fertilizers or growth regulator» e não nomeia a semente.
+
+Por isso avisa e não bloqueia. Se você testou e funcionou, escreva para nós e somamos com o seu caso como fonte.
+
 ## Os dados da prescrição {#datos}
 
 - **Coluna de taxa.** A que tem a quantidade por hectare. Precisa ser numérica, sem vazios nem negativos.
@@ -126,9 +142,32 @@ As cores lembram as dos rótulos de agroquímicos porque são as que você já c
 ## Correções {#reparaciones}
 
 - **Técnicas.** Mudam o arquivo, mas não a área nem a taxa: reprojetar, renomear, encurtar nomes. Aplicam-se sozinhas e ficam no relatório.
-- **Com custo.** Mudam hectares, produto ou taxa: simplificar o contorno, reduzir as classes de dose, recortar ao limite do talhão. Nunca se aplicam sozinhas. Você vê o antes e o depois, e confirma.
+- **Com custo.** Mudam hectares, produto ou taxa: simplificar o contorno, reduzir as classes de dose, reamostrar para a largura de trabalho, recortar ao limite do talhão. Nunca se aplicam sozinhas. Você vê o antes e o depois, e confirma.
+
+A reamostragem é a que resolve a troca de plataforma. Se uma prescrição desenhada com células de 4 m para um drone vai ser aplicada por uma barra de 24 m, a barra não consegue dar uma dose diferente dentro da própria largura: ela mesma faz a média, e o que se aplica deixa de ser o que o mapa diz. Ao reamostrar, todas as zonas que caem em uma célula da sua largura de trabalho passam a ter a mesma dose. A geometria fica intacta: só a dose muda, então a área tratada não se move um metro.
+
+Qual dose fica em cada célula é você quem escolhe, e há quatro cartões, cada um com o seu custo à vista:
+
+- **A maior.** O produto total sobe. Para um herbicida, onde ficar curto custa mais do que passar.
+- **A menor.** Ele cai. Para um insumo caro, ou um produto que você não quer que chegue onde não deve.
+- **A média**, ponderada por área. A única que conserva o produto total, e a única que pode dar um valor que não estava no mapa. Se você informou o passo do controlador, ela cai em um múltiplo dele.
+- **A que mais cobre.** Nunca inventa um valor: se o mapa trazia três doses, continua trazendo três. A indicada quando o equipamento tem um limite de doses distintas, como o XAG.
 
 Qualquer correção pode ser desfeita antes de exportar.
+
+### Mapas de manchas {#manchones}
+
+A reamostragem serve quando o mapa é contínuo. Se o seu arquivo é de aplicação por manchas — polígonos soltos do tamanho do pixel com que você classificou, com talhão sem tratar entre um e outro — a reamostragem não basta: muda a dose de cada mancha mas não o seu tamanho, e a mancha continua mais estreita que a sua faixa.
+
+Para isso existe **aumentar as manchas até a largura de trabalho**. Cada zona mais estreita que a sua largura cresce até alcançá-la, centrada no mesmo lugar, e as que ficam se sobrepondo com a mesma dose são fundidas em uma. As que já eram mais largas não se tocam.
+
+O motivo é simples: um equipamento não coloca menos que a sua faixa. Passar com 7 m de largura por cima de uma mancha de 4 m trata 7 m, não 4. Antes de aumentar, o arquivo dizia uma coisa e a máquina ia fazer outra; depois diz o que de fato vai acontecer. Soma superfície e soma produto, e as duas cifras estão à vista antes de aplicar.
+
+**O que não se deve fazer com um mapa de manchas é apagá-las.** Se a reparação que tira os fragmentos mínimos leva uma parte grande do talhão, avisamos à parte do quadro de custos: essa superfície fica sem prescrição e o equipamento não aplica nada ali.
+
+### Como ficou o talhão {#como-quedo}
+
+Depois de aplicar uma reparação aparece o mapa com o resultado. As cifras da tabela podem dar todas razoáveis e o talhão ficar partido mesmo assim, e isso numa tabela não se vê. Olhe o mapa antes de seguir: dessa tela você ainda pode desfazer.
 
 ## Modo especialista {#modo-experto}
 
@@ -152,6 +191,20 @@ Se você pulou um bloqueio, o relatório mostra isso no topo de tudo.
 - **MicroSD.** É o caso dos drones. É salvo na pasta que o perfil indica.
 - **Compartilhar.** No celular abre-se o menu de compartilhar, para enviar por e-mail ou para outro app.
 - **Baixar.** Baixa um .zip com tudo. Dependendo do navegador, o app pode gravar direto no pendrive; se não, baixe e copie.
+
+### Equipamentos ISOBUS: a pasta TASKDATA {#isoxml}
+
+Se o seu equipamento aceita ISO-XML, além do shapefile sai uma pasta **TASKDATA** com um arquivo `TASKDATA.XML` dentro. Os dois vão juntos para o pen drive: o shapefile entra pela pasta que o monitor lê, o TASKDATA pelo controlador de tarefas ISOBUS. Use o que o seu terminal pedir; ter o outro ali não atrapalha.
+
+O bom do ISO-XML é que é norma, não formato de uma marca: os computadores de implemento de qualquer fabricante leem.
+
+Três casos em que **não** sai, e o relatório diz qual foi:
+
+- **A prescrição tem mais de 254 zonas.** Não é limite nosso: o formato numera as zonas com um único byte. Os reparos que juntam ou aumentam zonas baixam esse número.
+- **A dose está em sementes por metro.** Para esse formato teria que virar milímetros entre sementes, e isso muda o que o mapa significa. Essa decisão é sua, não nossa.
+- **O arquivo leva dois produtos.** Por enquanto o ISO-XML sai com um só. O shapefile leva os dois.
+
+Nos três casos o shapefile sai normalmente.
 
 ## Teste parado {#proba-parado}
 

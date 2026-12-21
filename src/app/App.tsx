@@ -338,7 +338,9 @@ export function App() {
       {eq && eq.verificacion.estado !== 'verificado' && eq.verificacion.estado !== 'confirmado' && paso !== 'inicio' ? (
         <div class="cinta" role="note">
           <span>{t('ribbonDoc')}</span>
-          <button type="button" class="enlace" onClick={() => setGuiaAbierta(true)}>
+          {/* Suelto al lado del aviso, no dentro de una frase: lleva caja, para
+              que en el táctil se vea que es tocable sin tener que tocarlo (D-241). */}
+          <button type="button" class="boton-chico" onClick={() => setGuiaAbierta(true)}>
             {t('ribbonLink')}
           </button>
         </div>

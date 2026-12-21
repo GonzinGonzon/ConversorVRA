@@ -24,7 +24,8 @@ import { huellaDePerfil, selloVisible } from '../../profiles/verificacion';
 import { nombreDeLaPropuesta, propuestaComoMarkdown } from '../../profiles/propuesta';
 import { cobertura } from '../../engine/cobertura';
 import { CORREO_DE_REPORTES } from '../../config/espinal';
-import { ESPINAL, ENLACE_EXTERNO } from '../../config/espinal';
+import { ESPINAL } from '../../config/espinal';
+import { Afuera } from '../../ui/Afuera';
 import { dosis as fDosis, entero, factor as fFactor, hectareas, porcentajeCorto } from '../../i18n/formato';
 import {
   auditoriaDe,
@@ -52,14 +53,13 @@ import { CONFIG, NOMBRE, VERSION } from '../../config/app';
 import {
   baseDe,
   esPorDistancia,
-  operacionDe,
-  UNIDADES,
+  unidadesDe,
   type Operacion,
 } from '../../config/unidades';
 
-/** Cómo se llama el total según lo que se esté aplicando (P-38). */
-const claveDelTotal = (unidad: string, clase: 'mezcla' | 'producto') => {
-  const op = operacionDe(unidad);
+/** Cómo se llama el total según lo que se esté aplicando (P-38). Sale de la tarea
+    que declaró la persona, no de la unidad: ver `sirveParaLaTarea` (D-234). */
+const claveDelTotal = (op: Operacion, clase: 'mezcla' | 'producto') => {
   if (op === 'siembra') return 'bTotSem' as const;
   if (op === 'fertilizacion') return 'bTotProd' as const;
   return clase === 'mezcla' ? ('bTotMix' as const) : ('bTotProd' as const);
@@ -132,6 +132,42 @@ export function Equipo(props: Props) {
         </div>
       </fieldset>
 
+      {/* La tarea va acá, entre el tipo y el modelo, y no en el paso 3 al lado de
+          la unidad. Dos razones: es lo primero que sabe la persona («voy a
+          sembrar»), y puesta antes del modelo cada tarjeta puede avisar si ese
+          equipo no documenta esa tarea, en el momento de elegirlo y no tres pasos
+          después (D-234). */}
+      {e.tipo ? (
+        <fieldset class="grupo">
+          <legend>{t('eTareaLab')}</legend>
+          <div class="fila">
+            {(['pulverizacion', 'fertilizacion', 'siembra'] as const).map((op) => (
+              <button
+                key={op}
+                type="button"
+                aria-pressed={e.tarea === op}
+                onClick={() =>
+                  /* Cambiar de tarea cambia las unidades que se ofrecen, así que la
+                     unidad vuelve a la primera de la tarea nueva y se cae la
+                     conversión, igual que al cambiar de equipo. */
+                  set({
+                    tarea: op,
+                    unidad: unidadesDe(op)[0]?.id ?? 'L/ha',
+                    ...(op === 'pulverizacion' ? {} : { clase: 'producto' as const }),
+                    mapa: null,
+                    aplicadas: [],
+                    conversion: null,
+                  })
+                }
+              >
+                {t(CLAVE_OPERACION[op])}
+              </button>
+            ))}
+          </div>
+          <p class="apoyo">{t('eTareaNota')}</p>
+        </fieldset>
+      ) : null}
+
       {e.tipo === 'avion' ? (
         <section class="tarjeta">
           <h3>{t('planeT')}</h3>
@@ -162,6 +198,12 @@ export function Equipo(props: Props) {
                     texto={t(CLAVE_SELLO[s.estado])}
                     titulo={t(CLAVE_SELLO_DESC[s.estado])}
                   />
+                  {/* El desajuste de tarea se ve acá, al elegir, y no tres pasos
+                      después en Revisión. P12 lo repite allá para que quede en el
+                      informe; esto es para que no lo elijas a ciegas (D-234). */}
+                  {x.operaciones?.length && !x.operaciones.includes(e.tarea) ? (
+                    <p class="apoyo aviso-tarea">{t('eTareaNo')}</p>
+                  ) : null}
                 </button>
               );
             })}
@@ -419,7 +461,7 @@ function CamposDeProducto({
         <div class="fila">
           <h2>{t('dProdN', { n: i + 1 })}</h2>
           {i > 0 ? (
-            <button type="button" class="enlace" onClick={() => set({ producto2: null })}>
+            <button type="button" class="boton-chico" onClick={() => set({ producto2: null })}>
               {t('dProd2Quitar')}
             </button>
           ) : null}
@@ -443,31 +485,21 @@ function CamposDeProducto({
         ) : null}
       </label>
 
-      {/* Las unidades salen de src/config/unidades.ts, agrupadas por operación. La
-          lista ofrece; en qué unidad está el archivo lo declara la persona. */}
+      {/* Solo las unidades de la tarea declarada en el paso 1. Antes estaban las
+          nueve agrupadas, y el grupo salía de `operaciones[0]`: `L/ha` no aparecía
+          nunca bajo Fertilización, aunque sirve, y había que buscarla en el grupo
+          equivocado (D-234). La lista ofrece; en qué unidad está el archivo lo
+          declara la persona. */}
       <label class="campo">
         <span>{t('fUnit')}</span>
         <select
           value={p.unidad}
-          onChange={(ev) => {
-            const unidad = ev.currentTarget.value;
-            /* Fuera de la pulverización no hay caldo que preparar: la columna es el
-               producto que se aplica, y la pregunta no se hace (P-38). */
-            cambiar(
-              operacionDe(unidad) === 'pulverizacion'
-                ? { unidad }
-                : { unidad, clase: 'producto' },
-            );
-          }}
+          onChange={(ev) => cambiar({ unidad: ev.currentTarget.value })}
         >
-          {(['pulverizacion', 'fertilizacion', 'siembra'] as const).map((op) => (
-            <optgroup key={op} label={t(CLAVE_OPERACION[op])}>
-              {UNIDADES.filter((u) => u.operaciones[0] === op).map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.id}
-                </option>
-              ))}
-            </optgroup>
+          {unidadesDe(e.tarea).map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.id}
+            </option>
           ))}
         </select>
       </label>
@@ -518,7 +550,7 @@ function CamposDeProducto({
 
       {/* Mezcla o producto es una pregunta de pulverización: sembrando no hay caldo
           que preparar, y fertilizando tampoco (P-38). */}
-      {p.unidad && operacionDe(p.unidad) === 'pulverizacion' ? (
+      {e.tarea === 'pulverizacion' ? (
         <fieldset class="grupo">
           <legend>{t('fKind')}</legend>
           <div class="fila">
@@ -656,7 +688,7 @@ function Balance({
           <Fila k={t('bArea')} v={`${hectareas(hectareasConDosis, idioma)} ha`} />
           <Fila k={t('bAvg')} v={`${fDosis(media, idioma)} ${p.unidad}`} />
           <Fila
-            k={t(claveDelTotal(p.unidad, p.clase))}
+            k={t(claveDelTotal(e.tarea, p.clase))}
             v={
               calculado === null
                 ? t('sinTotal')
@@ -1209,9 +1241,9 @@ export function Cierre({ e, t, ir, idioma, set }: Props) {
       <section>
         <p class="apoyo">{t('zMas')}</p>
         <div class="fila">
-          <a class="boton" data-secundario href={ESPINAL.sitio} {...ENLACE_EXTERNO}>
+          <Afuera clase="boton" secundario href={ESPINAL.sitio} t={t}>
             {t('eCta2')}
-          </a>
+          </Afuera>
           <button type="button" onClick={() => ir('aportes')}>
             {t('supCta2')}
           </button>

@@ -25,6 +25,7 @@ import { totalDeProducto } from '../engine/reglas';
 import { baseDe, esPorDistancia } from '../config/unidades';
 import { METODO_SUPERFICIE } from '../io/geometria';
 import { delProducto, type Cifras } from '../engine/mapa';
+import type { Operacion } from '../profiles/esquema';
 import type { Contexto, Hallazgo, Motivo, NoVerificable } from '../engine/contexto';
 import type { Exportacion } from '../io/exportar';
 import type { CampoDePerfil, Perfil } from '../profiles/esquema';
@@ -74,6 +75,10 @@ export type Informe = {
   };
 
   datos: {
+    /** Qué se aplicó: pulverización, siembra o fertilización. La declara la
+        persona en el paso 1 (D-234) y va al informe porque cambia cómo se lee
+        todo lo demás: la unidad, el total y si hubo caldo. */
+    tarea: Operacion;
     columna: string;
     /** La unidad en la que están las dosis del archivo que se exportó. Si hubo
         conversión, es la de destino, y `conversionDeUnidad` dice de dónde salió. */
@@ -226,6 +231,7 @@ export function armarInforme(op: OpcionesInforme): Informe {
       huellas: c.lectura.huellas as Record<string, string>,
     },
     datos: {
+      tarea: c.tarea,
       columna: c.columna,
       unidad: c.unidad,
       distanciaSurcoCm: esPorDistancia(c.unidad) ? c.distanciaSurco : null,

@@ -1,6 +1,6 @@
 {
   "id": "xag",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "marca": "XAG",
   "modelos": [
     "P150",
@@ -10,7 +10,8 @@
   ],
   "tipo": "dron",
   "operaciones": [
-    "pulverizacion"
+    "pulverizacion",
+    "fertilizacion"
   ],
   "salida": {
     "etiqueta": "XAG",
@@ -69,6 +70,13 @@
       "nombre": "DroneSprayPro, guía de pulverización variable con datos de drone",
       "fecha": "2026",
       "nota": "Secundaria, cita a Pix4D y Agremo. Coincide: «XAG drones require KML and JSON files packaged together», carpeta «XAG», 3 dosis, 33 ha, celda de 5 x 5 m, y modelos P100H, P150 y V50H. Agrega la microSD como vía de carga, que ninguna fuente de XAG confirma."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "XAG, página oficial del P150",
+      "enlace": "https://www.xa.com/en/p150",
+      "fecha": "2026-12-21",
+      "nota": "«Variable-Rate Application: Using prescription maps, the drone adjusts application rates in-flight, ensuring specific zones receive the precise amount of pesticides, fertilizers or growth regulator as needed.» Nombra plaguicidas, fertilizantes y reguladores; NO nombra semilla. La misma página sí pone la siembra entre las tareas del esparcidor RevoCast («from fertilizer spreading, direct seeding to aquacultural feeding»), así que el equipo siembra: lo que no está documentado es la prescripción variable para esa tarea."
     }
   ],
   "verificacion": {

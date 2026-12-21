@@ -13,7 +13,7 @@
 import { nada, noEvaluada, noSePuede, soloHallazgos, type Contexto, type Regla } from './contexto';
 import { delProducto } from './mapa';
 import { ES_NUMERICO } from '../io/dbf';
-import { aHectareas, areaDelRegistro, perimetroDelRegistro, revisarGeometria } from '../io/geometria';
+import { aHectareas, areaDelRegistro, perimetroDelRegistro, revisarGeometria, celdasDe } from '../io/geometria';
 import { clasificarDatum } from '../io/datums';
 import { baseDe, factorDelTotal, sePuedeConvertir } from '../config/unidades';
 import type { FormatoSalida, UnidadLimite } from '../profiles/esquema';
@@ -439,6 +439,26 @@ const M01: Regla = {
     }
 
     if (angostas === 0 || haTotal === 0) return nada;
+
+    /* ¿Remuestrear tendría algo que hacer? Solo si en alguna celda del ancho de
+       trabajo conviven dos dosis distintas. Si cada zona cae sola en su celda
+       —zonas chicas y separadas, como manchones sueltos— el remuestreo devuelve
+       el mapa igual, y mandar a Correcciones sería mandar a una pantalla vacía
+       (el mismo problema que D-214 con unir solapados). El aviso se da igual: que
+       no haya nada que reparar no quita que el equipo no pueda ejecutarlas. */
+    const celdas = celdasDe(c.mapa.registros, ancho);
+    const dosisPorCelda = new Map<string, number>();
+    let hayMezcla = false;
+    for (let i = 0; i < c.mapa.registros.length && !hayMezcla; i++) {
+      const d = (c.mapa.dosis[i] ?? [])[c.indiceProducto];
+      if (d === null || d === undefined) continue;
+      const clave = celdas[i] ?? '';
+      if (clave === '') continue;
+      const vista = dosisPorCelda.get(clave);
+      if (vista === undefined) dosisPorCelda.set(clave, d);
+      else if (vista !== d) hayMezcla = true;
+    }
+
     return soloHallazgos({
       id: 'M01',
       sev: 'advierte',
@@ -452,6 +472,7 @@ const M01: Regla = {
         pct: `${((haAngostas / haTotal) * 100).toFixed(0)} %`,
       },
       seConfirma: true,
+      ...(hayMezcla ? { resolverEn: 'reparaciones' as const, resolverCon: 'seeRep' as const } : {}),
     });
   },
 };
@@ -1029,7 +1050,48 @@ export function totalDeProducto(c: Contexto): number | null {
 
 /** Lo único que escribe esta app. Si alguna vez escribe otra cosa, esto crece y
     la regla sigue sirviendo sin tocarla. */
-const FORMATOS_QUE_ESCRIBE: readonly FormatoSalida[] = ['shapefile'];
+/* Lo que la app sabe escribir hoy. El ISO-XML entró con D-244: sale junto al
+   shapefile cuando el perfil lo declara. Esta lista es la que usa P11 para
+   decidir si bloquea, así que agregar acá un formato que no se escribe de verdad
+   haría que P11 deje pasar un caso que no tiene salida. */
+const FORMATOS_QUE_ESCRIBE: readonly FormatoSalida[] = ['shapefile', 'iso-xml'];
+
+/* ---------- P12: el equipo documenta la tarea que vas a hacer ---------- */
+/* Elegís sembrar y el perfil del dron solo documenta pulverización. El archivo va
+   a salir igual, pero puede que la máquina no sepa qué hacer con él.
+
+   **Avisa, no bloquea**, y la diferencia la decidió Gon (D-234). Bloquear sería
+   leer «no documentado» como «no puede», y eso es inventar un dato del monitor,
+   justo lo que prohíbe la regla 6. Hoy solo cuatro de los ocho perfiles declaran
+   sus tareas, y los Agras llevan tolva además de picos: el dato está incompleto,
+   no cerrado. Frenar a alguien cuyo equipo sí puede hacerlo sería peor que el
+   problema que se quiere evitar.
+
+   El perfil que no declara `operaciones` queda **sin evaluar**, no aprobado, igual
+   que P11 con los formatos. */
+const P12: Regla = {
+  id: 'P12',
+  que: 'el equipo documenta la tarea declarada',
+  aplicaA: 'prescripcion',
+  pideDelPerfil: ['operaciones'],
+  evaluar: (c) => {
+    if (!c.perfil) return nada;
+    const declaradas = c.perfil.operaciones;
+    if (!declaradas?.length) return noSePuede('P12', 'operaciones');
+    if (declaradas.includes(c.tarea)) return nada;
+    return soloHallazgos({
+      id: 'P12',
+      sev: 'advierte',
+      titulo: 'rP12T',
+      detalle: 'rP12D',
+      vars: {
+        tarea: `${c.tarea}`,
+        documenta: declaradas.join(', '),
+      },
+      seConfirma: true,
+    });
+  },
+};
 
 const P11: Regla = {
   id: 'P11',
@@ -1132,6 +1194,7 @@ export const REGLAS: readonly Regla[] = [
   P06,
   P09,
   P11,
+  P12,
   M04,
   M05,
   A01,

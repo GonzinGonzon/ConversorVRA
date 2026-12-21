@@ -1,27 +1,48 @@
 {
   "id": "muller-touch-800",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "marca": "Müller",
-  "modelos": ["Touch 800", "Touch 1200"],
+  "modelos": [
+    "Touch 800",
+    "Touch 1200"
+  ],
   "tipo": "monitor",
   "salida": {
     "etiqueta": "Touch",
-    "formatos": ["shapefile"],
+    "formatos": [
+      "shapefile"
+    ],
     "carpeta": "SHP",
-    "medio": ["usb"]
+    "medio": [
+      "usb"
+    ]
   },
   "geometria": {},
   "atributos": {},
   "ceroYFueraDeZona": {},
-  "requisitosExternos": ["licencia ISOBUS-TC activa"],
+  "requisitosExternos": [
+    "licencia ISOBUS-TC activa"
+  ],
   "fuentes": [
     {
       "tipo": "manual",
       "nombre": "Müller, manual de ISOBUS-TC",
       "enlace": "https://www.dammann-technik.de/upload/me-ba-isobus-tc-touch-v2006-en.pdf"
+    },
+    {
+      "tipo": "manual",
+      "nombre": "Müller-Elektronik, manual de ISOBUS-TC 30302436a-02-EN V5.20200609",
+      "enlace": "https://www.dammann-technik.de/upload/me-ba-isobus-tc-touch-v2006-en.pdf",
+      "fecha": "2026-12-21",
+      "nota": "Página 15, textual: «Prescription maps are maps that contain information on the quantity of a product (fertilizer, seed, pesticide) to be spread/applied on each area of the field. When the prescription map has been loaded, the terminal checks via GPS coordinates of the vehicle what application rates are needed according to the prescription map and transfers this information to the appropriate ISOBUS job computer.» Nombra los tres productos. La misma página aclara que el ISO-XML «is supported by all ISOBUS job computers, regardless of their manufacturer»: la terminal pasa la dosis al computador del implemento, sea cual sea."
     }
   ],
   "verificacion": {
     "estado": "documentado"
-  }
+  },
+  "operaciones": [
+    "pulverizacion",
+    "siembra",
+    "fertilizacion"
+  ]
 }

@@ -133,10 +133,10 @@ export const APORTES = {
   alias: 'gonamieva.pp' as string | null,
   titular: 'GONZALO MARTIN AMIEVA GARCIA',
 
-  /** TODO(P-09): alta en GitHub Sponsors pendiente, y prueba de un aporte real.
-      Gon sigue viendo cual tiene menos friccion para el exterior: Sponsors exige
-      cuenta de GitHub. No se agrega ningun otro canal hasta que decida. */
-  githubSponsors: null as string | null,
+  /* El canal del exterior ya no necesita dar de alta ninguna cuenta: es el correo,
+     y Gon arma un enlace de solicitud por persona (D-242). Por eso se fue de aca
+     `githubSponsors`, que era el TODO de P-09 y estuvo en null todo el tiempo
+     dejando la seccion diciendo que no habia canal. */
 } as const;
 
 /** Atributos obligatorios de todo enlace externo (docs/03, seccion 3). */

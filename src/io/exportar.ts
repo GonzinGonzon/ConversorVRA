@@ -12,6 +12,9 @@
    mismos bytes y las mismas huellas. Por eso nada de acá mira el reloj. */
 
 import { escribirShapefile, WKT_WGS84 } from './escribir';
+import { escribirIsoXml } from './isoxml/escribir';
+import { medir } from '../engine/mapa';
+import { VERSION } from '../config/app';
 import { escribirMapaDePrueba, opcionesSegunPerfil } from './mapa-de-prueba';
 import { huella } from './huella';
 import type { Campo } from './dbf';
@@ -168,6 +171,11 @@ export type OpcionesExportar = {
       aparte: muchos equipos lo piden así para delimitar obstáculos y zonas de no
       aplicación (P-31, respuesta de Gon). */
   limite?: { lotes: readonly PoligonoLimite[]; exclusiones: readonly PoligonoLimite[] };
+  /** La unidad del primer producto y la tarea declarada. Hacen falta para el
+      ISO-XML, que guarda la dosis en SU unidad y necesita saber qué significa
+      (D-244). El shapefile no las usa: ahí el número va tal cual. */
+  unidad?: string;
+  tarea?: string;
 };
 
 export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
@@ -287,6 +295,24 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
   await agregar(`${base}.cpg`, escrito.cpg);
   if (escrito.prj) await agregar(`${base}.prj`, escrito.prj);
 
+  // --- ISO-XML, si el equipo lo declara ---
+  /* Sale ADEMÁS del shapefile, no en su lugar (D-244). El criterio del diseño era
+     «el primer formato declarado que sepamos escribir», pero con eso el Case IH
+     —que declara shapefile primero y después iso-xml— no iba a recibir nunca el
+     TASKDATA, y la función quedaba de adorno. Los dos sirven y son mecanismos
+     distintos del mismo equipo: el shapefile entra por la carpeta que lee el
+     monitor, el TASKDATA por el controlador de tareas ISOBUS. Que estén los dos
+     no le saca nada a nadie; que falte el que su terminal usa, sí. */
+  if (perfil?.salida.formatos?.includes('iso-xml')) {
+    const iso = armarIsoXml(op, base);
+    if (iso.clase === 'ok') {
+      await agregar('TASKDATA.XML', new TextEncoder().encode(iso.xml), 'TASKDATA');
+      ajustes.push(...iso.avisos);
+    } else {
+      ajustes.push(iso.motivo);
+    }
+  }
+
   // --- mapa de prueba ---
   let figuras: Figura[] | undefined;
   let nombreDelMapaDePrueba: string | undefined;
@@ -395,4 +421,60 @@ function centroDe(m: Mapa): { lon: number; lat: number } | null {
       }
   if (!Number.isFinite(minX)) return null;
   return { lon: (minX + maxX) / 2, lat: (minY + maxY) / 2 };
+}
+
+/* ---------- ISO-XML ---------- */
+
+type IsoArmado = { clase: 'ok'; xml: string; avisos: string[] } | { clase: 'no'; motivo: string };
+
+/** Arma el TASKDATA.XML, o dice por qué no se pudo.
+
+    Nunca escribe un archivo a medias: si algo no se puede expresar, el archivo no
+    sale y el informe dice el motivo. Un ISO-XML incompleto es peor que ninguno,
+    porque el monitor lo abre igual y aplica lo que encuentra. */
+function armarIsoXml(op: OpcionesExportar, base: string): IsoArmado {
+  if (!op.unidad) {
+    return { clase: 'no', motivo: 'No se escribió el ISO-XML: falta saber en qué unidad está la dosis.' };
+  }
+  /* Dos productos necesitan dos PDV por zona, con su DDI y su producto cada uno.
+     Todavía no está hecho, y escribir solo el primero sería perder el otro
+     callado, que es justo lo que el shapefile se cuida de no hacer. */
+  if (op.columnas.length > 1) {
+    return {
+      clase: 'no',
+      motivo:
+        'No se escribió el ISO-XML: el archivo lleva dos productos y por ahora ese formato sale con uno solo. El shapefile lleva los dos.',
+    };
+  }
+
+  const zonas = op.mapa.registros
+    .map((r, i) => ({ anillos: r.anillos, dosis: op.mapa.dosis[i]?.[0] ?? null }))
+    .filter((z): z is { anillos: typeof z.anillos; dosis: number } => z.dosis !== null);
+
+  const r = escribirIsoXml({
+    zonas,
+    unidad: op.unidad,
+    producto: op.columnas[0] ?? op.unidad,
+    lote: op.nombreDelLote ?? base,
+    areaM2: medir(op.mapa).hectareas * 10_000,
+    tarea: op.tarea ?? base,
+    version: VERSION,
+  });
+
+  switch (r.clase) {
+    case 'ok':
+      return { clase: 'ok', xml: r.xml, avisos: r.avisos };
+    case 'no-entra-en-zonas':
+      return {
+        clase: 'no',
+        motivo: `No se escribió el ISO-XML: ese formato admite hasta ${r.tope} zonas y la prescripción tiene ${r.cuantas} polígonos. Las reparaciones que juntan o agrandan zonas lo bajan. El shapefile sale igual.`,
+      };
+    case 'unidad-sin-traduccion':
+      return {
+        clase: 'no',
+        motivo: `No se escribió el ISO-XML: la dosis está en ${r.unidad} y ese formato no tiene cómo expresarla sin cambiar lo que significa. El shapefile sale igual.`,
+      };
+    case 'sin-zonas':
+      return { clase: 'no', motivo: 'No se escribió el ISO-XML: no quedó ninguna zona con dosis.' };
+  }
 }

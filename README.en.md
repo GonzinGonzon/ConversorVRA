@@ -35,7 +35,7 @@ asks for, plus an audit report. If somebody sent you the file and you
 only want to know whether it will work on your monitor, it reviews it without
 converting anything.
 
-Before it lets you export, it checks 35 things: the coordinate reference system, the
+Before it lets you export, it checks 36 things: the coordinate reference system, the
 field names, the vertices of each polygon, the units, rates outside the machine's
 range, the product balance, and the field boundary. Whatever cannot be checked
 because the equipment profile does not declare the data **does not count as

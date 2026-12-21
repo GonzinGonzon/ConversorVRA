@@ -108,6 +108,61 @@ export function perimetroDelRegistro(r: Registro): number {
   return m;
 }
 
+/** Centroide de un registro, por el área firmada del anillo exterior. Devuelve
+    null si el anillo es degenerado, para que el que llama decida qué hacer. */
+export function centroideDe(r: Registro): [number, number] | null {
+  const anillo = r.anillos[0];
+  if (!anillo || anillo.length < 3) return null;
+  let a2 = 0;
+  let cx = 0;
+  let cy = 0;
+  for (let i = 1; i < anillo.length; i++) {
+    const [x0, y0] = anillo[i - 1] as readonly [number, number];
+    const [x1, y1] = anillo[i] as readonly [number, number];
+    const cruz = x0 * y1 - x1 * y0;
+    a2 += cruz;
+    cx += (x0 + x1) * cruz;
+    cy += (y0 + y1) * cruz;
+  }
+  if (Math.abs(a2) < 1e-14) {
+    /* Anillo sin área: el promedio de los vértices es lo mejor que hay. */
+    let sx = 0;
+    let sy = 0;
+    for (const v of anillo) {
+      sx += v[0] as number;
+      sy += v[1] as number;
+    }
+    return [sx / anillo.length, sy / anillo.length];
+  }
+  return [cx / (3 * a2), cy / (3 * a2)];
+}
+
+/** A qué celda de una grilla de `anchoM` metros cae cada registro, por su
+    centroide. Devuelve una clave por registro, en el mismo orden, y cadena vacía
+    para el que no tiene centroide.
+
+    Vive acá, y no en las reparaciones, porque la usan los dos lados: el
+    remuestreo para promediar, y la regla M01 para saber si el remuestreo tendría
+    algo que hacer. Con dos copias, una se arregla y la otra queda mintiendo.
+
+    Los metros por grado salen del centro del mapa, igual que en
+    `perimetroDelRegistro`. Alcanza: esto agrupa, no mide. */
+export function celdasDe(registros: readonly Registro[], anchoM: number): string[] {
+  if (!(anchoM > 0) || registros.length === 0) return registros.map(() => '');
+  const caja = cajaDe(registros);
+  if (!caja) return registros.map(() => '');
+  const latMedia = ((caja.minY + caja.maxY) / 2) * (Math.PI / 180);
+  const mPorGradoX = 111320 * Math.cos(latMedia);
+  if (!(mPorGradoX > 0)) return registros.map(() => '');
+  const gx = anchoM / mPorGradoX;
+  const gy = anchoM / 110540;
+  return registros.map((r) => {
+    const c = centroideDe(r);
+    if (!c) return '';
+    return `${Math.floor((c[0] - caja.minX) / gx)}|${Math.floor((c[1] - caja.minY) / gy)}`;
+  });
+}
+
 export type Caja = { minX: number; minY: number; maxX: number; maxY: number };
 
 export function cajaDe(registros: readonly Registro[]): Caja | null {

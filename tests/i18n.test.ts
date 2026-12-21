@@ -211,3 +211,40 @@ describe('el umbral del balance no está escrito adentro del texto', () => {
     expect(porcentajeCorto(7.5, 'es-AR')).toBe('7,5 %');
   });
 });
+
+/* D-236: la pantalla de reparaciones pintaba `t(opcion.detalle)` sin variables, así
+   que los textos con marcadores salían con las llaves a la vista en producción:
+   «Se quitan {ha} ha… Polígonos: de {from} a {to}». Compilaba y las pruebas
+   pasaban, porque `interpolar` deja intacto el marcador que no recibe valor.
+
+   Esta prueba no mira la pantalla: fija qué marcadores puede usar un texto de
+   opción. Si alguien escribe uno nuevo, falla acá y se entera antes de publicar. */
+describe('los textos de las opciones de reparación no inventan marcadores', () => {
+  /* Los que `Reparaciones.tsx` arma en `varsDelDetalle`. Si se agrega uno, va acá. */
+  const QUE_SE_LLENAN = ['ha', 'from', 'to', 'n', 'min'];
+
+  const detalles = (): string[] => {
+    const src = readFileSync(new URL('../src/engine/reparaciones.ts', import.meta.url), 'utf8');
+    return [...src.matchAll(/detalle: '([^']+)'/g)].map((m) => m[1] as string);
+  };
+
+  it('hay opciones que leer: si el regex deja de enganchar, la prueba no sirve', () => {
+    expect(detalles().length).toBeGreaterThan(10);
+  });
+
+  for (const idioma of IDIOMAS) {
+    it(`${idioma}: cada marcador de un detalle es uno que la pantalla llena`, () => {
+      const d = dic(idioma);
+      for (const clave of detalles()) {
+        const texto = d[clave];
+        expect(typeof texto, `${clave} no existe en ${idioma}`).toBe('string');
+        for (const m of marcadores(texto as string)) {
+          expect(
+            QUE_SE_LLENAN,
+            `${clave} usa {${m}} y Reparaciones.tsx no lo llena: saldría con las llaves a la vista`,
+          ).toContain(m);
+        }
+      }
+    });
+  }
+});

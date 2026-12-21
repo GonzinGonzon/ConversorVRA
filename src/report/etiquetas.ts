@@ -46,6 +46,7 @@ export const CLAVE_MOTIVO: Record<Motivo, Clave> = {
     El informe también lo usa: antes imprimía la ruta del campo (`salida.carpeta`),
     que le dice algo a quien escribe el perfil y nada a quien lee el informe. */
 export const CLAVE_CAMPO: Record<CampoDePerfil, Clave> = {
+  operaciones: 'campo.operaciones',
   'salida.carpeta': 'campo.carpeta',
   'salida.largoNombre': 'campo.largo',
   'salida.formatos': 'campo.formatos',

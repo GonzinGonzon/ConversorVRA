@@ -30,5 +30,13 @@ export const Informa = base('M8 14.5A6.5 6.5 0 1 0 8 1.5a6.5 6.5 0 0 0 0 13M8 7.
 /** Listo: tilde en circulo */
 export const Listo = base('M8 14.5A6.5 6.5 0 1 0 8 1.5a6.5 6.5 0 0 0 0 13M5 8.2 7.2 10.5 11 6');
 
+/** Externo: flecha en diagonal, para el enlace que te saca de la app (D-240).
+
+    No es un ícono de severidad: no dice si algo está bien o mal, dice a dónde va
+    el dedo. Por eso va chico y pegado al texto del enlace, no al principio como
+    los otros. El tamaño final lo pone `.flecha-salida` en el CSS; los atributos
+    de 16 están igual porque sin ellos Firefox lo deja crecer (ver arriba). */
+export const Externo = base('M4.8 11.2 11.2 4.8M6.6 4.8H11.2V9.4');
+
 /* Los sellos de verificación no llevan ícono (D-31): se leen por texto y color.
-   Por eso acá solo quedan los cuatro de las bandas de severidad. */
+   Por eso acá los de severidad son cuatro y el de salida va aparte. */

@@ -24,6 +24,7 @@ export type Medio = 'usb' | 'microsd' | 'nube' | 'app';
     `datosQueFaltan()` devuelve los que el perfil no trae, así que los dos lados
     hablan del mismo campo y un nombre mal escrito no compila. */
 export type CampoDePerfil =
+  | 'operaciones'
   | 'salida.carpeta'
   | 'salida.largoNombre'
   | 'salida.formatos'
@@ -37,6 +38,7 @@ export type CampoDePerfil =
   | 'ceroYFueraDeZona';
 
 export const CAMPOS_DE_PERFIL: readonly CampoDePerfil[] = [
+  'operaciones',
   'salida.carpeta',
   'salida.largoNombre',
   'salida.formatos',
@@ -91,6 +93,29 @@ export type Perfil = {
   marca: string;
   modelos: string[];
   tipo: TipoEquipo;
+  /** Las tareas para las que este equipo tiene documentada una PRESCRIPCIÓN
+      variable: no las que la máquina puede hacer (D-235).
+
+      La diferencia importa y no es sutil. Un Agras T100 esparce semilla: lo dice
+      DJI. Pero su manual nombra «variable rate» una sola vez, dentro de
+      «4.3 Spraying Operation», y el capítulo de operación no tiene sección de
+      esparcido. O sea: la máquina siembra, y el conversor no tiene con qué
+      armarle una prescripción de siembra que el equipo vaya a leer.
+
+      Como el conversor hace prescripciones y nada más, esta es la lectura útil.
+      La otra haría que el aviso dijera «este equipo no siembra», que es falso.
+
+      Sin declarar = no lo averiguamos. No es «no lo hace».
+
+      Con las terminales universales el razonamiento parecía ser que la tarea la
+      pone el implemento y no la pantalla, así que una lista cerrada inventaría un
+      dato del monitor. Investigarlas lo desmintió (D-239): tres de las cuatro lo
+      documentan ellas mismas, y escribirlo es copiar al fabricante, no inventar.
+      Müller lo dice de las dos maneras a la vez, en la misma página: el mapa trae
+      «a product (fertilizer, seed, pesticide)» Y la terminal se lo pasa al
+      computador del implemento «regardless of their manufacturer». Las dos cosas
+      son ciertas; la que importa acá es la primera, porque la pregunta es si la
+      pantalla sabe leer una prescripción para esa tarea. */
   operaciones?: Operacion[];
   firmwareProbado?: string;
 

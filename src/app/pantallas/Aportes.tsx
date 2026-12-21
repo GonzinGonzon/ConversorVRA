@@ -25,7 +25,8 @@
 
 import { useState } from 'preact/hooks';
 import { moneda } from '../../i18n/formato';
-import { APORTES, ENLACE_EXTERNO } from '../../config/espinal';
+import { APORTES, ESPINAL } from '../../config/espinal';
+import { Afuera } from '../../ui/Afuera';
 import { Contacto } from '../../ui/Contacto';
 import type { Props } from './tipos';
 
@@ -124,12 +125,7 @@ function Selector({ t, idioma }: { t: Props['t']; idioma: Props['idioma'] }) {
 
       {destino ? (
         <div class="fila">
-          <a
-            class="boton"
-            href={destino}
-            aria-label={t('uMpLinkAria')}
-            {...ENLACE_EXTERNO}
-          >
+          <Afuera clase="boton" href={destino} etiqueta={t('uMpLinkAria')} t={t}>
             {/* A la vista el nombre aparece una sola vez y lo pone el logo: el
                 texto es «Aportar con» y ahí termina (pedido de Gon, 09-12-2026). El
                 logo va después del texto porque las tres frases terminan nombrando
@@ -163,7 +159,7 @@ function Selector({ t, idioma }: { t: Props['t']; idioma: Props['idioma'] }) {
               width="69"
               height="28"
             />
-          </a>
+          </Afuera>
         </div>
       ) : null}
     </section>
@@ -182,20 +178,38 @@ export function Aportes({ t, ir, e, idioma }: Props) {
   const exterior = (
     <div key="ex">
       <h2>{t('sup.abroad.title')}</h2>
-      {APORTES.githubSponsors ? (
-        <section class="tarjeta aporte">
-          <p>{t('sup.abroad.body')}</p>
-          <div class="fila">
-            <a class="boton" href={APORTES.githubSponsors} {...ENLACE_EXTERNO}>
-              {t('sup.abroad.cta')}
-            </a>
-          </div>
-          <p class="apoyo">{t('uAbroad')}</p>
-        </section>
-      ) : (
-        /* TODO(P-09): sin alta no hay enlace, y un botón gris no es una opción. */
-        <p class="apoyo">{t('uAbroadSin')}</p>
-      )}
+      {/* Ya no está atado a dar de alta una cuenta en una plataforma (era GitHub
+          Sponsors, P-09, que nunca se dio de alta y dejaba la sección diciendo
+          «todavía no hay canal»). El canal es el correo: Gon arma un enlace de
+          solicitud por persona y con ese enlace se paga (decisión de Gon,
+          21-12-2026). Por eso la sección ya no es condicional: el correo anda
+          siempre, así que no hay caso «sin enlace» que esconder.
+
+          No se nombra la plataforma del enlace a propósito: Gon pidió comunicar
+          que se puede, no con qué. Nombrarla sería comprometer en la app una
+          elección que no me pidió publicar. */}
+      <section class="tarjeta aporte">
+        <p>{t('sup.abroad.body')}</p>
+        <p>{t('sup.abroad.medios')}</p>
+        <ul class="medios">
+          <li>{t('sup.abroad.m1')}</li>
+          <li>{t('sup.abroad.m2')}</li>
+          <li>{t('sup.abroad.m3')}</li>
+          <li>{t('sup.abroad.m4')}</li>
+          <li>{t('sup.abroad.m5')}</li>
+        </ul>
+        <div class="fila">
+          {/* Sin flecha y sin `target`: un `mailto:` no abre una pestaña, abre el
+              programa de correo. Mismo criterio que en Contacto. */}
+          <a
+            class="boton"
+            href={`mailto:${ESPINAL.mail}?subject=${encodeURIComponent(t('sup.abroad.asunto'))}`}
+          >
+            {t('sup.abroad.cta')}
+          </a>
+        </div>
+        <p class="apoyo">{t('uAbroad', { mail: ESPINAL.mail })}</p>
+      </section>
     </div>
   );
 

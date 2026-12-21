@@ -1,6 +1,6 @@
 {
   "id": "cuffia-ag9500",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "marca": "Abelardo Cuffia",
   "modelos": [
     "AG9500"
@@ -37,9 +37,18 @@
       "nombre": "Gon (Espinal), que opera el equipo",
       "fecha": "2026-12-01",
       "nota": "Verificado por Gon: el AG9500 lee la densidad en sem/m, que es por metro de surco, así que el archivo depende del distanciamiento y lo declara la persona (D-134). Y el límite de 50 polígonos por prescripción se mantiene con esta fuente, después de que saliera la anterior (D-149)."
+    },
+    {
+      "tipo": "prueba-propia",
+      "nombre": "Gon (Espinal), que opera el equipo",
+      "fecha": "2026-12-21",
+      "nota": "La tarea sale de la unidad que el propio perfil ya tenía verificada por Gon: el AG9500 lee la densidad en sem/m, semillas por metro de surco, que es una unidad de siembra y de ninguna otra tarea. No se declara fertilización aunque el catálogo comercial de Cuffia presente al 9500 como consola de fertilizadora (Maquinac, 2021): eso no está probado acá y la regla 6 pide fuente por dato. El modelo ya no figura en el catálogo vigente de Abelardo Cuffia, reemplazado por FGS Pro y Fusion Pro, así que no hay página de fabricante que consultar."
     }
   ],
   "verificacion": {
     "estado": "documentado"
-  }
+  },
+  "operaciones": [
+    "siembra"
+  ]
 }
