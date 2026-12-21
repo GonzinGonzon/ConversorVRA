@@ -192,6 +192,20 @@ If you skipped a blocker, the report shows it at the very top.
 - **Share.** On a phone the share menu opens, so you can send it by email or to another app.
 - **Download.** Downloads a .zip with everything. Depending on the browser, the app can save straight to the USB drive; if not, download and copy.
 
+### ISOBUS equipment: the TASKDATA folder {#isoxml}
+
+If your equipment accepts ISO-XML, a **TASKDATA** folder with a `TASKDATA.XML` file inside comes out alongside the shapefile. Both go to the USB drive together: the shapefile goes in through the folder the monitor reads, the TASKDATA through the ISOBUS task controller. Use whichever your terminal asks for; having the other one there does no harm.
+
+The good thing about ISO-XML is that it is a standard, not one brand's format: implement computers from any manufacturer read it.
+
+Three cases where it does **not** come out, and the report tells you which one it was:
+
+- **The prescription has more than 254 zones.** That is not our limit: the format numbers zones with a single byte. The repairs that merge or grow zones bring it down.
+- **The rate is in seeds per metre.** For that format it would have to become millimetres between seeds, and that changes what the map means. That decision is yours, not ours.
+- **The file carries two products.** For now ISO-XML comes out with one. The shapefile carries both.
+
+In all three cases the shapefile comes out as usual.
+
 ## Test it parked {#proba-parado}
 
 This is done with the test map, which only comes out if you ask for it: on Export,

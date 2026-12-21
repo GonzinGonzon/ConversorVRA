@@ -192,6 +192,20 @@ Se você pulou um bloqueio, o relatório mostra isso no topo de tudo.
 - **Compartilhar.** No celular abre-se o menu de compartilhar, para enviar por e-mail ou para outro app.
 - **Baixar.** Baixa um .zip com tudo. Dependendo do navegador, o app pode gravar direto no pendrive; se não, baixe e copie.
 
+### Equipamentos ISOBUS: a pasta TASKDATA {#isoxml}
+
+Se o seu equipamento aceita ISO-XML, além do shapefile sai uma pasta **TASKDATA** com um arquivo `TASKDATA.XML` dentro. Os dois vão juntos para o pen drive: o shapefile entra pela pasta que o monitor lê, o TASKDATA pelo controlador de tarefas ISOBUS. Use o que o seu terminal pedir; ter o outro ali não atrapalha.
+
+O bom do ISO-XML é que é norma, não formato de uma marca: os computadores de implemento de qualquer fabricante leem.
+
+Três casos em que **não** sai, e o relatório diz qual foi:
+
+- **A prescrição tem mais de 254 zonas.** Não é limite nosso: o formato numera as zonas com um único byte. Os reparos que juntam ou aumentam zonas baixam esse número.
+- **A dose está em sementes por metro.** Para esse formato teria que virar milímetros entre sementes, e isso muda o que o mapa significa. Essa decisão é sua, não nossa.
+- **O arquivo leva dois produtos.** Por enquanto o ISO-XML sai com um só. O shapefile leva os dois.
+
+Nos três casos o shapefile sai normalmente.
+
 ## Teste parado {#proba-parado}
 
 Isso se faz com o mapa de teste, que só sai se você pedir: em Exportar, marque

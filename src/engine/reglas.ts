@@ -1050,7 +1050,11 @@ export function totalDeProducto(c: Contexto): number | null {
 
 /** Lo único que escribe esta app. Si alguna vez escribe otra cosa, esto crece y
     la regla sigue sirviendo sin tocarla. */
-const FORMATOS_QUE_ESCRIBE: readonly FormatoSalida[] = ['shapefile'];
+/* Lo que la app sabe escribir hoy. El ISO-XML entró con D-244: sale junto al
+   shapefile cuando el perfil lo declara. Esta lista es la que usa P11 para
+   decidir si bloquea, así que agregar acá un formato que no se escribe de verdad
+   haría que P11 deje pasar un caso que no tiene salida. */
+const FORMATOS_QUE_ESCRIBE: readonly FormatoSalida[] = ['shapefile', 'iso-xml'];
 
 /* ---------- P12: el equipo documenta la tarea que vas a hacer ---------- */
 /* Elegís sembrar y el perfil del dron solo documenta pulverización. El archivo va

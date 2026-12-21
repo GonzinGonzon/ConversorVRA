@@ -71,6 +71,15 @@ export async function generarSalida(
         : null,
     nombreOriginal: e.lectura?.conjunto.base ?? 'prescripcion',
     columnas: productosDe(e).map((p) => p.columna),
+    /* Para el ISO-XML, que guarda la dosis en su propia unidad (D-244).
+
+       La tarea va con su id interno («fertilizacion») y NO con el texto traducido
+       a propósito: el nombre entra al archivo, y si dependiera del idioma elegido
+       la misma prescripción daría bytes distintos en castellano y en inglés. Eso
+       rompería la huella del informe, que es lo único que prueba qué se llevó al
+       lote. Un nombre en un idioma vale menos que un archivo reproducible. */
+    unidad: productosDe(e)[0].unidad,
+    tarea: e.tarea,
     conMapaDePrueba: e.conMapaDePrueba,
     ...(limite ? { limite } : {}),
   });
