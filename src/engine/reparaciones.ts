@@ -15,7 +15,7 @@
 
 import proj4 from 'proj4';
 import type { Anillo, Registro } from '../io/shp';
-import { aHectareas, areaDelRegistro, celdasDe } from '../io/geometria';
+import { aHectareas, areaDelRegistro } from '../io/geometria';
 import {
   claveDosis,
   cuantosProductos,
@@ -32,9 +32,10 @@ import { dosisConvertida, sePuedeConvertir, type Conversion } from '../config/un
 import type { Clave } from '../i18n/index';
 import type { PoligonoLimite } from '../io/limite/modelo';
 import {
+  reconstruirEnGrilla,
   arreglarGeometria,
   contarFragmentos,
-  eliminarFragmentos,
+  absorberFragmentos,
   hayHuecosEnElContorno,
   quitarSobreExclusiones,
   recortarAlLimite,
@@ -52,7 +53,6 @@ export type IdReparacion =
   | 'agrandar-al-ancho'
   | 'remuestrear-mayor'
   | 'remuestrear-menor'
-  | 'remuestrear-promedio'
   | 'remuestrear-dominante'
   | 'intercambiar-ejes'
   | 'recortar-rango'
@@ -61,7 +61,7 @@ export type IdReparacion =
   // las del limite del lote (docs/06 6)
   | 'recortar-al-limite'
   | 'quitar-sobre-exclusiones'
-  | 'eliminar-fragmentos'
+  | 'absorber-fragmentos'
   | 'unir-solapados'
   // la unica que repara el limite y no la prescripcion (L08, P-53)
   | 'quitar-huecos-del-limite';
@@ -262,17 +262,30 @@ function reducirUnProducto(m: Mapa, cuantas: number, p: number): Mapa {
     dentro de la máquina, y lo que se aplica deja de ser lo que dice el mapa. M01
     detecta ese desajuste; esta reparación lo arregla.
 
-    **Qué hace, y qué NO hace.** Agrupa los registros en celdas del ancho de
-    trabajo y le pone a todos los de una celda la misma dosis: la media ponderada
-    por superficie de lo que había. **La geometría no se toca.** Solo cambian las
-    dosis, así que la superficie tratada queda igual al milímetro y el producto
-    total se mueve lo mínimo que permite la media ponderada.
+    **Qué hace.** Rehace el mapa sobre una grilla de celdas del ancho de trabajo:
+    cada celda queda con una sola dosis, resuelta con el criterio que eligió la
+    persona, y los cuadrados vecinos de igual dosis se unen, así que salen zonas
+    limpias y no una grilla a la vista. Las astillas desaparecen en el origen,
+    porque dejan de existir, no porque se borren.
 
-    Se eligió así, y no recortando contra una grilla nueva, porque recortar
-    cambiaría el contorno del trabajo: la huella pasaría a ser un escalonado
-    pegado a la grilla, y eso es mover superficie para resolver un problema de
-    dosis. Cambiar solo la dosis alcanza, porque el equipo ya no ve variación por
-    debajo de su ancho.
+    **Cómo era antes, y por qué cambió (D-245).** Hasta el 21-12-2026 esto solo
+    cambiaba las dosis y dejaba la geometría intacta, para no escalonar el
+    contorno del trabajo contra la grilla. El razonamiento se cayó con un archivo
+    real de Gon: 956 manchones de un píxel de 4 m seguían siendo 956 después de
+    remuestrear, con la misma superficie al milímetro y 8 mL de diferencia sobre
+    220 L. Reetiquetar no arreglaba nada de lo que M01 y M02 marcaban, y encima
+    agregaba valores de dosis que no estaban (un mapa de tres clases salía con
+    36). El escalonado del borde tiene mejor solución que no tocar la geometría:
+    recortar contra el límite del lote, que es el contorno de verdad.
+
+    **Qué cuesta.** Crece la superficie, porque un cuadrado cubre también lo que
+    dentro de esa celda no tenía prescripción. Es lo mismo que hace agrandar al
+    ancho y por el mismo motivo: el equipo aplica en todo su ancho igual. No se
+    aplica sola y la tabla de costo lo muestra antes (regla 3).
+
+    **Sin límite cargado** no hay contra qué recortar y el borde queda en los
+    cuadrados. Se hace igual y se ve en la vista previa; inventarle un contorno
+    sería peor.
 
     **Limitación conocida, a propósito.** La celda es cuadrada, del ancho de
     trabajo. En un terrestre la celda real no es cuadrada: a lo ancho manda el
@@ -286,104 +299,58 @@ function reducirUnProducto(m: Mapa, cuantas: number, p: number): Mapa {
     borde entra en una sola celda, no en las dos; con celdas del ancho de un
     botalón y registros mucho más chicos, el error de borde es despreciable al
     lado del que se está corrigiendo. */
-export type CriterioRemuestreo = 'mayor' | 'menor' | 'promedio' | 'dominante';
+export type CriterioRemuestreo = 'mayor' | 'menor' | 'dominante';
 
 /** La dosis que queda en una celda, segun el criterio.
 
     `hectareasPorDosis` trae cuanta superficie ocupa cada valor dentro de la celda.
-    Nunca llega vacio: el que llama ya descarto las celdas sin dosis. */
+    Nunca llega vacio: el que llama ya descarto las celdas sin dosis.
+
+    **Los tres criterios devuelven un valor QUE YA ESTABA en el mapa.** Esa es la
+    propiedad que los define desde que se saco el promedio (D-248): ninguno
+    inventa una dosis. Por eso tampoco hace falta redondear al escalon del
+    controlador, que existia solo para el promedio: no hay nada que encajar. */
 function resolverCelda(
   hectareasPorDosis: ReadonlyMap<number, number>,
   criterio: CriterioRemuestreo,
-  paso: number | null,
 ): number {
   const valores = [...hectareasPorDosis.keys()];
   if (criterio === 'mayor') return Math.max(...valores);
   if (criterio === 'menor') return Math.min(...valores);
 
-  if (criterio === 'dominante') {
-    /* La que mas superficie cubre. Empate: la menor, para no subir la dosis por
-       un desempate que la persona no eligio. */
-    let mejor = valores[0] as number;
-    let mejorHa = hectareasPorDosis.get(mejor) ?? 0;
-    for (const v of valores) {
-      const ha = hectareasPorDosis.get(v) ?? 0;
-      if (ha > mejorHa || (ha === mejorHa && v < mejor)) {
-        mejor = v;
-        mejorHa = ha;
-      }
-    }
-    return mejor;
-  }
+  /* La que mas superficie cubre. Empate: la menor, para no subir la dosis por
+     un desempate que la persona no eligio.
 
-  // promedio ponderado por superficie: el unico que conserva el producto total
-  let suma = 0;
-  let ha = 0;
+     El empate se mide con tolerancia y NO con igualdad exacta. Las superficies
+     salen de repartir area contra la grilla (D-245), asi que dos mitades iguales
+     de verdad difieren en el decimo decimal. Con `===` el desempate no se
+     activaba nunca y ganaba la que tuviera un pelo mas de area, que es ruido de
+     coma flotante decidiendo una dosis. */
+  let mejor = valores[0] as number;
+  let mejorHa = hectareasPorDosis.get(mejor) ?? 0;
   for (const v of valores) {
-    const h = hectareasPorDosis.get(v) ?? 0;
-    suma += v * h;
-    ha += h;
+    const ha = hectareasPorDosis.get(v) ?? 0;
+    const empatan = Math.abs(ha - mejorHa) <= Math.max(ha, mejorHa) * 1e-9;
+    if (empatan ? v < mejor : ha > mejorHa) {
+      mejor = v;
+      mejorHa = ha;
+    }
   }
-  const media = ha > 0 ? suma / ha : (valores.reduce((a, b) => a + b, 0) / valores.length);
-  /* El escalon solo se aplica al promedio. Es el unico criterio que inventa un
-     valor que no estaba en el mapa, asi que es el unico que necesita caer en un
-     multiplo de lo que el controlador sabe entregar. Redondear los otros tres
-     moveria una dosis original a un valor que nadie puso. */
-  if (paso !== null && paso > 0) return Math.round(media / paso) * paso;
-  return Math.round(media * 100) / 100;
+  return mejor;
 }
 
 function remuestrear(
   m: Mapa,
   anchoM: number,
   criterio: CriterioRemuestreo,
-  pasos: readonly (number | null)[] = [],
+  lotes: readonly PoligonoLimite[] = [],
 ): Mapa {
   if (!(anchoM > 0) || m.registros.length === 0) return copiar(m);
-
-  const celdaDe = celdasDe(m.registros, anchoM);
-  const cuantosP = cuantosProductos(m);
-  /* Por celda y por producto: cuanta superficie ocupa cada valor de dosis. */
-  const celdas = new Map<string, Map<number, number>[]>();
-
-  for (let i = 0; i < m.registros.length; i++) {
-    const r = m.registros[i] as Registro;
-    const clave = celdaDe[i] ?? '';
-    if (clave === '') continue;
-    let acc = celdas.get(clave);
-    if (!acc) {
-      acc = Array.from({ length: cuantosP }, () => new Map<number, number>());
-      celdas.set(clave, acc);
-    }
-    const ha = aHectareas(Math.abs(areaDelRegistro(r)));
-    for (let p = 0; p < cuantosP; p++) {
-      const d = (m.dosis[i] ?? [])[p];
-      if (d === null || d === undefined) continue;
-      const porDosis = acc[p] as Map<number, number>;
-      porDosis.set(d, (porDosis.get(d) ?? 0) + ha);
-    }
-  }
-
-  /* Una celda con un solo valor se resuelve a ese valor con cualquier criterio.
-     Se memoriza por celda y producto para no repetir la cuenta por registro. */
-  const resuelto = new Map<string, (number | null)[]>();
-
-  return {
-    registros: m.registros.map((r) => ({ ...r, anillos: r.anillos.map((a) => [...a]) })),
-    dosis: m.dosis.map((tupla, i) => {
-      const clave = celdaDe[i] ?? '';
-      const acc = celdas.get(clave);
-      if (!acc) return tupla.map((d) => d ?? null);
-      let ya = resuelto.get(clave);
-      if (!ya) {
-        ya = acc.map((porDosis, p) =>
-          porDosis.size === 0 ? null : resolverCelda(porDosis, criterio, pasos[p] ?? null),
-        );
-        resuelto.set(clave, ya);
-      }
-      return tupla.map((d, p) => (d === null || d === undefined ? null : (ya[p] ?? d)));
-    }),
-  };
+  const grilla = reconstruirEnGrilla(m, anchoM, (porDosis) => resolverCelda(porDosis, criterio));
+  /* El recorte contra el límite es lo que hace que reconstruir no deje el borde
+     del trabajo escalonado contra la grilla. Sin límite cargado no hay con qué
+     recortar y el borde queda en los cuadrados; se avisa, no se inventa. */
+  return lotes.length > 0 ? recortarAlLimite(grilla, lotes) : grilla;
 }
 
 /** 5. Intercambiar latitud y longitud. */
@@ -498,7 +465,6 @@ export type Entorno = {
       se convertían en 81, y eso rompe el tope de dosis de equipos como el XAG.
       Redondear al escalón no es un apaño: el controlador solo sabe entregar
       múltiplos de ese paso, así que es la dosis que de verdad va a salir. */
-  incrementos?: readonly (number | null)[];
 };
 
 const OPCIONES: Record<IdReparacion, Opcion> = {
@@ -557,13 +523,6 @@ const OPCIONES: Record<IdReparacion, Opcion> = {
     familiaDeclarada: 'con-costo',
     resuelve: ['M01'],
   },
-  'remuestrear-promedio': {
-    id: 'remuestrear-promedio',
-    titulo: 'repRemPromedioT',
-    detalle: 'repRemPromedioD',
-    familiaDeclarada: 'con-costo',
-    resuelve: ['M01'],
-  },
   'remuestrear-dominante': {
     id: 'remuestrear-dominante',
     titulo: 'repRemDominanteT',
@@ -616,11 +575,14 @@ const OPCIONES: Record<IdReparacion, Opcion> = {
     familiaDeclarada: 'con-costo',
     resuelve: ['L06'],
   },
-  'eliminar-fragmentos': {
+  'absorber-fragmentos': {
     /* Solo para L05, que es lo que deja astillas al recortar. Bajar polígonos es
        un efecto de paso, pero las palancas de P04 son las cuatro que lista
-       docs/01 §6 y no se agrega una quinta por la ventana. */
-    id: 'eliminar-fragmentos',
+       docs/01 §6 y no se agrega una quinta por la ventana.
+
+       Antes borraba las astillas y ahora las funde en la zona vecina: la
+       superficie se conserva entera (D-246). */
+    id: 'absorber-fragmentos',
     titulo: 'oFragT',
     detalle: 'oFragD',
     familiaDeclarada: 'con-costo',
@@ -697,16 +659,13 @@ export function aplicar(id: IdReparacion, m: Mapa, e: Entorno): Resultado {
       nuevo = reducirClases(m, 3);
       break;
     case 'remuestrear-mayor':
-      nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'mayor', e.incrementos ?? []);
+      nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'mayor', e.lotes ?? []);
       break;
     case 'remuestrear-menor':
-      nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'menor', e.incrementos ?? []);
-      break;
-    case 'remuestrear-promedio':
-      nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'promedio', e.incrementos ?? []);
+      nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'menor', e.lotes ?? []);
       break;
     case 'remuestrear-dominante':
-      nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'dominante', e.incrementos ?? []);
+      nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'dominante', e.lotes ?? []);
       break;
     case 'intercambiar-ejes':
       nuevo = intercambiarEjes(m);
@@ -733,8 +692,8 @@ export function aplicar(id: IdReparacion, m: Mapa, e: Entorno): Resultado {
     case 'quitar-sobre-exclusiones':
       nuevo = quitarSobreExclusiones(m, e.exclusiones ?? []);
       break;
-    case 'eliminar-fragmentos':
-      nuevo = eliminarFragmentos(m, e.fragmentoMinimoHa);
+    case 'absorber-fragmentos':
+      nuevo = absorberFragmentos(m, e.fragmentoMinimoHa);
       break;
     case 'unir-solapados':
       nuevo = unirSolapadosDeIgualDosis(m);
@@ -788,7 +747,6 @@ export function opcionesPara(ids: readonly string[], e: Entorno): Opcion[] {
     'agrandar-al-ancho',
     'remuestrear-mayor',
     'remuestrear-menor',
-    'remuestrear-promedio',
     'remuestrear-dominante',
     'intercambiar-ejes',
     'reproyectar',
@@ -797,7 +755,7 @@ export function opcionesPara(ids: readonly string[], e: Entorno): Opcion[] {
     'quitar-huecos-del-limite',
     'quitar-sobre-exclusiones',
     'recortar-al-limite',
-    'eliminar-fragmentos',
+    'absorber-fragmentos',
   ];
   return orden
     .map((id) => OPCIONES[id])

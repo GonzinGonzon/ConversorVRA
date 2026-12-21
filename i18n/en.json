@@ -555,8 +555,6 @@
   "repAnchoD": "Every zone narrower than your working width grows until it reaches it, centred on the same spot, and those that end up overlapping with the same rate are merged. The ones already wider are left alone. This is for patch maps: the machine cannot place less than its swath, so the file comes to say what will actually happen in the field. It adds area and product.",
   "repRemMenorT": "Resample to the working width: the lowest rate",
   "repRemMenorD": "Inside each cell, the lowest rate that was there wins. Total product goes down. This is the one for a costly input, or a product you do not want reaching where it should not.",
-  "repRemPromedioT": "Resample to the working width: the mean",
-  "repRemPromedioD": "Inside each cell you get the area-weighted mean of what was there. It is the only one of the four that preserves total product, and also the only one that can produce a value that was not in the map. If you entered the controller step, it lands on a multiple of it.",
   "repRemDominanteT": "Resample to the working width: the rate that covers most",
   "repRemDominanteD": "Inside each cell, the rate that covered the most ground wins. It never invents a new value: if the map had three rates, it still has three. This is the one to pick when the equipment caps how many distinct rates it takes.",
   "repEjesT": "Swap latitude and longitude",
@@ -733,8 +731,8 @@
   "oWorse": "This option raises the polygons from {from} to {to} and the equipment accepts {max}.",
   "oRecortarT": "Clip the prescription to the boundary",
   "oRecortarD": "{ha} ha that fall outside the field are removed. Polygons: from {from} to {to}, because the edge can split a patch.",
-  "oFragT": "Remove the smallest fragments",
-  "oFragD": "{n} pieces are smaller than {min} ha and add up to {ha} ha. Taking them to the monitor is of no use.",
+  "oFragT": "Merge the slivers into the neighbouring zone",
+  "oFragD": "There are {n} pieces smaller than {min} ha, adding up to {ha} ha. Each one takes the rate of the nearest large zone and merges into it: no area is lost, the object count drops.",
   "oSolapT": "Merge the overlapping polygons that share a rate",
   "oSolapD": "Stops counting the shared area twice. It does not change the rate of any zone.",
   "oSinHuecosT": "Remove the holes from the field outline",
@@ -840,5 +838,10 @@
   "x.ajustesT": "What was adjusted for this equipment",
   "x.informe": "Report (PDF and JSON)",
   "x.deNuevo": "Export again",
-  "x.vaDescarga": "A .zip with the prescription and the report is downloaded."
+  "x.vaDescarga": "A .zip with the prescription and the report is downloaded.",
+  "limSalidaT": "Take the field boundary",
+  "limSalidaPedir": "Include the boundary in the export",
+  "limSalidaSi": "The boundary goes as a separate file. Many monitors ask for it to delimit the work area.",
+  "limSalidaNo": "Only the prescription goes out. Useful when the boundary does not match the recipe and you would rather fix it later.",
+  "cClases": "Distinct rates"
 }

@@ -331,7 +331,6 @@ export function entornoDe(e: Estado): Entorno {
     toleranciaSimplificacion: CONFIG.toleranciaSimplificacion,
     fragmentoMinimoHa: CONFIG.fragmentoMinimoHa,
     ...(e.anchoDeTrabajo && e.anchoDeTrabajo > 0 ? { anchoDeTrabajo: e.anchoDeTrabajo } : {}),
-    incrementos: productosDeclaradosDe(e).map((x) => x.incremento),
     /* Solo si reproyectar va a mover algo. Con un datum sin parámetros, `proj4`
        devuelve el punto donde estaba: ofrecer la reparación sería ofrecer algo que
        no funciona, y la persona se llevaría el archivo creyendo que lo arregló

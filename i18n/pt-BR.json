@@ -555,8 +555,6 @@
   "repAnchoD": "Cada zona mais estreita que a sua largura de trabalho cresce até alcançá-la, centrada no mesmo lugar, e as que ficam se sobrepondo com a mesma dose são fundidas. As que já eram mais largas não se tocam. Serve quando o mapa é de manchas: o equipamento não coloca menos que a sua faixa, então o arquivo passa a dizer o que de fato vai acontecer no talhão. Soma superfície e produto.",
   "repRemMenorT": "Reamostrar para a largura: a dose menor",
   "repRemMenorD": "Dentro de cada célula fica a dose mais baixa que havia ali. O produto total cai. É a opção para um insumo caro, ou para um produto que você não quer que chegue onde não deve.",
-  "repRemPromedioT": "Reamostrar para a largura: a média",
-  "repRemPromedioD": "Dentro de cada célula fica a média do que havia, ponderada por área. É a única das quatro que conserva o produto total, e também a única que pode dar um valor que não estava no mapa. Se você informou o passo do controlador, ela cai em um múltiplo dele.",
   "repRemDominanteT": "Reamostrar para a largura: a que mais cobre",
   "repRemDominanteD": "Dentro de cada célula fica a dose que ocupava mais área ali. Nunca inventa um valor novo: se o mapa trazia três doses, continua trazendo três. É a indicada quando o equipamento tem um limite de doses distintas.",
   "repEjesT": "Trocar latitude e longitude",
@@ -733,8 +731,8 @@
   "oWorse": "Esta opção aumenta os polígonos de {from} para {to} e o equipamento aceita {max}.",
   "oRecortarT": "Cortar a prescrição no limite",
   "oRecortarD": "Saem {ha} ha que caem fora do talhão. Polígonos: de {from} a {to}, porque a borda pode partir uma mancha.",
-  "oFragT": "Eliminar os fragmentos mínimos",
-  "oFragD": "Ficam {n} pedaços menores que {min} ha, somando {ha} ha. Levá-los ao monitor não serve de nada.",
+  "oFragT": "Fundir as lascas na zona vizinha",
+  "oFragD": "Há {n} pedaços menores que {min} ha, somando {ha} ha. Cada um assume a dose da zona grande mais próxima e se funde a ela: não se perde superfície, caem os objetos.",
   "oSolapT": "Unir os polígonos sobrepostos com a mesma dose",
   "oSolapD": "Deixa de contar duas vezes a área compartilhada. Não muda a dose de nenhuma zona.",
   "oSinHuecosT": "Tirar os furos do contorno do talhão",
@@ -840,5 +838,10 @@
   "x.ajustesT": "O que foi ajustado para este equipamento",
   "x.informe": "Relatório (PDF e JSON)",
   "x.deNuevo": "Exportar de novo",
-  "x.vaDescarga": "Baixa um .zip com a prescrição e o relatório."
+  "x.vaDescarga": "Baixa um .zip com a prescrição e o relatório.",
+  "limSalidaT": "Levar o limite do talhão",
+  "limSalidaPedir": "Incluir o limite na exportação",
+  "limSalidaSi": "O limite vai como arquivo separado. Muitos monitores pedem isso para delimitar a área de trabalho.",
+  "limSalidaNo": "Sai só a prescrição. Útil quando o limite não bate com a receita e você prefere corrigi-lo depois.",
+  "cClases": "Doses distintas"
 }

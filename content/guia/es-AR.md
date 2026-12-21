@@ -144,26 +144,27 @@ Los colores se parecen a los de las etiquetas de agroquímicos porque son los qu
 - **Técnicas.** Cambian el archivo, pero no la superficie ni la dosis: reproyectar, renombrar, acortar nombres. Se aplican solas y quedan en el informe.
 - **Con costo.** Cambian hectáreas, producto o dosis: simplificar el contorno, reducir las clases de dosis, remuestrear al ancho de trabajo, recortar al límite del lote. Nunca se aplican solas. Ves el antes y el después, y confirmás.
 
-El remuestreo es el que resuelve el cambio de plataforma. Si una prescripción dibujada con celdas de 4 m para un dron la va a aplicar un equipo de 24 m de botalón, el barral no puede dar una dosis distinta dentro de su propio ancho: la promedia solo, y lo aplicado deja de ser lo que dice el mapa. Al remuestrear, todas las zonas que caen en una celda de tu ancho de trabajo pasan a tener la misma dosis. La geometría queda intacta: lo único que cambia es la dosis, así que la superficie tratada no se mueve ni un metro.
+El remuestreo es el que resuelve el cambio de plataforma. Si una prescripción dibujada con celdas de 4 m para un dron la va a aplicar un equipo de 24 m de botalón, el barral no puede dar una dosis distinta dentro de su propio ancho: la promedia solo, y lo aplicado deja de ser lo que dice el mapa. Al remuestrear, el mapa se rehace sobre una grilla de tu ancho de trabajo: cada celda queda con una sola dosis y las vecinas de igual dosis se unen, así que salen zonas limpias y no una grilla a la vista. Los pedacitos sueltos desaparecen porque dejan de existir, no porque se borren. La superficie crece un poco, porque una celda cubre también lo que adentro de ella no tenía prescripción, y eso lo ves en el cuadro de costos antes de confirmar. Si tenés el límite del lote cargado, el resultado se recorta contra él y el borde del trabajo sigue siendo el del lote.
 
 Qué dosis queda en cada celda lo elegís vos, y hay cuatro tarjetas, cada una con su costo a la vista:
 
 - **La mayor.** Sube el producto total. Para un herbicida, donde quedarse corto cuesta más que pasarse.
 - **La menor.** Lo baja. Para un insumo caro, o un producto que no querés que llegue a donde no corresponde.
-- **El promedio**, ponderado por superficie. El único que conserva el producto total, y el único que puede dar un valor que no estaba en el mapa. Si cargaste el escalón del controlador, cae en un múltiplo suyo.
-- **La que más cubre.** Nunca inventa un valor: si el mapa traía tres dosis, sigue trayendo tres. La que conviene cuando el equipo tiene un tope de dosis distintas, como el XAG.
+- **La que más cubre.** La dosis que ocupa más superficie dentro de la celda. Es la que conserva mejor la forma del mapa y la que conviene casi siempre.
+
+Ninguno de los tres inventa una dosis: el valor que sale ya estaba en tu mapa. Si traía tres clases, sigue trayendo tres.
 
 Cualquier reparación se puede deshacer antes de exportar.
 
 ### Mapas de manchones {#manchones}
 
-El remuestreo sirve cuando el mapa es continuo. Si tu archivo es de aplicación por manchones —polígonos sueltos del tamaño del píxel con el que clasificaste, con lote sin tratar entre uno y otro— el remuestreo no alcanza: cambia la dosis de cada manchón pero no su tamaño, y el manchón sigue siendo más angosto que tu franja.
+**Mirá la fila «Dosis distintas» en el cuadro de costos.** Te dice cuántos valores de dosis quedan después de reparar. Muchos monitores tienen un tope de clases, así que es la cifra que decide si el archivo le va a entrar al equipo.
 
 Para eso está **agrandar los manchones al ancho de trabajo**. Cada zona más angosta que tu ancho crece hasta alcanzarlo, centrada en el mismo lugar, y las que quedan pisándose con la misma dosis se funden en una. Las que ya eran más anchas no se tocan.
 
 El motivo es simple: un equipo no coloca menos que su franja. Pasar con 7 m de ancho por encima de un manchón de 4 m trata 7 m, no 4. Antes de agrandar, el archivo decía una cosa y la máquina iba a hacer otra; después dice lo que de verdad va a pasar. Suma superficie y suma producto, y las dos cifras están a la vista antes de aplicar.
 
-**Lo que no hay que hacer con un mapa de manchones es borrarlos.** Si la reparación que quita los fragmentos mínimos se lleva una parte grande del lote, te avisamos aparte del cuadro de costos: esa superficie se queda sin prescripción y el equipo no aplica nada ahí.
+**Acá no se borra nada.** Los pedacitos que deja el recorte contra el límite no se eliminan: toman la dosis de la zona grande más cercana y se funden con ella. La superficie se conserva entera y lo que baja es la cantidad de objetos, que era el problema de llevarlos al monitor. Un pedacito no es basura, es lote.
 
 ### Cómo quedó el lote {#como-quedo}
 

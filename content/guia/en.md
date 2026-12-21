@@ -144,26 +144,27 @@ The colors resemble those of agrochemical labels because those are the ones you 
 - **Technical.** They change the file, but not the area or the rate: reproject, rename, shorten names. They apply on their own and go into the report.
 - **With a cost.** They change hectares, product or rate: simplify the outline, reduce the rate classes, resample to the working width, clip to the field boundary. They never apply on their own. You see before and after, and you confirm.
 
-Resampling is the one that handles a change of platform. If a prescription drawn with 4 m cells for a drone is going to be applied by a 24 m boom, the boom cannot deliver a different rate inside its own width: it averages the cells itself, and what gets applied stops being what the map says. Resampling gives every zone inside one cell of your working width the same rate. The geometry stays untouched: only the rate changes, so the treated area does not move an inch.
+Resampling is the one that handles a change of platform. If a prescription drawn with 4 m cells for a drone is going to be applied by a 24 m boom, the boom cannot deliver a different rate inside its own width: it averages the cells itself, and what gets applied stops being what the map says. Resampling rebuilds the map on a grid of your working width: each cell ends up with a single rate and neighbouring cells with the same rate merge, so you get clean zones and not a visible grid. The loose specks disappear because they stop existing, not because they are deleted. The area grows a little, because a cell also covers what had no prescription inside it, and you see that in the cost table before confirming. If you have the field boundary loaded, the result is clipped against it and the edge of the work stays the field's.
 
 Which rate wins in each cell is your call, and there are four cards, each showing what it costs:
 
 - **The highest.** Total product goes up. For a herbicide, where falling short costs more than overshooting.
 - **The lowest.** It goes down. For a costly input, or a product you do not want reaching where it should not.
-- **The mean**, area-weighted. The only one that preserves total product, and the only one that can produce a value that was not in the map. If you entered the controller step, it lands on a multiple of it.
-- **The one that covers most.** It never invents a value: if the map had three rates, it still has three. The one to pick when the equipment caps how many distinct rates it takes, like the XAG.
+- **The one that covers most.** The rate taking up the most area inside the cell. It preserves the shape of the map best and is almost always the one to pick.
+
+None of the three invents a rate: the value that comes out was already in your map. If it had three classes, it still has three.
 
 Any repair can be undone before exporting.
 
 ### Patch maps {#manchones}
 
-Resampling works when the map is continuous. If your file is a patch application map — loose polygons the size of the pixel you classified with, untreated field between them — resampling is not enough: it changes each patch's rate but not its size, and the patch stays narrower than your swath.
+**Look at the «Distinct rates» row in the cost table.** It tells you how many rate values are left after repairing. Many monitors have a class limit, so it is the figure that decides whether the file will fit the equipment.
 
 That is what **growing the patches to the working width** is for. Every zone narrower than your width grows until it reaches it, centred on the same spot, and those that end up overlapping with the same rate are merged into one. The ones already wider are left alone.
 
 The reason is simple: equipment cannot place less than its swath. Passing with a 7 m width over a 4 m patch treats 7 m, not 4. Before growing, the file said one thing and the machine was going to do another; afterwards it says what will actually happen. It adds area and adds product, and both figures are in plain sight before you apply.
 
-**What you must not do with a patch map is delete the patches.** If the repair that removes minimum fragments takes away a large part of the field, we flag it separately from the cost table: that area is left with no prescription and the equipment applies nothing there.
+**Nothing is deleted here.** The specks left by clipping against the boundary are not removed: they take the rate of the nearest large zone and merge into it. The area is kept whole and what drops is the object count, which was the problem with taking them to the monitor. A speck is not rubbish, it is field.
 
 ### How the field turned out {#como-quedo}
 
