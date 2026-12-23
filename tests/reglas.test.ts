@@ -92,6 +92,8 @@ function contexto(l: Lectura, extra: Partial<Contexto> = {}): Contexto {
     solapes: [],
     midiendoLimite: false,
     anchoDeTrabajo: null,
+    fechaDelDato: null,
+    hoy: '2026-12-23',
     excedenteTolerado: CONFIG.excedenteTolerado,
     superposicionMinima: CONFIG.superposicionMinima,
     salteados: new Set(),

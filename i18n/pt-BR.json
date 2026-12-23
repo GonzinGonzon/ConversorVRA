@@ -843,5 +843,12 @@
   "limSalidaPedir": "Incluir o limite na exportação",
   "limSalidaSi": "O limite vai como arquivo separado. Muitos monitores pedem isso para delimitar a área de trabalho.",
   "limSalidaNo": "Sai só a prescrição. Útil quando o limite não bate com a receita e você prefere corrigi-lo depois.",
-  "cClases": "Doses distintas"
+  "cClases": "Doses distintas",
+  "noEvalFecha": "você não informou de quando é o dado",
+  "rA05T": "De quando é o dado",
+  "rA05D": "O dado com que esta prescrição foi desenhada é de {f}: há {n} dias. Quanto é muito depende da cultura e do que foi medido, então a cifra fica à vista e a decisão é sua.",
+  "rA05hoyD": "O dado com que esta prescrição foi desenhada é de hoje.",
+  "rA05futuroD": "A data do dado, {f}, é posterior a hoje. Se não é o que você queria escrever, corrija na etapa anterior.",
+  "fFechaDato": "Data do dado (opcional)",
+  "fFechaDatoNota": "Quando foi tomado o dado com que você desenhou a prescrição: o voo, a passagem do satélite, a amostragem. Serve para você ver de quando é antes de aplicar. Se deixar vazio, não é verificado."
 }

@@ -3,7 +3,7 @@
    Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Numeros con el separador de cada idioma: coma decimal en es-AR y pt-BR
    (docs/02-ux-diseno-y-voz.md, "Idiomas"). */
-import { LOCALE, type Idioma } from './index';
+import { LOCALE, esMedida, type Idioma, type Medida, type Variables } from './index';
 
 const cache = new Map<string, Intl.NumberFormat>();
 
@@ -57,3 +57,37 @@ export const factor = (n: number, idioma: Idioma): string =>
 /** Dosis: hasta dos decimales, sin forzar los ceros. */
 export const dosis = (n: number, idioma: Idioma): string =>
   fmt(idioma, { maximumFractionDigits: 2 }).format(n);
+
+/** Una medida con su unidad, en el idioma que se esta leyendo.
+
+    Sin `d`, hasta dos decimales y sin ceros de relleno: «3 L/ha», no «3,00 L/ha».
+    Con `d`, exactamente esos decimales, que es lo que quiere un numero
+    comparativo como «3,0 veces». */
+export const medida = (m: Medida, idioma: Idioma): string => {
+  const opciones: Intl.NumberFormatOptions =
+    m.d === undefined
+      ? { maximumFractionDigits: 2 }
+      : { minimumFractionDigits: m.d, maximumFractionDigits: m.d };
+  const f = fmt(idioma, opciones);
+  const n = (Array.isArray(m.n) ? m.n : [m.n as number]).map((x) => f.format(x)).join(', ');
+  const cola = m.mas ? '…' : '';
+  return m.u ? `${n}${cola} ${m.u}` : `${n}${cola}`;
+};
+
+/** Las variables de un hallazgo, listas para interpolar.
+
+    El motor de reglas no sabe el idioma y por eso emite numeros crudos y medidas
+    (`Medida`). Esta funcion es el unico lugar donde se vuelven texto, asi que es
+    tambien el unico que decide el separador decimal y el de miles. */
+export const medidasLegibles = (vars: Variables | undefined, idioma: Idioma): Variables | undefined => {
+  if (!vars) return vars;
+  const salida: Variables = {};
+  for (const [k, v] of Object.entries(vars)) {
+    salida[k] = esMedida(v)
+      ? medida(v, idioma)
+      : typeof v === 'number' && Math.abs(v) >= 10000
+        ? entero(v, idioma)
+        : v;
+  }
+  return salida;
+};

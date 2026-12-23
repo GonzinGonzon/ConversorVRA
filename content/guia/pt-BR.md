@@ -17,9 +17,15 @@ testar parado, marque a caixa em Exportar e sai também um mapa de teste.
 1. Equipamento: escolha terrestre, drone ou avião, o que você vai aplicar (pulverizar, fertilizar ou semear) e o modelo.
 2. Arquivo: carregue a prescrição.
 3. Dados: confirme a coluna, a unidade e o que a taxa representa. Aqui também pode
-   informar, se quiser, a largura de trabalho e o degrau do seu controlador de vazão:
-   com esses dois o app verifica mais duas coisas. Se deixar vazios não acontece nada,
-   essas duas ficam sem verificar e o relatório diz isso.
+   informar, se quiser, três dados do trabalho que nenhum arquivo traz: a largura de
+   trabalho, o degrau do seu controlador de vazão e de quando é o dado com que você
+   desenhou a prescrição. Com cada um o app verifica mais uma coisa. Se deixar
+   vazios não acontece nada: essas três ficam sem verificar e o relatório diz isso.
+
+   A data do dado não muda nada do arquivo, só coloca isso à sua frente. Uma
+   prescrição não diz de quando é o dado com que foi desenhada, então se aplica em
+   novembro um mapa de agosto sem que ninguém note. Quanto é muito depende da
+   cultura e do que você mediu, então damos a cifra e a decisão é sua.
 4. Revisão: leia o que encontramos.
 5. Correções: aceite ou rejeite cada proposta.
 6. Exportar: escolha para onde vai levar.

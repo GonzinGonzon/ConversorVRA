@@ -17,9 +17,16 @@ are going to test it parked, tick the box on Export and a test map comes out too
 1. Equipment: pick ground, drone or plane, what you are applying (spraying, fertilising or seeding), and the model.
 2. File: load the prescription.
 3. Data: confirm the column, the unit and what the rate represents. Here you can
-   also enter, if you want, the working width and your rate controller's step: with
-   those two the app checks two more things. Leave them empty and nothing happens,
-   those two go unchecked and the report says so.
+   also enter, if you want, three things about the job that no file carries: the
+   working width, your rate controller's step, and when the data you drew the
+   prescription from was taken. Each one lets the app check one more thing. Leave
+   them empty and nothing happens: those three go unchecked and the report says so.
+
+   The data date changes nothing about the file, it just puts it in front of you.
+   A prescription does not say how old the data behind it is, so an August map
+   gets applied in November without anyone noticing. How much is too much depends
+   on the crop and on what you measured, so we give you the figure and the call is
+   yours.
 4. Review: read what we found.
 5. Repairs: accept or reject each proposal.
 6. Export: choose where you take it.

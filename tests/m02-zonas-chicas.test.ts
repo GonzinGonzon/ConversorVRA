@@ -61,7 +61,7 @@ describe('M02, zonas más chicas de lo que el equipo sigue', () => {
     ]);
     expect(h?.sev).toBe('advierte');
     expect(h?.detalle).toBe('rM02D');
-    expect(h?.vars).toMatchObject({ n: 3, total: 3, dosis: 3, pct: '100 %' });
+    expect(h?.vars).toMatchObject({ n: 3, total: 3, dosis: 3, pct: { n: 100, u: '%' } });
   });
 
   /* El problema es el CAMBIO de dosis, no el tamaño: si todas las zonas chicas

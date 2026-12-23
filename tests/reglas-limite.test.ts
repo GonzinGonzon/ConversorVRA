@@ -24,6 +24,10 @@ import type { Perfil } from '../src/profiles/esquema';
 import type { Anillo } from '../src/io/shp';
 import type { Campo } from '../src/io/dbf';
 
+/* Una medida trae la cifra cruda y cuantos decimales pedir; el separador lo pone
+   la pantalla (D-249). Las pruebas miran el numero, no como se ve. */
+const medidaN = (v: unknown): number => (v as { n: number }).n;
+
 const CAMPOS: Campo[] = [{ nombre: 'dosis', tipo: 'N', largo: 9, decimales: 2 }];
 
 /** Lee una prescripción de verdad desde los anillos y dosis que se le pasen. */
@@ -133,6 +137,8 @@ async function contexto(
     limite,
     midiendoLimite: false,
     anchoDeTrabajo: null,
+    fechaDelDato: null,
+    hoy: '2026-12-23',
     solapes:
       mapa.registros.length > 1
         ? buscarSolapes(medicion, mapa.registros.map((r) => r.numero), mapa.dosis)
@@ -362,7 +368,7 @@ describe('L05: dosis fuera del límite', () => {
     });
     const h = auditarLimite(c).hallazgos.find((x) => x.id === 'L05');
     expect(h?.sev).toBe('advierte');
-    expect(h?.vars?.['ha']).toBe('3,00');
+    expect(medidaN(h?.vars?.['ha'])).toBeCloseTo(3, 2);
     expect(Number(h?.vars?.['m'])).toBeGreaterThan(90);
   });
 
@@ -391,7 +397,7 @@ describe('L06: dosis sobre exclusiones', () => {
     });
     const h = auditarLimite(c).hallazgos.find((x) => x.id === 'L06');
     expect(h?.sev).toBe('advierte');
-    expect(h?.vars?.['ha']).toBe('2,00');
+    expect(medidaN(h?.vars?.['ha'])).toBeCloseTo(2, 2);
   });
 
   it('sin dosis encima queda en orden', async () => {
@@ -420,8 +426,8 @@ describe('L07: superficie tratada frente al lote', () => {
     );
     const h = auditarLimite(c).hallazgos.find((x) => x.id === 'L07');
     expect(h?.sev, 'el vacío es lo esperado en una aplicación por manchones').toBe('informa');
-    expect(h?.vars?.['vac']).toBe('50,00');
-    expect(h?.vars?.['lot']).toBe('100,00');
+    expect(medidaN(h?.vars?.['vac'])).toBeCloseTo(50, 2);
+    expect(medidaN(h?.vars?.['lot'])).toBeCloseTo(100, 2);
   });
 
   it('nunca advierte, aunque quede casi todo sin tratar', async () => {
@@ -449,8 +455,8 @@ describe('F-R18: se usan solo los lotes elegidos', () => {
     });
     const a = auditarLimite(soloUno).hallazgos.find((h) => h.id === 'L07');
     const b = auditarLimite(losDos).hallazgos.find((h) => h.id === 'L07');
-    expect(a?.vars?.['lot']).toBe('25,00');
-    expect(b?.vars?.['lot']).toBe('50,00');
+    expect(medidaN(a?.vars?.['lot'])).toBeCloseTo(25, 2);
+    expect(medidaN(b?.vars?.['lot'])).toBeCloseTo(50, 2);
   });
 });
 
@@ -529,7 +535,7 @@ describe('medidas sin superficie', () => {
     );
     const l04 = a.hallazgos.find((h) => h.id === 'L04');
     expect(l04?.sev).toBe('listo');
-    expect(l04?.vars?.pct).toBe('100,0 %');
+    expect(l04?.vars?.pct).toMatchObject({ n: 100, u: '%', d: 1 });
   });
 });
 

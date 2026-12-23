@@ -36,6 +36,7 @@ export type Motivo =
   /** La persona no cargó el ancho de trabajo, que no sale de ningún perfil
       porque depende del implemento y no del monitor (D-222). */
   | 'falta-ancho'
+  | 'falta-fecha'
   /** La persona no cargó el escalón del controlador de caudal, que tampoco es del
       monitor: es de otro aparato (D-222). */
   | 'falta-incremento'
@@ -132,6 +133,19 @@ export type Contexto = {
       vas a hacer contra lo que el perfil documenta. */
   tarea: Operacion;
   anchoDeTrabajo: number | null;
+
+  /** Cuándo se tomó el dato con el que se dibujó la prescripción: el vuelo, el
+      pasaje del satélite, el muestreo. En `aaaa-mm-dd`. La escribe la persona por
+      trabajo, igual que el ancho (D-223): ningún shapefile la trae. `null` = no la
+      cargó, y A05 queda no evaluada. */
+  fechaDelDato: string | null;
+
+  /** Hoy, en `aaaa-mm-dd`. La pone la app, no el motor.
+
+      El motor no mira el reloj a propósito: una regla que lee la hora del sistema
+      no se puede probar ni repetir, y la auditoría dejaría de depender solo del
+      archivo. Es el mismo criterio de `bitacora.ts`, que recibe `ahora`. */
+  hoy: string;
 
   /** Todos los productos de la operación, en orden. Siempre hay al menos uno. */
   productos: readonly Producto[];

@@ -126,6 +126,9 @@ export type Estado = {
   /** Ancho de trabajo en metros. Lo escribe la persona: depende del implemento y
       no del modelo de monitor (D-222). */
   anchoDeTrabajo: number | null;
+  /** Cuándo se tomó el dato que dibujó la prescripción, en `aaaa-mm-dd`. Vacío es
+      una respuesta válida: A05 queda no evaluada y no molesta a nadie. */
+  fechaDelDato: string | null;
 
   /** Qué se va a aplicar: pulverizar, sembrar o fertilizar.
 
@@ -228,6 +231,7 @@ export const ESTADO_INICIAL: Estado = {
   perfilPropio: null,
   firmware: '',
   anchoDeTrabajo: null,
+  fechaDelDato: null,
   lectura: null,
   esEjemplo: false,
   retomada: false,
@@ -291,6 +295,7 @@ export const paraOtroEquipo = (): Partial<Estado> => ({
   equipo: null,
   firmware: '',
   anchoDeTrabajo: null,
+  fechaDelDato: null,
   mapa: null,
   aplicadas: [],
   conversion: null,

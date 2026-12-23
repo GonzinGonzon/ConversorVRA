@@ -38,14 +38,38 @@ export async function cargar(idioma: Idioma): Promise<Diccionario> {
   return dic;
 }
 
-export type Variables = Record<string, string | number>;
+/** Un numero con su unidad, SIN formatear.
+
+    Una regla no sabe el idioma: si escribiera «21,34» el ingles leeria una coma
+    decimal donde espera un punto, y eso es lo que pasaba hasta el 23-12-2026
+    (D-249). Por eso el motor emite la cifra cruda y el formato se aplica donde se
+    dibuja, con `medidasLegibles`.
+
+    `u` es la unidad que se pega a la derecha («L/ha», «m», «%»). `d` fuerza esa
+    cantidad de decimales; sin `d` salen hasta dos, sin ceros de relleno. `n`
+    tambien puede ser una lista -las dosis que se salen del escalon, por ejemplo-,
+    y entonces `mas` le agrega los puntos suspensivos de «y algunas mas». */
+export type Medida = { n: number | readonly number[]; u?: string; d?: number; mas?: boolean };
+
+export type Variables = Record<string, string | number | Medida>;
+
+/** Si es una medida sin formatear. Lo necesitan `interpolar` y la pantalla. */
+export const esMedida = (v: string | number | Medida): v is Medida => {
+  if (typeof v !== 'object' || v === null) return false;
+  const n = (v as Medida).n;
+  return typeof n === 'number' || Array.isArray(n);
+};
 
 /** Reemplaza los marcadores {n}, {ha}, {pct}, etc. Un marcador sin valor queda como esta. */
 export function interpolar(texto: string, vars?: Variables): string {
   if (!vars) return texto;
   return texto.replace(/\{(\w+)\}/g, (entero, nombre: string) => {
     const v = vars[nombre];
-    return v === undefined ? entero : String(v);
+    if (v === undefined) return entero;
+    /* Una medida que llego sin pasar por `medidasLegibles`. No deberia pasar
+       -la pantalla la formatea antes-, pero «[object Object]» en una advertencia
+       es peor que un numero con el separador de otro idioma. */
+    return esMedida(v) ? `${[v.n].flat().join(', ')}${v.u ? ` ${v.u}` : ''}` : String(v);
   });
 }
 

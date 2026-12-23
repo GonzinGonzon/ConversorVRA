@@ -843,5 +843,12 @@
   "limSalidaPedir": "Include the boundary in the export",
   "limSalidaSi": "The boundary goes as a separate file. Many monitors ask for it to delimit the work area.",
   "limSalidaNo": "Only the prescription goes out. Useful when the boundary does not match the recipe and you would rather fix it later.",
-  "cClases": "Distinct rates"
+  "cClases": "Distinct rates",
+  "noEvalFecha": "you did not enter when the data was taken",
+  "rA05T": "When the data is from",
+  "rA05D": "The data this prescription was drawn from is dated {f}: {n} days ago. How much is too much depends on the crop and on what was measured, so the figure is here and the call is yours.",
+  "rA05hoyD": "The data this prescription was drawn from is from today.",
+  "rA05futuroD": "The data date, {f}, is later than today. If that is not what you meant to enter, correct it in the previous step.",
+  "fFechaDato": "Data date (optional)",
+  "fFechaDatoNota": "When the data you drew the prescription from was taken: the flight, the satellite pass, the sampling. It lets you see how old it is before you apply. Leave it empty and it is not checked."
 }

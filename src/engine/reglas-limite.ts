@@ -17,16 +17,20 @@
 import { limiteUsable, nada, noEvaluada, noSePuede, soloHallazgos, type Regla } from './contexto';
 import { compatibles } from '../io/prj';
 import { CONFIG } from '../config/app';
+import type { Medida } from '../i18n/index';
 
-/** Dos decimales con coma, que es como se escriben las hectáreas en este proyecto. */
-const ha2 = (n: number): string => n.toFixed(2).replace('.', ',');
+/** Hectáreas para un hallazgo: la cifra cruda, con dos decimales pedidos.
+
+    No devuelve texto a propósito. El motor no sabe el idioma, así que el
+    separador decimal lo pone la pantalla (`medidasLegibles`, D-249). */
+const ha2 = (n: number): Medida => ({ n, d: 2 });
 /** Cómo se nombra un CRS en un hallazgo. Sin adivinar: si no trae nombre, se dice
     que no lo trae. */
 function describirCrs(crs: { clase: string; nombre?: string }): string {
   return crs.nombre ?? crs.clase;
 }
 
-const pct1 = (n: number): string => `${(n * 100).toFixed(1).replace('.', ',')} %`;
+const pct1 = (n: number): Medida => ({ n: n * 100, u: '%', d: 1 });
 
 /* ---------- G07: la prescripción solapada consigo misma ---------- */
 /* No es del límite, pero entra con él: hasta ahora nadie miraba si dos polígonos

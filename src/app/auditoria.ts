@@ -204,6 +204,13 @@ export function contextoDe(e: Estado): Contexto | null {
   return contexto;
 }
 
+/** Una fecha en `aaaa-mm-dd`, en la zona horaria de quien lo está usando. */
+export function fechaLocal(d: Date): string {
+  const mes = String(d.getMonth() + 1).padStart(2, '0');
+  const dia = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mes}-${dia}`;
+}
+
 function armarContexto(e: Estado): Contexto | null {
   if (!e.lectura) return null;
   const mapa = mapaDeTrabajo(e);
@@ -228,6 +235,11 @@ function armarContexto(e: Estado): Contexto | null {
     midiendoLimite: midiendoElLimite(e.limite, mapa),
     tarea: e.tarea,
     anchoDeTrabajo: e.anchoDeTrabajo,
+    fechaDelDato: e.fechaDelDato,
+    /* La fecha de hoy entra como dato y no la lee el motor: ver `Contexto.hoy`.
+       Se corta a aaaa-mm-dd en hora local, que es el día que la persona ve en su
+       calendario; en UTC un trabajo de la tarde en San Luis ya sería mañana. */
+    hoy: fechaLocal(new Date()),
     solapes: solapesDelEstado(e),
     umbralBalance: CONFIG.umbralBalance,
     excedenteTolerado: CONFIG.excedenteTolerado,
