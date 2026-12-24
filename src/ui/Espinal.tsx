@@ -53,7 +53,7 @@ export function BloqueEspinal({ t }: { t: T }) {
         <div class="fila">
           {/* Secundario: es una oferta de Espinal, no la acción de la pantalla
               (D-159). En la portada el bloque negro era lo más pesado de la
-              página, y lo más importante son las tres tarjetas de entrada. */}
+              página, y lo más importante son las tarjetas de entrada. */}
           <Afuera clase="boton" secundario href={ESPINAL.sitio} t={t}>
             {t('espCta')}
           </Afuera>
