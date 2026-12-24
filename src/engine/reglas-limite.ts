@@ -478,7 +478,7 @@ const L10: Regla = {
       alcance: 'limite',
       titulo: 'fL10T',
       detalle: 'fL10D',
-      vars: { ha: Math.round(ha).toLocaleString('es-AR'), max: CONFIG.loteMaximoHa.toLocaleString('es-AR') },
+      vars: { ha: { n: Math.round(ha) }, max: { n: CONFIG.loteMaximoHa } },
       seConfirma: false,
       resolverEn: 'limite',
       resolverCon: 'limCrs',

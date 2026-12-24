@@ -12,7 +12,7 @@
    Lo que se fija acá es que eso siga siendo cierto: que el inglés salga con
    punto, y que ninguna medida llegue a la pantalla sin pasar por el formateador. */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { interpolar } from '../src/i18n/index';
 import { medida, medidasLegibles } from '../src/i18n/formato';
@@ -84,10 +84,31 @@ describe('el motor no formatea números', () => {
   /* Guarda contra la vuelta de la deuda. Si alguien escribe otra vez una coma
      fija en una regla, el inglés vuelve a mentir y nadie se entera hasta que lo
      mire un angloparlante. Esto lo frena en la prueba. */
+  /** Todos los .ts del motor, con la barra que entiende URL en cualquier sistema. */
+  const archivosDelMotor = (): readonly string[] => {
+    const dir = new URL('../src/engine/', import.meta.url);
+    return readdirSync(dir, { recursive: true })
+      .map((f) => String(f).replace(/\\/g, '/'))
+      .filter((f) => f.endsWith('.ts'));
+  };
+
   it('ninguna regla escribe una coma decimal a mano', () => {
-    for (const f of ['src/engine/reglas.ts', 'src/engine/reglas-limite.ts']) {
-      const codigo = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-      expect(codigo, `${f} formatea un número con coma fija`).not.toMatch(/replace\(\s*['"]\.['"]\s*,\s*['"],['"]\s*\)/);
+    for (const f of archivosDelMotor()) {
+      const codigo = readFileSync(new URL(`../src/engine/${f}`, import.meta.url), 'utf8');
+      expect(codigo, `src/engine/${f} formatea un número con coma fija`).not.toMatch(/replace\(\s*['"]\.['"]\s*,\s*['"],['"]\s*\)/);
+    }
+  });
+
+  /* La grieta por la que se escapó L10: la guarda miraba la coma puesta a mano y
+     dos archivos sueltos, así que `toLocaleString('es-AR')` adentro de una regla
+     pasó sin que nadie lo viera hasta el 24-12-2026. Un idioma fijo en el motor
+     es la misma deuda, entre por donde entre. */
+  it('ninguna regla elige el idioma por su cuenta', () => {
+    for (const f of archivosDelMotor()) {
+      const codigo = readFileSync(new URL(`../src/engine/${f}`, import.meta.url), 'utf8');
+      expect(codigo, `src/engine/${f} formatea un número con un idioma fijo`).not.toMatch(
+        /toLocaleString|Intl\.NumberFormat/,
+      );
     }
   });
 });
