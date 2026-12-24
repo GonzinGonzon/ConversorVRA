@@ -119,6 +119,11 @@ export function Equipo(props: Props) {
       <div>
         <h1>{t('eTitle')}</h1>
         <p>{t('eLead')}</p>
+        {/* El que entró por «Probar con un ejemplo» llega acá con el lote ya
+            leído, y sin esta línea la pantalla no se distingue de la del que
+            entró a cargar lo suyo: tocaba «probar», no veía ningún lote y se
+            iba pensando que no había pasado nada (23-12-2026). */}
+        {e.esEjemplo && e.lectura ? <p class="apoyo">{t('eEjemplo')}</p> : null}
       </div>
 
       <fieldset class="grupo">

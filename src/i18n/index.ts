@@ -51,14 +51,26 @@ export async function cargar(idioma: Idioma): Promise<Diccionario> {
     y entonces `mas` le agrega los puntos suspensivos de «y algunas mas». */
 export type Medida = { n: number | readonly number[]; u?: string; d?: number; mas?: boolean };
 
-export type Variables = Record<string, string | number | Medida>;
+/** Un dia del calendario, SIN formatear, en `aaaa-mm-dd`.
+
+    Mismo criterio que `Medida`, un dia despues (D-250): la regla A05 sabe de
+    cuando es el dato pero no sabe en que orden lo escribe cada idioma. Va
+    aparte de `Medida` porque no es una cifra: no tiene unidad ni decimales, y
+    lo que cambia entre idiomas es el orden de los campos, no el separador. */
+export type Fecha = { iso: string };
+
+export type Variables = Record<string, string | number | Medida | Fecha>;
 
 /** Si es una medida sin formatear. Lo necesitan `interpolar` y la pantalla. */
-export const esMedida = (v: string | number | Medida): v is Medida => {
+export const esMedida = (v: string | number | Medida | Fecha): v is Medida => {
   if (typeof v !== 'object' || v === null) return false;
   const n = (v as Medida).n;
   return typeof n === 'number' || Array.isArray(n);
 };
+
+/** Si es una fecha sin formatear. */
+export const esFecha = (v: string | number | Medida | Fecha): v is Fecha =>
+  typeof v === 'object' && v !== null && typeof (v as Fecha).iso === 'string';
 
 /** Reemplaza los marcadores {n}, {ha}, {pct}, etc. Un marcador sin valor queda como esta. */
 export function interpolar(texto: string, vars?: Variables): string {
@@ -69,7 +81,9 @@ export function interpolar(texto: string, vars?: Variables): string {
     /* Una medida que llego sin pasar por `medidasLegibles`. No deberia pasar
        -la pantalla la formatea antes-, pero «[object Object]» en una advertencia
        es peor que un numero con el separador de otro idioma. */
-    return esMedida(v) ? `${[v.n].flat().join(', ')}${v.u ? ` ${v.u}` : ''}` : String(v);
+    if (esMedida(v)) return `${[v.n].flat().join(', ')}${v.u ? ` ${v.u}` : ''}`;
+    /* Lo mismo para una fecha: la cadena ISO es fea pero se lee. */
+    return esFecha(v) ? v.iso : String(v);
   });
 }
 

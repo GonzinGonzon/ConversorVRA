@@ -3,7 +3,15 @@
    Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Numeros con el separador de cada idioma: coma decimal en es-AR y pt-BR
    (docs/02-ux-diseno-y-voz.md, "Idiomas"). */
-import { LOCALE, esMedida, type Idioma, type Medida, type Variables } from './index';
+import {
+  LOCALE,
+  esFecha,
+  esMedida,
+  type Fecha,
+  type Idioma,
+  type Medida,
+  type Variables,
+} from './index';
 
 const cache = new Map<string, Intl.NumberFormat>();
 
@@ -74,20 +82,52 @@ export const medida = (m: Medida, idioma: Idioma): string => {
   return m.u ? `${n}${cola} ${m.u}` : `${n}${cola}`;
 };
 
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+const fFecha = new Map<Idioma, Intl.DateTimeFormat>();
+
+/** Un dia del calendario en el idioma que se esta leyendo.
+
+    Se lee en UTC a proposito. La fecha del dato es un dia, no un instante: con
+    `new Date('2026-01-01')` y un huso al oeste de Greenwich —el de aca, sin ir
+    mas lejos— el dia que se dibuja seria el 31 de diciembre.
+
+    Una fecha que no se puede leer sale tal cual. `Date.parse('2026-02-31')` no
+    falla en todos los motores: corre al 3 de marzo, y mostrar «3/3/2026» donde
+    la persona escribio el 31 de febrero seria inventarle un dato. Por eso se
+    comprueba que el dia vuelva a escribirse igual, el mismo truco que usa
+    `diasEntre` en el motor. Devolver la cadena cruda es feo y es legible;
+    «Invalid Date» no es ninguna de las dos cosas. */
+export const fecha = (f: Fecha, idioma: Idioma): string => {
+  if (!DIA.test(f.iso)) return f.iso;
+  const t = Date.parse(`${f.iso}T12:00:00Z`);
+  if (Number.isNaN(t)) return f.iso;
+  const d = new Date(t);
+  if (d.toISOString().slice(0, 10) !== f.iso) return f.iso;
+  let fmtF = fFecha.get(idioma);
+  if (!fmtF) {
+    fmtF = new Intl.DateTimeFormat(LOCALE[idioma], { timeZone: 'UTC' });
+    fFecha.set(idioma, fmtF);
+  }
+  return fmtF.format(d);
+};
+
 /** Las variables de un hallazgo, listas para interpolar.
 
-    El motor de reglas no sabe el idioma y por eso emite numeros crudos y medidas
-    (`Medida`). Esta funcion es el unico lugar donde se vuelven texto, asi que es
-    tambien el unico que decide el separador decimal y el de miles. */
+    El motor de reglas no sabe el idioma y por eso emite numeros crudos, medidas
+    (`Medida`) y fechas (`Fecha`). Esta funcion es el unico lugar donde se
+    vuelven texto, asi que es tambien el unico que decide el separador decimal,
+    el de miles y el orden de los campos de una fecha. */
 export const medidasLegibles = (vars: Variables | undefined, idioma: Idioma): Variables | undefined => {
   if (!vars) return vars;
   const salida: Variables = {};
   for (const [k, v] of Object.entries(vars)) {
     salida[k] = esMedida(v)
       ? medida(v, idioma)
-      : typeof v === 'number' && Math.abs(v) >= 10000
-        ? entero(v, idioma)
-        : v;
+      : esFecha(v)
+        ? fecha(v, idioma)
+        : typeof v === 'number' && Math.abs(v) >= 10000
+          ? entero(v, idioma)
+          : v;
   }
   return salida;
 };

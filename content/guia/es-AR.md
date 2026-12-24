@@ -50,7 +50,7 @@ Hay varias formas. Usá la que te quede más a mano.
 - **Subir un .zip.** Si el mapa llegó comprimido, cargá el .zip tal cual. Lo abrimos en tu dispositivo.
 - **Desde el celular.** El selector del sistema muestra tus descargas, tu Drive y los archivos que llegaron por mail o por WhatsApp.
 - **Desde un pendrive o una microSD.** Conectalo y elegí los archivos desde ahí. Si el celular no lo detecta, copiá los archivos a Descargas y cargalos desde ahí.
-- **Probar con un ejemplo.** «Usar el lote de ejemplo» carga un mapa de muestra para recorrer el flujo sin datos tuyos. Cuando después arranques un trabajo de verdad desde la portada, el ejemplo se va solo: nunca se mezcla con lo tuyo.
+- **Probar con un ejemplo.** Desde la portada, «Probar con un ejemplo» carga un mapa de muestra y te deja en el paso 1 con el archivo ya leído: solo elegís el equipo y seguís para adelante. Cuando después arranques un trabajo de verdad, el ejemplo se va solo: nunca se mezcla con lo tuyo.
 
 **Si falta algo.** Sin .shp, .shx o .dbf no se puede leer el mapa. Sin .prj no adivinamos el sistema de coordenadas: pedile el archivo a quien armó el mapa o indicá cuál es. Lo que indiques queda registrado en el informe.
 

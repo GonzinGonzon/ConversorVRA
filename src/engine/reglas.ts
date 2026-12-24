@@ -1208,7 +1208,8 @@ const A05: Regla = {
   evaluar: (c) => {
     const dias = diasEntre(c.fechaDelDato, c.hoy);
     if (dias === null) return noEvaluada('A05', 'falta-fecha');
-    const f = c.fechaDelDato as string;
+    /* La cadena cruda; el orden de los campos lo pone la pantalla (D-249). */
+    const f = { iso: c.fechaDelDato as string };
 
     /* Una fecha posterior a hoy casi seguro es un error de tipeo, pero no se
        corrige ni se descarta: se dice lo que dice el archivo. Quien la escribio es

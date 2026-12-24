@@ -9,6 +9,7 @@ import { aplicarIdioma, aplicarTema, idiomaInicial, temaInicial, type Tema } fro
 import { NOMBRE, VERSION } from '../config/app';
 import {
   CLAVE_AVANZAR,
+  claveAvanzar,
   CLAVE_PASO,
   PASOS_NUMERADOS,
   anterior,
@@ -403,7 +404,7 @@ export function App() {
                   disabled={motivo !== null}
                   onClick={() => ir(sigue)}
                 >
-                  {t(CLAVE_AVANZAR[paso as keyof typeof CLAVE_AVANZAR])}
+                  {t(claveAvanzar(paso as keyof typeof CLAVE_AVANZAR, estado))}
                 </button>
               ) : null}
               {motivo ? (

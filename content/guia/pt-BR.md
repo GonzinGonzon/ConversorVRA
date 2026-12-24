@@ -49,7 +49,7 @@ Há várias formas. Use a que ficar mais à mão.
 - **Enviar um .zip.** Se o mapa chegou compactado, carregue o .zip como está. Nós o abrimos no seu dispositivo.
 - **Pelo celular.** O seletor do sistema mostra seus downloads, seu Drive e os arquivos que chegaram por e-mail ou WhatsApp.
 - **De um pendrive ou cartão microSD.** Conecte e escolha os arquivos de lá. Se o celular não detectar, copie os arquivos para Downloads e carregue de lá.
-- **Testar com um exemplo.** «Usar o talhão de exemplo» carrega um mapa de amostra para você percorrer o fluxo sem dados seus. Quando depois você começar um trabalho de verdade pela tela inicial, o exemplo sai sozinho: nunca se mistura com o seu.
+- **Testar com um exemplo.** Na tela inicial, «Testar com um exemplo» carrega um mapa de amostra e deixa você no passo 1 com o arquivo já lido: você só escolhe o equipamento e segue em frente. Quando depois começar um trabalho de verdade, o exemplo sai sozinho: nunca se mistura com o seu.
 
 **Se faltar algo.** Sem o .shp, o .shx ou o .dbf não dá para ler o mapa. Sem o .prj não adivinhamos o sistema de coordenadas: peça o arquivo a quem fez o mapa ou informe qual é. O que você informar fica registrado no relatório.
 

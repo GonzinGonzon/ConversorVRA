@@ -33,7 +33,7 @@ describe('A05, de cuándo es el dato', () => {
       id: 'A05',
       sev: 'informa',
       detalle: 'rA05D',
-      vars: { f: '2026-12-01', n: 22 },
+      vars: { f: { iso: '2026-12-01' }, n: 22 },
       seConfirma: false,
     });
   });
@@ -45,7 +45,7 @@ describe('A05, de cuándo es el dato', () => {
   it('una fecha posterior a hoy se dice, no se corrige ni se descarta', () => {
     const h = hallazgo('2027-01-05');
     expect(h?.detalle).toBe('rA05futuroD');
-    expect(h?.vars).toMatchObject({ f: '2027-01-05' });
+    expect(h?.vars).toMatchObject({ f: { iso: '2027-01-05' } });
     /* Informa igual: una fecha rara no frena una exportación. */
     expect(h?.sev).toBe('informa');
   });

@@ -50,7 +50,7 @@ There are several ways. Use whichever is closest at hand.
 - **Upload a .zip.** If the map came compressed, load the .zip as it is. We open it on your device.
 - **From your phone.** The system picker shows your downloads, your Drive and the files that arrived by email or WhatsApp.
 - **From a USB drive or a microSD card.** Plug it in and pick the files from there. If your phone does not detect it, copy the files to Downloads and load them from there.
-- **Try a sample.** "Use the sample field" loads a sample map so you can walk through the flow without your own data. When you later start a real job from the home screen, the sample clears itself: it never gets mixed in with yours.
+- **Try a sample.** From the home screen, "Try a sample" loads a sample map and leaves you on step 1 with the file already read: you just pick the equipment and keep going forward. When you later start a real job, the sample clears itself: it never gets mixed in with yours.
 
 **If something is missing.** Without the .shp, .shx or .dbf the map cannot be read. Without the .prj we do not guess the coordinate system: ask whoever made the map for the file, or state which one it is. What you state is recorded in the report.
 
