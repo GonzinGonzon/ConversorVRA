@@ -71,6 +71,20 @@ export const cargarArchivos = (e: Estado, set: Parche, archivos: readonly File[]
 export const cargarEjemplo = (e: Estado, set: Parche): Promise<void> =>
   cargarLectura(set, () => leerEntradas(loteDeEjemplo(), opcionesDeLectura(e)), true);
 
+/** Donde aterriza «Probar con un ejemplo».
+
+    Es el paso 1 y no el 2. Llevaba al 2, con el lote ya leido, y ahi el 3
+    estaba bloqueado porque el 1 seguia sin equipo: el unico camino era para
+    atras, que es justo lo que un recorrido no deberia pedir (23-12-2026).
+
+    La otra salida era que el ejemplo trajera un equipo puesto, y esa la cierra
+    `docs/02-ux-diseno-y-voz.md`: sin equipo preseleccionado. Elegirlo es la
+    primera decision de la persona y la app no la toma por ella.
+
+    Lo que D-161 compro sigue en pie: el archivo ya esta leido, asi que nadie
+    vuelve a elegir el lote de muestra. Solo se elige el equipo, una vez. */
+export const PANTALLA_TRAS_EJEMPLO = 'equipo' as const;
+
 /** Lo que hay que borrar del estado para que el lote de muestra no se arrastre a un
     trabajo de verdad. Si lo cargado es un archivo de la persona no se toca: volver
     a la portada para cambiar de equipo con el mismo archivo es un camino que existe

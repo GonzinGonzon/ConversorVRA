@@ -33,6 +33,7 @@ const CLAVE_MOTIVO = {
   'solapes-calculandose': 'noEvalCalc',
   'limite-midiendose': 'noEvalMide',
   'falta-ancho': 'noEvalAncho',
+  'falta-fecha': 'noEvalFecha',
   'falta-incremento': 'noEvalPaso',
   'limite-descartado': 'noEvalDesc',
 } as const;

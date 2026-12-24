@@ -26,7 +26,14 @@ import { cobertura } from '../../engine/cobertura';
 import { CORREO_DE_REPORTES } from '../../config/espinal';
 import { ESPINAL } from '../../config/espinal';
 import { Afuera } from '../../ui/Afuera';
-import { dosis as fDosis, entero, factor as fFactor, hectareas, porcentajeCorto } from '../../i18n/formato';
+import {
+  dosis as fDosis,
+  entero,
+  factor as fFactor,
+  hectareas,
+  medidasLegibles,
+  porcentajeCorto,
+} from '../../i18n/formato';
 import {
   auditoriaDe,
   bloqueos,
@@ -112,6 +119,11 @@ export function Equipo(props: Props) {
       <div>
         <h1>{t('eTitle')}</h1>
         <p>{t('eLead')}</p>
+        {/* El que entró por «Probar con un ejemplo» llega acá con el lote ya
+            leído, y sin esta línea la pantalla no se distingue de la del que
+            entró a cargar lo suyo: tocaba «probar», no veía ningún lote y se
+            iba pensando que no había pasado nada (23-12-2026). */}
+        {e.esEjemplo && e.lectura ? <p class="apoyo">{t('eEjemplo')}</p> : null}
       </div>
 
       <fieldset class="grupo">
@@ -371,6 +383,22 @@ export function Datos({ e, set, t, idioma }: Props) {
           }}
         />
         <span class="apoyo">{t('fAnchoNota')}</span>
+      </label>
+
+      {/* De cuándo es el dato. Va con el ancho porque es lo mismo: un dato del
+          trabajo que ningún perfil puede traer y ningún archivo declara (D-250).
+          Vacío es una respuesta válida y A05 queda no evaluada. */}
+      <label class="campo">
+        <span>{t('fFechaDato')}</span>
+        <input
+          type="date"
+          value={e.fechaDelDato ?? ''}
+          onInput={(ev) => {
+            const v = ev.currentTarget.value;
+            set({ fechaDelDato: v === '' ? null : v });
+          }}
+        />
+        <span class="apoyo">{t('fFechaDatoNota')}</span>
       </label>
 
       {productos.map((p, i) => (
@@ -716,19 +744,6 @@ function Balance({
   );
 }
 
-/** Agrupa los miles de los números largos de un hallazgo. Una regla no sabe el
-    idioma, así que el formato se aplica donde se dibuja. */
-function conNumerosLegibles(
-  vars: Record<string, string | number> | undefined,
-  idioma: Props['idioma'],
-): Record<string, string | number> | undefined {
-  if (!vars) return vars;
-  const salida: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(vars)) {
-    salida[k] = typeof v === 'number' && Math.abs(v) >= 10000 ? entero(v, idioma) : v;
-  }
-  return salida;
-}
 
 /* --- 4 Revisión --- */
 /** El orden en que se leen los grupos: primero lo que frena. */
@@ -782,7 +797,7 @@ export function Revision({ e, set, t, ir, idioma }: Props) {
   /** Una ficha, con lo que se puede hacer con ese hallazgo adentro. */
   const ficha = (h: (typeof lista)[number]) => {
     const hecho = e.confirmadas.has(h.id);
-    const vars = conNumerosLegibles(h.vars, idioma);
+    const vars = medidasLegibles(h.vars, idioma);
     /* «Solo el límite» cambia lo que significa el hallazgo: esto no frena la
        prescripción (D-47). «No evaluada» ya no hace falta: esas van en su propio
        grupo, con el título escrito. */

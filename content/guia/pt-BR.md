@@ -17,9 +17,15 @@ testar parado, marque a caixa em Exportar e sai também um mapa de teste.
 1. Equipamento: escolha terrestre, drone ou avião, o que você vai aplicar (pulverizar, fertilizar ou semear) e o modelo.
 2. Arquivo: carregue a prescrição.
 3. Dados: confirme a coluna, a unidade e o que a taxa representa. Aqui também pode
-   informar, se quiser, a largura de trabalho e o degrau do seu controlador de vazão:
-   com esses dois o app verifica mais duas coisas. Se deixar vazios não acontece nada,
-   essas duas ficam sem verificar e o relatório diz isso.
+   informar, se quiser, três dados do trabalho que nenhum arquivo traz: a largura de
+   trabalho, o degrau do seu controlador de vazão e de quando é o dado com que você
+   desenhou a prescrição. Com cada um o app verifica mais uma coisa. Se deixar
+   vazios não acontece nada: essas três ficam sem verificar e o relatório diz isso.
+
+   A data do dado não muda nada do arquivo, só coloca isso à sua frente. Uma
+   prescrição não diz de quando é o dado com que foi desenhada, então se aplica em
+   novembro um mapa de agosto sem que ninguém note. Quanto é muito depende da
+   cultura e do que você mediu, então damos a cifra e a decisão é sua.
 4. Revisão: leia o que encontramos.
 5. Correções: aceite ou rejeite cada proposta.
 6. Exportar: escolha para onde vai levar.
@@ -43,7 +49,7 @@ Há várias formas. Use a que ficar mais à mão.
 - **Enviar um .zip.** Se o mapa chegou compactado, carregue o .zip como está. Nós o abrimos no seu dispositivo.
 - **Pelo celular.** O seletor do sistema mostra seus downloads, seu Drive e os arquivos que chegaram por e-mail ou WhatsApp.
 - **De um pendrive ou cartão microSD.** Conecte e escolha os arquivos de lá. Se o celular não detectar, copie os arquivos para Downloads e carregue de lá.
-- **Testar com um exemplo.** «Usar o talhão de exemplo» carrega um mapa de amostra para você percorrer o fluxo sem dados seus. Quando depois você começar um trabalho de verdade pela tela inicial, o exemplo sai sozinho: nunca se mistura com o seu.
+- **Testar com um exemplo.** Na tela inicial, «Testar com um exemplo» carrega um mapa de amostra e deixa você no passo 1 com o arquivo já lido: você só escolhe o equipamento e segue em frente. Quando depois começar um trabalho de verdade, o exemplo sai sozinho: nunca se mistura com o seu.
 
 **Se faltar algo.** Sem o .shp, o .shx ou o .dbf não dá para ler o mapa. Sem o .prj não adivinhamos o sistema de coordenadas: peça o arquivo a quem fez o mapa ou informe qual é. O que você informar fica registrado no relatório.
 

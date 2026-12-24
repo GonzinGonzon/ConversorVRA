@@ -677,13 +677,14 @@ button.tarjeta[aria-pressed='true'] {
   justify-self: end;
 }
 
-/* El aviso de la guía en el inicio, remarcado y arriba de los tres caminos
-   (Gon, 17-12-2026). Lleva aire arriba y abajo para que no se lea pegado ni a
-   la portada ni a las tarjetas: una banda sin margen parece el pie del bloque
-   anterior. */
-.banda-inicio {
-  margin: var(--e5) 0;
-}
+/* El aviso de la guía en el inicio, remarcado y arriba de los caminos
+   (Gon, 17-12-2026). No lleva regla propia a propósito: el ritmo entre bloques
+   de `.trabajo` lo fijan `gap: var(--e5)` mas `section + section` (24 + 32 =
+   56 px), y una clase le gana por especificidad a esos dos selectores de tipo.
+   Con su `margin: var(--e5) 0` la banda quedaba a 48 px de la portada donde
+   todas sus hermanas estan a 56: mas apretada, no mas suelta. Sin la regla
+   hereda los 56 y queda igual que el resto, que es lo que el comentario del
+   17-12 pedia: que no se lea como el pie de la portada. */
 
 /* Un botón adentro de una banda hereda el color del texto de la banda. Con los
    colores normales de botón desaparece sobre el relleno azul, y si se le pone
@@ -708,10 +709,26 @@ button.tarjeta[aria-pressed='true'] {
   gap: var(--e3);
 }
 
+/* Dos tarjetas desde que la portada tiene una sola puerta de trabajo y la del
+   ejemplo (23-12-2026). `auto-fit` en vez de un numero fijo para que no haya
+   que volver acá si algún día son tres otra vez. */
 @media (min-width: 760px) {
   .caminos {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   }
+}
+
+/* Las dos arrancan parejas. `.tarjeta` es una grilla y sin esto el alto
+   sobrante se reparte entre sus filas, asi que la tarjeta de descripcion mas
+   corta baja su titulo: con los textos de hoy quedaban a 17 y 28,3 px del
+   borde. Con las tres viejas no se notaba porque las tres descripciones median
+   dos renglones (23-12-2026).
+
+   Va acotado a la portada porque `.tarjeta` tambien lo usan la lista de
+   modelos y el bloque de pedir equipo, donde el reparto no molesta. Es la
+   mitad vertical del arreglo que mas arriba hizo el eje horizontal. */
+.caminos > .tarjeta {
+  align-content: start;
 }
 
 /* --- bloque de Espinal --- */
@@ -1213,6 +1230,28 @@ html[data-theme='dark'] .logo-pago-pluma {
     min-height: 60dvh;
     max-height: 80dvh;
     border-bottom: 0;
+  }
+}
+
+/* A 375 px las cuatro acciones suman 363 px en español y tienen 343, asi que
+   «Oscuro» caia solo a un tercer renglon y la cabecera medía 174 px: casi una
+   cuarta parte de la pantalla antes del contenido, con un boton huerfano abajo
+   de todo que se lee como un error (23-12-2026).
+
+   Los veinte de mas salen de dos valores que ademas estaban fuera de la escala:
+   el padding del boton era 14 px (la escala tiene 12) y la separacion 8. Los dos
+   bajan un escalon y las acciones entran en un renglon, con aire de sobra para
+   los tres idiomas. El alto tactil no se toca: es lo que se aprieta con el dedo.
+
+   La marca mide 261 px y seguira en su propio renglon; ese corte es el que la
+   cabecera quiere. */
+@media (max-width: 899px) {
+  .cabecera-acciones {
+    gap: var(--e1);
+  }
+
+  .cabecera-acciones button {
+    padding: 0 var(--e3);
   }
 }
 

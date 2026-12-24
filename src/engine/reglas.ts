@@ -270,16 +270,6 @@ const G06: Regla = {
   },
 };
 
-/** Un número para mostrar, con coma decimal y sin ceros de relleno.
-
-    La coma está fija, igual que en el resto del motor: los textos de las reglas se
-    escribieron así desde el principio. Es una deuda chica para el inglés, anotada
-    como tal y no para resolver acá. */
-const num = (n: number): string => {
-  const t = Number.isInteger(n) ? String(n) : String(Number(n.toFixed(4)));
-  return t.replace('.', ',');
-};
-
 /* ---------- A04: contraste entre zonas ---------- */
 /* Solo informa (docs/01 §5, P-26). No hay umbral y no lo inventamos: cuánto
    contraste es «mucho» depende del cultivo, del insumo y del criterio de quien
@@ -311,7 +301,7 @@ const A04: Regla = {
         sev: 'informa',
         titulo: 'rA04T',
         detalle: 'rA04ceroD',
-        vars: { n: dosis.length, max: `${num(max)} ${c.unidad}` },
+        vars: { n: dosis.length, max: { n: max, u: c.unidad } },
         seConfirma: false,
       });
     }
@@ -323,10 +313,10 @@ const A04: Regla = {
       titulo: 'rA04T',
       detalle: 'rA04D',
       vars: {
-        veces: veces.toFixed(1).replace('.', ','),
+        veces: { n: veces, d: 1 },
         n: dosis.length,
-        min: `${num(min)} ${c.unidad}`,
-        max: `${num(max)} ${c.unidad}`,
+        min: { n: min, u: c.unidad },
+        max: { n: max, u: c.unidad },
       },
       seConfirma: false,
     });
@@ -386,8 +376,8 @@ const M02: Regla = {
       vars: {
         n: chicas,
         total: c.mapa.registros.length,
-        ha: CONFIG.zonaChicaHa.toFixed(2).replace('.', ','),
-        pct: `${(proporcion * 100).toFixed(0)} %`,
+        ha: { n: CONFIG.zonaChicaHa, d: 2 },
+        pct: { n: Math.round(proporcion * 100), u: '%' },
         dosis: dosisEnChicas.size,
       },
       seConfirma: true,
@@ -467,9 +457,9 @@ const M01: Regla = {
       vars: {
         n: angostas,
         total: c.mapa.registros.length,
-        ancho: `${num(ancho)} m`,
-        min: `${num(Number(masAngosta.toFixed(1)))} m`,
-        pct: `${((haAngostas / haTotal) * 100).toFixed(0)} %`,
+        ancho: { n: ancho, u: 'm' },
+        min: { n: masAngosta, u: 'm', d: 1 },
+        pct: { n: Math.round((haAngostas / haTotal) * 100), u: '%' },
       },
       seConfirma: true,
       ...(hayMezcla ? { resolverEn: 'reparaciones' as const, resolverCon: 'seeRep' as const } : {}),
@@ -514,8 +504,8 @@ const M03: Regla = {
       vars: {
         n: fuera.length,
         total: reparto.size,
-        paso: `${num(paso)} ${c.unidad}`,
-        cuales: fuera.slice(0, 4).map(num).join(', ') + (fuera.length > 4 ? '…' : ''),
+        paso: { n: paso, u: c.unidad },
+        cuales: { n: fuera.slice(0, 4), mas: fuera.length > 4 },
       },
       seConfirma: true,
     });
@@ -1017,7 +1007,7 @@ const A06: Regla = {
       sev: 'informa',
       titulo: 'rA06T',
       detalle: 'rA06D',
-      vars: { v: c.columna, ha: ha.toFixed(2).replace('.', ',') },
+      vars: { v: c.columna, ha: { n: ha, d: 2 } },
       seConfirma: false,
       resolverEn: 'datos',
       resolverCon: 'goData',
@@ -1179,6 +1169,73 @@ const A03: Regla = {
   },
 };
 
+/** Cuantos dias pasaron entre dos fechas `aaaa-mm-dd`. `null` si falta alguna o
+    si no es una fecha de verdad.
+
+    Se comparan a mediodia UTC y no a medianoche: asi un cambio de horario de
+    verano no corre la cuenta un dia entero. Es el mismo truco que usa
+    `FECHA_MINIMA` en `destinos.ts`. */
+function diasEntre(desde: string | null, hasta: string): number | null {
+  if (!desde || !/^\d{4}-\d{2}-\d{2}$/.test(desde)) return null;
+  const a = Date.parse(`${desde}T12:00:00Z`);
+  const b = Date.parse(`${hasta}T12:00:00Z`);
+  if (Number.isNaN(a) || Number.isNaN(b)) return null;
+  /* Que el calendario exista: `2026-02-31` parsea en algunos motores. */
+  if (new Date(a).toISOString().slice(0, 10) !== desde) return null;
+  return Math.round((b - a) / 86_400_000);
+}
+
+/* ---------- A05: antiguedad del dato ---------- */
+/* La ultima de P-26 que se podia hacer. Las otras tres -P07, P08 y P10- piden
+   campos que ningun perfil declara, y sin fuente no se inventan (regla 6, D-219).
+
+   Solo informa, y SIN UMBRAL, por lo mismo que A04: cuantos dias son «muchos»
+   depende del cultivo, de la epoca y de que se esta midiendo. Un NDVI de trigo en
+   macollaje envejece en una semana; un mapa de suelo sirve por anios. Decidirlo
+   por la persona seria aconsejar, y esta herramienta no aconseja.
+
+   Lo que hace es poner la fecha adelante. Una prescripcion no dice de cuando es
+   el dato con el que se dibujo: el shapefile no lo trae, y en la pantalla del
+   monitor menos. Pasa que se aplica en noviembre un mapa de agosto sin que nadie
+   lo note, y eso no lo descubre ninguna regla de geometria.
+
+   La fecha la escribe la persona por trabajo, que es lo que Gon decidio para los
+   otros dos datos que ningun perfil trae (D-223, «pedirlos por trabajo»). */
+const A05: Regla = {
+  id: 'A05',
+  que: 'de cuando es el dato con el que se dibujo la prescripcion',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    const dias = diasEntre(c.fechaDelDato, c.hoy);
+    if (dias === null) return noEvaluada('A05', 'falta-fecha');
+    /* La cadena cruda; el orden de los campos lo pone la pantalla (D-249). */
+    const f = { iso: c.fechaDelDato as string };
+
+    /* Una fecha posterior a hoy casi seguro es un error de tipeo, pero no se
+       corrige ni se descarta: se dice lo que dice el archivo. Quien la escribio es
+       el unico que sabe si queria poner otro anio. */
+    if (dias < 0) {
+      return soloHallazgos({
+        id: 'A05',
+        sev: 'informa',
+        titulo: 'rA05T',
+        detalle: 'rA05futuroD',
+        vars: { f },
+        seConfirma: false,
+      });
+    }
+
+    return soloHallazgos({
+      id: 'A05',
+      sev: 'informa',
+      titulo: 'rA05T',
+      detalle: dias === 0 ? 'rA05hoyD' : 'rA05D',
+      vars: { f, n: dias },
+      seConfirma: false,
+    });
+  },
+};
+
 export const REGLAS: readonly Regla[] = [
   G01,
   G02,
@@ -1205,6 +1262,7 @@ export const REGLAS: readonly Regla[] = [
   M03,
   A06,
   VERIFICACION,
+  A05,
 ];
 
 /** Las que `docs/01` marca con ★ para v0.1. G06 y `verificacion` no llevan ★. */

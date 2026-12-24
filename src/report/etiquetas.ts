@@ -38,6 +38,7 @@ export const CLAVE_MOTIVO: Record<Motivo, Clave> = {
   'solapes-calculandose': 'noEvalCalc',
   'limite-midiendose': 'noEvalMide',
   'falta-ancho': 'noEvalAncho',
+  'falta-fecha': 'noEvalFecha',
   'falta-incremento': 'noEvalPaso',
   'limite-descartado': 'noEvalDesc',
 };

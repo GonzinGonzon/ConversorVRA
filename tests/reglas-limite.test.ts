@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
    Copyright (C) 2026 Gonzalo Amieva García
    Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
-/* Reglas del límite: G07 y L01 a L07 (docs/06 §5.2).
+/* Reglas del límite: G07, L01 a L08 y L10 (docs/06 §5.2).
 
    Criterio del anexo: cada regla con un caso que dispara y otro que pasa.
    Casos F-R01 a F-R09 y F-R18. Las mediciones ya están probadas en medir.test.ts;
@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { interpolar } from '../src/i18n/index';
+import { medidasLegibles } from '../src/i18n/formato';
 import { auditar, bloqueos } from '../src/engine/motor';
 import { REGLAS_LIMITE } from '../src/engine/reglas-limite';
 import { buscarSolapes, medirRelacion, prepararMedicion } from '../src/engine/limite/medir';
@@ -23,6 +24,10 @@ import type { PoligonoLimite, LimiteLeido } from '../src/io/limite/modelo';
 import type { Perfil } from '../src/profiles/esquema';
 import type { Anillo } from '../src/io/shp';
 import type { Campo } from '../src/io/dbf';
+
+/* Una medida trae la cifra cruda y cuantos decimales pedir; el separador lo pone
+   la pantalla (D-249). Las pruebas miran el numero, no como se ve. */
+const medidaN = (v: unknown): number => (v as { n: number }).n;
 
 const CAMPOS: Campo[] = [{ nombre: 'dosis', tipo: 'N', largo: 9, decimales: 2 }];
 
@@ -133,6 +138,8 @@ async function contexto(
     limite,
     midiendoLimite: false,
     anchoDeTrabajo: null,
+    fechaDelDato: null,
+    hoy: '2026-12-23',
     solapes:
       mapa.registros.length > 1
         ? buscarSolapes(medicion, mapa.registros.map((r) => r.numero), mapa.dosis)
@@ -362,7 +369,7 @@ describe('L05: dosis fuera del límite', () => {
     });
     const h = auditarLimite(c).hallazgos.find((x) => x.id === 'L05');
     expect(h?.sev).toBe('advierte');
-    expect(h?.vars?.['ha']).toBe('3,00');
+    expect(medidaN(h?.vars?.['ha'])).toBeCloseTo(3, 2);
     expect(Number(h?.vars?.['m'])).toBeGreaterThan(90);
   });
 
@@ -391,7 +398,7 @@ describe('L06: dosis sobre exclusiones', () => {
     });
     const h = auditarLimite(c).hallazgos.find((x) => x.id === 'L06');
     expect(h?.sev).toBe('advierte');
-    expect(h?.vars?.['ha']).toBe('2,00');
+    expect(medidaN(h?.vars?.['ha'])).toBeCloseTo(2, 2);
   });
 
   it('sin dosis encima queda en orden', async () => {
@@ -420,8 +427,8 @@ describe('L07: superficie tratada frente al lote', () => {
     );
     const h = auditarLimite(c).hallazgos.find((x) => x.id === 'L07');
     expect(h?.sev, 'el vacío es lo esperado en una aplicación por manchones').toBe('informa');
-    expect(h?.vars?.['vac']).toBe('50,00');
-    expect(h?.vars?.['lot']).toBe('100,00');
+    expect(medidaN(h?.vars?.['vac'])).toBeCloseTo(50, 2);
+    expect(medidaN(h?.vars?.['lot'])).toBeCloseTo(100, 2);
   });
 
   it('nunca advierte, aunque quede casi todo sin tratar', async () => {
@@ -449,8 +456,8 @@ describe('F-R18: se usan solo los lotes elegidos', () => {
     });
     const a = auditarLimite(soloUno).hallazgos.find((h) => h.id === 'L07');
     const b = auditarLimite(losDos).hallazgos.find((h) => h.id === 'L07');
-    expect(a?.vars?.['lot']).toBe('25,00');
-    expect(b?.vars?.['lot']).toBe('50,00');
+    expect(medidaN(a?.vars?.['lot'])).toBeCloseTo(25, 2);
+    expect(medidaN(b?.vars?.['lot'])).toBeCloseTo(50, 2);
   });
 });
 
@@ -529,7 +536,7 @@ describe('medidas sin superficie', () => {
     );
     const l04 = a.hallazgos.find((h) => h.id === 'L04');
     expect(l04?.sev).toBe('listo');
-    expect(l04?.vars?.pct).toBe('100,0 %');
+    expect(l04?.vars?.pct).toMatchObject({ n: 100, u: '%', d: 1 });
   });
 });
 
@@ -611,5 +618,57 @@ describe('L08 · huecos en el límite', () => {
   it('sin equipo elegido tampoco se evalúa', async () => {
     const c = await contexto(P0(), { lotes: [conHueco()] });
     expect(auditarLimite(c).hallazgos.some((x) => x.id === 'L08')).toBe(false);
+  });
+});
+
+/* ==================== L10 ==================== */
+
+/* L10 es la red de seguridad de L09 y escribe dos superficies grandes. Escribía
+   los miles con el separador argentino fijo adentro de la regla, que es
+   exactamente lo que D-249 sacó del motor: en inglés «250.000 ha» se lee como
+   doscientos cincuenta con tres decimales, y el aviso que avisa de un desastre
+   pasa a contar otro número (24-12-2026). */
+describe('L10: la superficie imposible se lee en el idioma de la pantalla', () => {
+  /** Un contexto medido de verdad, con la superficie del lote forzada. */
+  async function conSuperficie(haLote: number): Promise<Contexto> {
+    const base = await contexto(P0CONDOSIS(), { lotes: [poli(B0())] });
+    const l = base.limite;
+    if (l.clase !== 'cargado' || !l.medida) throw new Error('el fixture no midió el límite');
+    return { ...base, limite: { ...l, medida: { ...l.medida, haLote } } };
+  }
+
+  it('una superficie creíble no dice nada', async () => {
+    expect(sevDe(await conSuperficie(CONFIG.loteMaximoHa), 'L10')).toBeUndefined();
+  });
+
+  it('pasado el máximo bloquea', async () => {
+    expect(sevDe(await conSuperficie(CONFIG.loteMaximoHa + 1), 'L10')).toBe('bloquea');
+  });
+
+  it('manda la cifra cruda, no el número ya escrito', async () => {
+    const h = auditarLimite(await conSuperficie(250_000.4)).hallazgos.find((x) => x.id === 'L10');
+    expect(h, 'L10 tendría que haber salido').toBeDefined();
+    expect(medidaN(h?.vars?.['ha']), 'la superficie no llega como cifra cruda').toBe(250_000);
+    expect(medidaN(h?.vars?.['max']), 'el máximo no llega como cifra cruda').toBe(
+      CONFIG.loteMaximoHa,
+    );
+  });
+
+  it('en inglés los miles van con coma y en castellano con punto', async () => {
+    const h = auditarLimite(await conSuperficie(250_000.4)).hallazgos.find((x) => x.id === 'L10');
+    expect(medidasLegibles(h?.vars, 'es-AR')?.['ha']).toBe('250.000');
+    expect(medidasLegibles(h?.vars, 'en')?.['ha']).toBe('250,000');
+    expect(medidasLegibles(h?.vars, 'pt-BR')?.['ha']).toBe('250.000');
+  });
+
+  it('el texto que se lee en inglés no trae el separador argentino', async () => {
+    const h = auditarLimite(await conSuperficie(250_000.4)).hallazgos.find((x) => x.id === 'L10');
+    const dic: Record<string, string> = JSON.parse(
+      readFileSync(new URL('../i18n/en.json', import.meta.url), 'utf8'),
+    );
+    const detalle = interpolar(dic[h?.detalle ?? ''] ?? '', medidasLegibles(h?.vars, 'en'));
+    expect(detalle).toContain('250,000 ha');
+    expect(detalle).toContain('100,000 ha');
+    expect(detalle, 'quedó un marcador sin valor').not.toMatch(/\{\w+\}/);
   });
 });

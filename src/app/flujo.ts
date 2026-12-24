@@ -57,6 +57,18 @@ export const CLAVE_AVANZAR: Record<Exclude<Paso, 'inicio' | 'cierre'>, Clave> = 
   exportar: 'x6',
 };
 
+/** El rotulo del boton de avance, que a veces depende del estado.
+
+    En el paso 1 el boton dice «Elegir el archivo», y eso es mentira cuando el
+    archivo ya esta leido: pasa con «Probar con un ejemplo», que deja el lote de
+    muestra cargado, y tambien con el que vuelve al paso 1 para cambiar de
+    equipo sin cambiar de archivo. Pedirle que elija lo que ya eligio le hace
+    pensar que no se cargo nada (23-12-2026). */
+export function claveAvanzar(paso: Exclude<Paso, 'inicio' | 'cierre'>, e: Estado): Clave {
+  if (paso === 'equipo' && e.lectura) return 'x1b';
+  return CLAVE_AVANZAR[paso];
+}
+
 /** Seccion de la guia que corresponde a cada paso (docs/02, tabla de enlaces). */
 export const SECCION_GUIA: Record<Paso, string> = {
   inicio: 'como-funciona',
@@ -126,6 +138,9 @@ export type Estado = {
   /** Ancho de trabajo en metros. Lo escribe la persona: depende del implemento y
       no del modelo de monitor (D-222). */
   anchoDeTrabajo: number | null;
+  /** Cuándo se tomó el dato que dibujó la prescripción, en `aaaa-mm-dd`. Vacío es
+      una respuesta válida: A05 queda no evaluada y no molesta a nadie. */
+  fechaDelDato: string | null;
 
   /** Qué se va a aplicar: pulverizar, sembrar o fertilizar.
 
@@ -228,6 +243,7 @@ export const ESTADO_INICIAL: Estado = {
   perfilPropio: null,
   firmware: '',
   anchoDeTrabajo: null,
+  fechaDelDato: null,
   lectura: null,
   esEjemplo: false,
   retomada: false,
@@ -291,6 +307,7 @@ export const paraOtroEquipo = (): Partial<Estado> => ({
   equipo: null,
   firmware: '',
   anchoDeTrabajo: null,
+  fechaDelDato: null,
   mapa: null,
   aplicadas: [],
   conversion: null,

@@ -32,7 +32,7 @@ sale el archivo con la carpeta, el nombre, la columna y la unidad que ese equipo
 pide, más un informe de auditoría. Si el archivo te lo mandaron
 y solo querés saber si va a andar en tu monitor, lo revisa sin convertir nada.
 
-Antes de dejarte exportar revisa 36 cosas: el sistema de coordenadas, los nombres de
+Antes de dejarte exportar revisa 37 cosas: el sistema de coordenadas, los nombres de
 los campos, los vértices de cada polígono, las unidades, las dosis fuera del rango
 del equipo, el balance de producto y el límite del lote. Once de esas 35 miran el
 límite, así que corren solo si lo cargás, y dos piden un dato que no sale de ningún

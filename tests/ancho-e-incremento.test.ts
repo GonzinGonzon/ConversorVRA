@@ -59,8 +59,10 @@ describe('M01, zonas más angostas que una pasada', () => {
   it('marca una franja más angosta que el botalón', () => {
     const h = M01.evaluar(conZonas([[8, 400]], 24)).hallazgos?.[0];
     expect(h?.sev).toBe('advierte');
-    expect(h?.vars).toMatchObject({ n: 1, ancho: '24 m' });
-    expect(String(h?.vars?.min)).toMatch(/^[78],\d m$/);
+    expect(h?.vars).toMatchObject({ n: 1, ancho: { n: 24, u: 'm' } });
+    expect(h?.vars?.min).toMatchObject({ u: 'm', d: 1 });
+    expect((h?.vars?.min as { n: number }).n).toBeGreaterThan(7);
+    expect((h?.vars?.min as { n: number }).n).toBeLessThan(9);
   });
 
   it('no dice nada cuando todas las zonas son más anchas que la pasada', () => {
@@ -92,8 +94,8 @@ describe('M03, dosis que el controlador no puede dar', () => {
   it('marca las que caen entre dos escalones', () => {
     const h = M03.evaluar(conDosis([1, 1.3, 2], 0.5)).hallazgos?.[0];
     expect(h?.sev).toBe('advierte');
-    expect(h?.vars).toMatchObject({ n: 1, total: 3, paso: '0,5 L/ha' });
-    expect(String(h?.vars?.cuales)).toContain('1,3');
+    expect(h?.vars).toMatchObject({ n: 1, total: 3, paso: { n: 0.5, u: 'L/ha' } });
+    expect((h?.vars?.cuales as { n: number[] }).n).toContain(1.3);
   });
 
   /* 0,3 / 0,1 no da 3 exacto en coma flotante. Sin tolerancia, esta prueba marcaría

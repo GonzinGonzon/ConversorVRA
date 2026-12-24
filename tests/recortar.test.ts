@@ -323,6 +323,8 @@ describe('F-R17: si una reparación hace saltar otra regla, se avisa antes', () 
       solapes: [],
       midiendoLimite: false,
       anchoDeTrabajo: null,
+      fechaDelDato: null,
+      hoy: '2026-12-23',
       columna: 'dosis',
       resumen: resumirColumna(l, 'dosis'),
       unidad: 'L/ha',

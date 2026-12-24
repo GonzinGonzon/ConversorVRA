@@ -17,9 +17,16 @@ are going to test it parked, tick the box on Export and a test map comes out too
 1. Equipment: pick ground, drone or plane, what you are applying (spraying, fertilising or seeding), and the model.
 2. File: load the prescription.
 3. Data: confirm the column, the unit and what the rate represents. Here you can
-   also enter, if you want, the working width and your rate controller's step: with
-   those two the app checks two more things. Leave them empty and nothing happens,
-   those two go unchecked and the report says so.
+   also enter, if you want, three things about the job that no file carries: the
+   working width, your rate controller's step, and when the data you drew the
+   prescription from was taken. Each one lets the app check one more thing. Leave
+   them empty and nothing happens: those three go unchecked and the report says so.
+
+   The data date changes nothing about the file, it just puts it in front of you.
+   A prescription does not say how old the data behind it is, so an August map
+   gets applied in November without anyone noticing. How much is too much depends
+   on the crop and on what you measured, so we give you the figure and the call is
+   yours.
 4. Review: read what we found.
 5. Repairs: accept or reject each proposal.
 6. Export: choose where you take it.
@@ -43,7 +50,7 @@ There are several ways. Use whichever is closest at hand.
 - **Upload a .zip.** If the map came compressed, load the .zip as it is. We open it on your device.
 - **From your phone.** The system picker shows your downloads, your Drive and the files that arrived by email or WhatsApp.
 - **From a USB drive or a microSD card.** Plug it in and pick the files from there. If your phone does not detect it, copy the files to Downloads and load them from there.
-- **Try a sample.** "Use the sample field" loads a sample map so you can walk through the flow without your own data. When you later start a real job from the home screen, the sample clears itself: it never gets mixed in with yours.
+- **Try a sample.** From the home screen, "Try a sample" loads a sample map and leaves you on step 1 with the file already read: you just pick the equipment and keep going forward. When you later start a real job, the sample clears itself: it never gets mixed in with yours.
 
 **If something is missing.** Without the .shp, .shx or .dbf the map cannot be read. Without the .prj we do not guess the coordinate system: ask whoever made the map for the file, or state which one it is. What you state is recorded in the report.
 

@@ -17,9 +17,16 @@ parado, marcá la casilla en Exportar y sale también un mapa de prueba.
 1. Equipo: elegís terrestre, dron o avión, qué vas a aplicar (pulverizar, fertilizar o sembrar) y el modelo.
 2. Archivo: cargás la prescripción.
 3. Datos: confirmás columna, unidad y qué representa la dosis. Acá también podés
-   cargar, si querés, el ancho de trabajo y el escalón de tu controlador de caudal:
-   con esos dos la app revisa dos cosas más. Si los dejás vacíos no pasa nada, esas
-   dos quedan sin revisar y el informe lo dice.
+   cargar, si querés, tres datos del trabajo que ningún archivo trae: el ancho de
+   trabajo, el escalón de tu controlador de caudal y de cuándo es el dato con el
+   que dibujaste la prescripción. Con cada uno la app revisa una cosa más. Si los
+   dejás vacíos no pasa nada: esas tres quedan sin revisar y el informe lo dice.
+
+   La fecha del dato no cambia nada del archivo, solo te lo pone adelante. Una
+   prescripción no dice de cuándo es el dato con el que se dibujó, así que se
+   aplica en noviembre un mapa de agosto sin que nadie lo note. Cuánto es mucho
+   depende del cultivo y de qué mediste, así que te damos la cifra y la decisión
+   es tuya.
 4. Revisión: leés lo que encontramos.
 5. Reparaciones: aceptás o rechazás cada propuesta.
 6. Exportar: elegís a dónde lo llevás.
@@ -43,7 +50,7 @@ Hay varias formas. Usá la que te quede más a mano.
 - **Subir un .zip.** Si el mapa llegó comprimido, cargá el .zip tal cual. Lo abrimos en tu dispositivo.
 - **Desde el celular.** El selector del sistema muestra tus descargas, tu Drive y los archivos que llegaron por mail o por WhatsApp.
 - **Desde un pendrive o una microSD.** Conectalo y elegí los archivos desde ahí. Si el celular no lo detecta, copiá los archivos a Descargas y cargalos desde ahí.
-- **Probar con un ejemplo.** «Usar el lote de ejemplo» carga un mapa de muestra para recorrer el flujo sin datos tuyos. Cuando después arranques un trabajo de verdad desde la portada, el ejemplo se va solo: nunca se mezcla con lo tuyo.
+- **Probar con un ejemplo.** Desde la portada, «Probar con un ejemplo» carga un mapa de muestra y te deja en el paso 1 con el archivo ya leído: solo elegís el equipo y seguís para adelante. Cuando después arranques un trabajo de verdad, el ejemplo se va solo: nunca se mezcla con lo tuyo.
 
 **Si falta algo.** Sin .shp, .shx o .dbf no se puede leer el mapa. Sin .prj no adivinamos el sistema de coordenadas: pedile el archivo a quien armó el mapa o indicá cuál es. Lo que indiques queda registrado en el informe.
 

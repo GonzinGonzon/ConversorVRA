@@ -3,7 +3,15 @@
    Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Numeros con el separador de cada idioma: coma decimal en es-AR y pt-BR
    (docs/02-ux-diseno-y-voz.md, "Idiomas"). */
-import { LOCALE, type Idioma } from './index';
+import {
+  LOCALE,
+  esFecha,
+  esMedida,
+  type Fecha,
+  type Idioma,
+  type Medida,
+  type Variables,
+} from './index';
 
 const cache = new Map<string, Intl.NumberFormat>();
 
@@ -57,3 +65,69 @@ export const factor = (n: number, idioma: Idioma): string =>
 /** Dosis: hasta dos decimales, sin forzar los ceros. */
 export const dosis = (n: number, idioma: Idioma): string =>
   fmt(idioma, { maximumFractionDigits: 2 }).format(n);
+
+/** Una medida con su unidad, en el idioma que se esta leyendo.
+
+    Sin `d`, hasta dos decimales y sin ceros de relleno: «3 L/ha», no «3,00 L/ha».
+    Con `d`, exactamente esos decimales, que es lo que quiere un numero
+    comparativo como «3,0 veces». */
+export const medida = (m: Medida, idioma: Idioma): string => {
+  const opciones: Intl.NumberFormatOptions =
+    m.d === undefined
+      ? { maximumFractionDigits: 2 }
+      : { minimumFractionDigits: m.d, maximumFractionDigits: m.d };
+  const f = fmt(idioma, opciones);
+  const n = (Array.isArray(m.n) ? m.n : [m.n as number]).map((x) => f.format(x)).join(', ');
+  const cola = m.mas ? '…' : '';
+  return m.u ? `${n}${cola} ${m.u}` : `${n}${cola}`;
+};
+
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+const fFecha = new Map<Idioma, Intl.DateTimeFormat>();
+
+/** Un dia del calendario en el idioma que se esta leyendo.
+
+    Se lee en UTC a proposito. La fecha del dato es un dia, no un instante: con
+    `new Date('2026-01-01')` y un huso al oeste de Greenwich —el de aca, sin ir
+    mas lejos— el dia que se dibuja seria el 31 de diciembre.
+
+    Una fecha que no se puede leer sale tal cual. `Date.parse('2026-02-31')` no
+    falla en todos los motores: corre al 3 de marzo, y mostrar «3/3/2026» donde
+    la persona escribio el 31 de febrero seria inventarle un dato. Por eso se
+    comprueba que el dia vuelva a escribirse igual, el mismo truco que usa
+    `diasEntre` en el motor. Devolver la cadena cruda es feo y es legible;
+    «Invalid Date» no es ninguna de las dos cosas. */
+export const fecha = (f: Fecha, idioma: Idioma): string => {
+  if (!DIA.test(f.iso)) return f.iso;
+  const t = Date.parse(`${f.iso}T12:00:00Z`);
+  if (Number.isNaN(t)) return f.iso;
+  const d = new Date(t);
+  if (d.toISOString().slice(0, 10) !== f.iso) return f.iso;
+  let fmtF = fFecha.get(idioma);
+  if (!fmtF) {
+    fmtF = new Intl.DateTimeFormat(LOCALE[idioma], { timeZone: 'UTC' });
+    fFecha.set(idioma, fmtF);
+  }
+  return fmtF.format(d);
+};
+
+/** Las variables de un hallazgo, listas para interpolar.
+
+    El motor de reglas no sabe el idioma y por eso emite numeros crudos, medidas
+    (`Medida`) y fechas (`Fecha`). Esta funcion es el unico lugar donde se
+    vuelven texto, asi que es tambien el unico que decide el separador decimal,
+    el de miles y el orden de los campos de una fecha. */
+export const medidasLegibles = (vars: Variables | undefined, idioma: Idioma): Variables | undefined => {
+  if (!vars) return vars;
+  const salida: Variables = {};
+  for (const [k, v] of Object.entries(vars)) {
+    salida[k] = esMedida(v)
+      ? medida(v, idioma)
+      : esFecha(v)
+        ? fecha(v, idioma)
+        : typeof v === 'number' && Math.abs(v) >= 10000
+          ? entero(v, idioma)
+          : v;
+  }
+  return salida;
+};

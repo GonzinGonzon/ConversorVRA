@@ -36,11 +36,16 @@ describe('A04, contraste entre zonas', () => {
     const h = hallazgo([[1, 5], [2, 9], [3, 5]]);
     expect(h?.sev).toBe('informa');
     expect(h?.detalle).toBe('rA04D');
-    expect(h?.vars).toMatchObject({ veces: '3,0', n: 3, min: '1 L/ha', max: '3 L/ha' });
+    expect(h?.vars).toMatchObject({
+      veces: { n: 3, d: 1 },
+      n: 3,
+      min: { n: 1, u: 'L/ha' },
+      max: { n: 3, u: 'L/ha' },
+    });
   });
 
-  it('redondea a un decimal, con coma', () => {
-    expect(hallazgo([[3, 1], [10, 1]])?.vars).toMatchObject({ veces: '3,3' });
+  it('pide un decimal y deja la cifra cruda: el separador lo pone la pantalla', () => {
+    expect(hallazgo([[3, 1], [10, 1]])?.vars?.veces).toMatchObject({ n: 10 / 3, d: 1 });
   });
 
   /* Dividir por cero daría infinito y eso no se le muestra a nadie: con una zona
@@ -48,7 +53,7 @@ describe('A04, contraste entre zonas', () => {
   it('con una zona en 0 no divide: avisa que hay superficie sin aplicar', () => {
     const h = hallazgo([[0, 4], [2, 6]]);
     expect(h?.detalle).toBe('rA04ceroD');
-    expect(h?.vars).toMatchObject({ n: 2, max: '2 L/ha' });
+    expect(h?.vars).toMatchObject({ n: 2, max: { n: 2, u: 'L/ha' } });
     expect(JSON.stringify(h?.vars)).not.toMatch(/Infinity|null/);
   });
 
