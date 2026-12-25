@@ -133,6 +133,14 @@ function archivosPublicos(dir = 'public', prefijo = ''): string[] {
 
 export default defineConfig({
   base: './',
+  /* El puerto fijo, y que falle si está ocupado.
+
+     Una herramienta de vista previa arranca `npm run dev` y se engancha al
+     puerto que tiene declarado, pero Vite se corre solo al siguiente cuando el
+     5173 está tomado: ahí la vista previa mira otra cosa, o nada, y la
+     diferencia no se ve por ningún lado. Mejor que no arranque y se note
+     (25-12-2026). */
+  server: { port: 5173, strictPort: true },
   define: { __VERSION__: JSON.stringify(version) },
   build: {
     target: 'es2022',

@@ -30,6 +30,7 @@ import {
   dosis as fDosis,
   entero,
   factor as fFactor,
+  fechaHora,
   hectareas,
   medidasLegibles,
   porcentajeCorto,
@@ -1278,7 +1279,7 @@ export function Cierre({ e, t, ir, idioma, set }: Props) {
         <Informes e={e} t={t} idioma={idioma} />
       </section>
 
-      <Bitacora e={e} t={t} />
+      <Bitacora e={e} t={t} idioma={idioma} />
 
       {/* Un solo bloque de devolución (D-160). Eran dos que preguntaban casi lo
           mismo —«¿lo probaste en el monitor?» y «¿te funcionó en el equipo?»—,
@@ -1357,7 +1358,7 @@ export function Cierre({ e, t, ir, idioma, set }: Props) {
 /* La bitácora, visible en el paso 7 (docs/02). Muestra las entradas de los dos
    modos: en modo normal cada una dice «Registrado automáticamente».
    Y dice si la cadena de huellas está entera, que es lo que hace que sirva. */
-function Bitacora({ e, t }: { e: Props['e']; t: Props['t'] }) {
+function Bitacora({ e, t, idioma }: { e: Props['e']; t: Props['t']; idioma: Props['idioma'] }) {
   const [roturas, setRoturas] = useState<Rotura[] | null>(null);
 
   useEffect(() => {
@@ -1396,7 +1397,7 @@ function Bitacora({ e, t }: { e: Props['e']; t: Props['t'] }) {
                   {entrada.justificacion ? ` — «${entrada.justificacion}»` : ''}
                 </div>
                 <div class="apoyo cifra">
-                  {new Date(entrada.fechaHora).toLocaleString()} ·{' '}
+                  {fechaHora(entrada.fechaHora, idioma)} ·{' '}
                   {t(entrada.modo === 'experto' ? 'logModoExperto' : 'logModoNormal')}
                   {entrada.modo === 'normal' ? ` · ${t('log.auto')}` : ''}
                 </div>

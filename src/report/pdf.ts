@@ -20,14 +20,13 @@
    Reproducible: las fechas del documento se fijan con la del informe, no con el
    reloj. Dos corridas con la misma entrada dan el mismo PDF. */
 
-import { dosis as fDosis, entero, factor as fFactor, hectareas } from '../i18n/formato';
+import { dosis as fDosis, entero, factor as fFactor, fechaHora, hectareas } from '../i18n/formato';
 import {
   CLAVE_CAMPO,
   CLAVE_CLASE,
   CLAVE_MOTIVO,
   CLAVE_SEVERIDAD,
   CLAVE_VERIFICACION,
-  fechaHora,
   type T,
 } from './etiquetas';
 import { CLAVE_TIPO } from '../app/bitacora-app';

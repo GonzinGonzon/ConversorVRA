@@ -84,6 +84,15 @@ export const medida = (m: Medida, idioma: Idioma): string => {
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 const fFecha = new Map<Idioma, Intl.DateTimeFormat>();
+const fFechaHora = new Map<Idioma, Intl.DateTimeFormat>();
+
+/** Dos cifras para el día y el mes, en los tres idiomas.
+
+    Intl por su cuenta deja «5/8/2026» en es-AR y «05/08/2026» en pt-BR: el mismo
+    día escrito de dos formas adentro de la misma app. El informe y la bitácora ya
+    venían forzando las dos cifras, así que la app entera se alinea con eso. El
+    orden de los campos lo sigue poniendo el idioma: el inglés pone el mes primero. */
+const DIGITOS = { year: 'numeric', month: '2-digit', day: '2-digit' } as const;
 
 /** Un dia del calendario en el idioma que se esta leyendo.
 
@@ -105,10 +114,31 @@ export const fecha = (f: Fecha, idioma: Idioma): string => {
   if (d.toISOString().slice(0, 10) !== f.iso) return f.iso;
   let fmtF = fFecha.get(idioma);
   if (!fmtF) {
-    fmtF = new Intl.DateTimeFormat(LOCALE[idioma], { timeZone: 'UTC' });
+    fmtF = new Intl.DateTimeFormat(LOCALE[idioma], { timeZone: 'UTC', ...DIGITOS });
     fFecha.set(idioma, fmtF);
   }
   return fmtF.format(d);
+};
+
+/** Fecha y hora en el idioma que se está leyendo. Sin segundos: no aportan nada.
+
+    Al revés que `fecha`, esto sí es un instante y va en el huso de la máquina:
+    la bitácora anota cuándo pasó cada cosa para quien estuvo ahí. El día lo
+    escribe con las mismas dos cifras que `fecha`, así que la misma jornada se
+    lee igual en la pantalla, en el aviso y en el PDF. */
+export const fechaHora = (iso: string, idioma: Idioma): string => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  let fmtFH = fFechaHora.get(idioma);
+  if (!fmtFH) {
+    fmtFH = new Intl.DateTimeFormat(LOCALE[idioma], {
+      ...DIGITOS,
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    fFechaHora.set(idioma, fmtFH);
+  }
+  return fmtFH.format(d);
 };
 
 /** Las variables de un hallazgo, listas para interpolar.
