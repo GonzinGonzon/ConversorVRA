@@ -8,7 +8,7 @@
    palabras, que es lo que pide docs/02 («una misma acción se llama igual en el
    botón y en el aviso»). */
 
-import type { Clave, Idioma, Variables } from '../i18n/index';
+import type { Clave, Variables } from '../i18n/index';
 import type { Motivo, Severidad } from '../engine/contexto';
 import type { CampoDePerfil } from '../profiles/esquema';
 
@@ -65,16 +65,3 @@ export const CLAVE_CLASE = { mezcla: 'kMix', producto: 'kProd' } as const;
 
 /** Qué prueba cada figura del mapa de prueba, en orden. */
 export const CLAVE_FIGURA: readonly Clave[] = ['hoja.f1', 'hoja.f2', 'hoja.f3', 'hoja.f4', 'hoja.f5'];
-
-/** Fecha y hora en el idioma elegido. Sin segundos: no aportan nada acá. */
-export function fechaHora(iso: string, idioma: Idioma): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(idioma === 'en' ? 'en-US' : idioma, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}

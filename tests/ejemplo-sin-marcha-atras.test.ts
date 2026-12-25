@@ -11,7 +11,14 @@
    así, vale para donde sea que el ejemplo deje a la persona el día de mañana.
 
    `motivoBloqueo` es el único lugar que dice qué traba cada paso, y
-   `PANTALLA_TRAS_EJEMPLO` el único que dice dónde cae el ejemplo. */
+   `PANTALLA_TRAS_EJEMPLO` el único que dice dónde cae el ejemplo.
+
+   Hoy el ejemplo aterriza en el paso 1, así que el barrido de los pasos
+   anteriores recorre uno solo y no prueba gran cosa: queda **de guardia**, para
+   el día que alguien mueva el aterrizaje más adelante. Lo que sí se mide hoy es
+   lo de abajo: después del ejemplo falta exactamente lo que la persona tiene que
+   hacer —elegir el equipo y exportar— y nada que el ejemplo debiera haber
+   dejado hecho (25-12-2026). */
 
 import { describe, expect, it } from 'vitest';
 import { ESTADO_INICIAL, PASOS, motivoBloqueo, type Estado, type Paso } from '../src/app/flujo';
@@ -36,6 +43,25 @@ describe('el ejemplo no deja a nadie trabado', () => {
         `el ejemplo aterriza en «${PANTALLA_TRAS_EJEMPLO}» con «${pantalla}» sin completar: el único camino es para atrás`,
       ).toBeNull();
     }
+  });
+
+  it('hoy aterriza en el paso 1: el barrido de arriba está de guardia, no en uso', () => {
+    /* Explícito para que nadie lea el verde de arriba como una prueba fuerte. Si
+       mañana el ejemplo cae más adelante, ese barrido empieza a cubrir pasos de
+       verdad —«equipo» entre ellos— y es lo que frena el regreso del error. */
+    expect(PASOS.indexOf(PANTALLA_TRAS_EJEMPLO)).toBe(1);
+  });
+
+  it('después del ejemplo falta solo lo que tiene que hacer la persona', () => {
+    /* El mapa entero de lo que queda trabado, no un paso elegido a dedo. «equipo»
+       pide elegir equipo (h1) y «exportar» pide exportar (h6): las dos son cosas
+       de la persona, no datos que el ejemplo tendría que haber traído. Que
+       «archivo» y «datos» queden libres es lo que compró D-161. */
+    const e = trasElEjemplo();
+    const falta = (PASOS as readonly Paso[]).filter(
+      (pantalla) => motivoBloqueo({ ...e, pantalla }, false) !== null,
+    );
+    expect(falta).toEqual(['equipo', 'exportar']);
   });
 
   it('el ejemplo trae el archivo leído, así que el paso del archivo no frena', () => {
