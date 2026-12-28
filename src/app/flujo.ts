@@ -5,14 +5,17 @@
    paso y que lo bloquea esta escrito en un solo lugar, no repartido por las pantallas.
    Orden de los 7 pasos en docs/02-ux-diseno-y-voz.md. */
 import type { Clave } from '../i18n/index';
+import type { ErrorDicho } from '../i18n/error';
 import type { Crs } from '../io/prj';
 import type { Lectura } from '../io/leer';
 import type { Mapa } from '../engine/mapa';
 import type { Entrada } from '../engine/bitacora';
 import type { IdReparacion } from '../engine/reparaciones';
-import type { EstadoLimite, Producto } from '../engine/contexto';
+import type { EstadoLimite, Hallazgo, Producto } from '../engine/contexto';
 import type { Conversion } from '../config/unidades';
 import type { Perfil, Operacion } from '../profiles/esquema';
+import { limiteCon } from './limite-app';
+import type { Caidas } from './cambios';
 import type { Destino, Resultado } from './destinos';
 import type { Salida } from './exportacion';
 
@@ -45,6 +48,16 @@ export const CLAVE_PASO: Record<Exclude<Paso, 'inicio'>, Clave> = {
   reparaciones: 'n5',
   exportar: 'n6',
   cierre: 'n7',
+};
+
+/** En qué pantalla se resuelve cada hallazgo. El límite se carga en el paso 2, junto
+    al archivo. Antes el botón pedía ir a una pantalla «limite», que no existe, y no
+    hacía nada (D-266). */
+export const DONDE_SE_RESUELVE: Record<NonNullable<Hallazgo['resolverEn']>, Paso> = {
+  archivo: 'archivo',
+  limite: 'archivo',
+  datos: 'datos',
+  reparaciones: 'reparaciones',
 };
 
 /** Texto del boton que lleva al paso siguiente. */
@@ -130,7 +143,9 @@ export type Estado = {
       no. No se guarda: es de este arranque. */
   retomada: boolean;
   /** Qué pasó si la lectura falló, para mostrarlo sin pedir perdón. */
-  errorArchivo: { mensaje: string; detalle: string } | null;
+  /** Guarda la clave y no el texto: si se cambia el idioma con el error a la vista,
+      el error cambia con la pantalla. */
+  errorArchivo: ErrorDicho | null;
   leyendo: boolean;
   /** CRS que declaró la persona cuando falta el .prj. La app nunca lo deduce. */
   crsDeclarado: Crs | null;
@@ -203,6 +218,11 @@ export type Estado = {
   confirmadas: ReadonlySet<string>;
   /** Reparaciones aplicadas, en orden. Deshacer saca la última. */
   aplicadas: readonly IdReparacion[];
+  /** Las reparaciones se cayeron porque cambió un dato con el que se habían hecho, y
+      todavía no se volvió a aplicar ninguna. Lo muestra el aviso de arriba (D-265). */
+  seCayeron: boolean;
+  /** Lo que dejó de valer con el último cambio, para la bitácora. Lo pone `conCambio`. */
+  caidas: Caidas | null;
   justificacion: string;
 
   /** Bloqueos salteados en modo experto, por id de regla. */
@@ -231,6 +251,9 @@ export type Estado = {
      pantalla porque el paso 7 vuelve a ofrecer el informe y la hoja. */
   salida: Salida | null;
   entrega: Resultado | null;
+  /** Se exportó y después cambió algo. No se escribe: lo deduce `alDia` en
+      `salida-vigente.ts`, y sirve para decirlo en pantalla (D-260). */
+  salidaVencida: boolean;
 };
 
 export const ESTADO_INICIAL: Estado = {
@@ -266,6 +289,8 @@ export const ESTADO_INICIAL: Estado = {
   mapa: null,
   confirmadas: new Set(),
   aplicadas: [],
+  seCayeron: false,
+  caidas: null,
   justificacion: '',
   salteados: new Set(),
   bitacora: [],
@@ -277,7 +302,26 @@ export const ESTADO_INICIAL: Estado = {
   limiteEnLaSalida: true,
   salida: null,
   entrega: null,
+  salidaVencida: false,
 };
+
+/** Descartar todas las reparaciones. El único lugar donde se hace.
+
+    Una reparación puede vivir en tres lados: el mapa, la unidad (`conversion`) y el
+    límite. Eran siete los botones que borraban los dos primeros, cada uno por su
+    cuenta, y ninguno el tercero: el límite seguía sin los huecos, la reparación ya no
+    figuraba y no se podía deshacer (D-259).
+
+    El límite se rehace solo si una reparación lo había tocado. Rehacerlo siempre
+    obligaría a medirlo de nuevo con cada cambio de equipo, y eso es lento (D-216). */
+export const sinReparaciones = (e: Estado): Partial<Estado> => ({
+  mapa: null,
+  aplicadas: [],
+  conversion: null,
+  ...(e.limite.clase === 'cargado' && e.limite.sinHuecos
+    ? { limite: limiteCon(e.limite, null, false) }
+    : {}),
+});
 
 /** Lo que cambia al empezar de nuevo para otro equipo, con el mismo archivo
     (M9, bloque 4).
@@ -303,14 +347,12 @@ export const ESTADO_INICIAL: Estado = {
 
     **Tampoco el tipo de equipo**: lo normal es que el segundo sea otro monitor, y
     si no lo es se cambia en la misma pantalla. */
-export const paraOtroEquipo = (): Partial<Estado> => ({
+export const paraOtroEquipo = (e: Estado): Partial<Estado> => ({
+  ...sinReparaciones(e),
+  seCayeron: false,
   equipo: null,
   firmware: '',
   anchoDeTrabajo: null,
-  fechaDelDato: null,
-  mapa: null,
-  aplicadas: [],
-  conversion: null,
   confirmadas: new Set(),
   salteados: new Set(),
   justificacion: '',
@@ -318,6 +360,18 @@ export const paraOtroEquipo = (): Partial<Estado> => ({
   salida: null,
   entrega: null,
   alcanzado: 1,
+});
+
+/** «Empezar otro archivo»: todo de cero, salvo lo que es de la persona y no del
+    trabajo. Antes se borraba campo por campo, y los que se fueron sumando quedaban
+    puestos: el límite del lote anterior aparecía cargado en el siguiente (D-265). */
+export const paraOtroTrabajo = (e: Estado): Partial<Estado> => ({
+  ...ESTADO_INICIAL,
+  perfilPropio: e.perfilPropio,
+  modoExperto: e.modoExperto,
+  destino: e.destino,
+  // una lista nueva: la cadena de huellas de este trabajo no sigue la del anterior
+  bitacora: [],
 });
 
 export const indiceDe = (p: Pantalla): number => PASOS.indexOf(p as Paso);

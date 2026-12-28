@@ -21,12 +21,12 @@
 import { medirRelacion, prepararMedicion, type MedidaDeRelacion } from '../engine/limite/medir';
 import type { PoligonoLimite } from '../io/limite/modelo';
 import type { Registro } from '../io/shp';
-import { pedir } from './hilo';
+import { pasarAlFrente, pedir } from './hilo';
 
 /** `'calculando'` es «todavía no se sabe»; `null` es «no se pudo medir». */
 export type Medicion = MedidaDeRelacion | null | 'calculando';
 
-type Guardado = { lotes: unknown; exclusiones: unknown; medida: Medicion };
+type Guardado = { lotes: unknown; exclusiones: unknown; medida: Medicion; pedido: number | null };
 
 /* Contra el MAPA, que es la geometría de trabajo, más los polígonos del límite:
    si cambia cualquiera de los tres, la cuenta vale de nuevo. */
@@ -34,25 +34,35 @@ const porMapa = new WeakMap<object, Guardado>();
 
 let generacion = 0;
 
-/** La medición, o `'calculando'` si el worker todavía está en eso. */
+/** La medición, o `'calculando'` si el worker todavía está en eso. `deFondo` es para
+    mirar cómo quedaría una reparación sin frenar la pantalla. */
 export function medicionDe(
   mapa: object,
   registros: readonly Registro[],
   lotes: readonly PoligonoLimite[],
   exclusiones: readonly PoligonoLimite[],
   numeros: readonly number[],
+  deFondo = false,
 ): Medicion {
   const guardada = porMapa.get(mapa);
   if (guardada && guardada.lotes === lotes && guardada.exclusiones === exclusiones) {
+    if (!deFondo && guardada.pedido !== null) pasarAlFrente(guardada.pedido);
     return guardada.medida;
   }
 
-  const anotar = (medida: Medicion) => {
-    porMapa.set(mapa, { lotes, exclusiones, medida });
+  const anotar = (medida: Medicion, pedido: number | null = null) => {
+    porMapa.set(mapa, { lotes, exclusiones, medida, pedido });
     if (medida !== 'calculando') generacion++;
   };
+  const enEsteHilo = (): MedidaDeRelacion | null => {
+    try {
+      return medirRelacion(prepararMedicion(registros as Registro[], lotes, exclusiones), numeros);
+    } catch {
+      return null;
+    }
+  };
 
-  const mandado = pedir(
+  const pedido = pedir(
     (id) => ({
       id,
       tarea: 'relacion',
@@ -61,22 +71,19 @@ export function medicionDe(
       exclusiones: exclusiones as PoligonoLimite[],
       numeros: numeros as number[],
     }),
-    (r) => anotar(r.clase === 'relacion' ? r.medida : null),
+    (r) =>
+      anotar(r.clase === 'relacion' ? r.medida : r.clase === 'sin-hilo' ? enEsteHilo() : null),
+    deFondo,
   );
-  if (mandado) {
-    anotar('calculando');
+  if (pedido !== null) {
+    anotar('calculando', pedido);
     return 'calculando';
   }
 
   /* Sin worker (Node, o un navegador que no lo permite): acá nomás. */
-  try {
-    const medida = medirRelacion(prepararMedicion(registros as Registro[], lotes, exclusiones), numeros);
-    anotar(medida);
-    return medida;
-  } catch {
-    anotar(null);
-    return null;
-  }
+  const medida = enEsteHilo();
+  anotar(medida);
+  return medida;
 }
 
 /** En qué generación de respuestas vamos, para invalidar lo memoizado (D-211). */

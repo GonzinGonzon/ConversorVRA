@@ -14,12 +14,11 @@
 
 import { columnaSugerida } from './auditoria';
 import { CONFIG } from '../config/app';
-import { ErrorDeFormato } from '../io/shp';
+import { dichoDe } from '../i18n/error';
 import { leerArchivos, leerEntradas, type Lectura, type OpcionesLectura } from '../io/leer';
 import { loteDeEjemplo } from '../io/ejemplo';
-import type { Estado } from './flujo';
-
-type Parche = (p: Partial<Estado>) => void;
+import type { Cambiar } from './cambios';
+import { paraOtroTrabajo, sinReparaciones, type Estado } from './flujo';
 
 /** El CRS declarado a mano se arrastra a la lectura nueva: lo declaró la persona
     para ESTE archivo y no se vuelve a preguntar (regla 5). */
@@ -28,19 +27,39 @@ export const opcionesDeLectura = (e: Estado): OpcionesLectura => ({
   ...(e.crsDeclarado ? { crsDeclarado: e.crsDeclarado } : {}),
 });
 
+/** Lo que se cae al cargar otro archivo: todo lo que se hizo CON el anterior.
+
+    Es lo mismo que cuida `paraOtroEquipo`, del otro lado. Faltaba, y era grave: con
+    una reparación aplicada, el archivo nuevo aparecía con su nombre pero se revisaba y
+    se exportaba el mapa del anterior (D-257).
+
+    Siguen el equipo, la bitácora y lo que la persona declaró en Datos, que está a la
+    vista en el paso 3. El límite también, con los huecos que le hubiera sacado una
+    reparación: ya no figura como aplicada, así que no puede seguir puesta. */
+export const paraOtroArchivo = (e: Estado): Partial<Estado> => ({
+  ...sinReparaciones(e),
+  seCayeron: false,
+  confirmadas: new Set(),
+  salteados: new Set(),
+  justificacion: '',
+  exportado: false,
+  salida: null,
+  entrega: null,
+});
+
 /** Corre una lectura y deja en el estado lo leído, o por qué no se pudo.
 
     El error se guarda y no se tira: la pantalla lo muestra sin pedir perdón, con
     qué pasó y cómo arreglarlo (docs/02). */
 export async function cargarLectura(
-  set: Parche,
+  set: Cambiar,
   tarea: () => Promise<Lectura>,
   esEjemplo = false,
 ): Promise<void> {
   set({ leyendo: true, errorArchivo: null });
   try {
     const lectura = await tarea();
-    set({
+    set((v) => ({
       lectura,
       esEjemplo,
       /* La nota de «retomaste donde estabas» pide el archivo: con el archivo
@@ -49,27 +68,33 @@ export async function cargarLectura(
       leyendo: false,
       errorArchivo: null,
       columna: columnaSugerida(lectura) ?? '',
-    });
+      /* El segundo producto sigue solo si el archivo nuevo tiene esa columna. Si no,
+         quedaba puesto con todas las dosis en cero (D-265). */
+      ...(v.producto2 && !lectura.columnasNumericas.some((c) => c.nombre === v.producto2?.columna)
+        ? { producto2: null }
+        : {}),
+    }));
   } catch (err) {
     set({
       lectura: null,
       esEjemplo: false,
       leyendo: false,
-      errorArchivo: {
-        mensaje: err instanceof Error ? err.message : String(err),
-        detalle: err instanceof ErrorDeFormato ? err.detalle : '',
-      },
+      errorArchivo: dichoDe(err),
     });
   }
 }
 
 /** Los archivos que eligió o soltó la persona. */
-export const cargarArchivos = (e: Estado, set: Parche, archivos: readonly File[]): Promise<void> =>
-  cargarLectura(set, () => leerArchivos([...archivos], opcionesDeLectura(e)));
+export function cargarArchivos(e: Estado, set: Cambiar, archivos: readonly File[]): Promise<void> {
+  set(paraOtroArchivo(e));
+  return cargarLectura(set, () => leerArchivos([...archivos], opcionesDeLectura(e)));
+}
 
 /** El lote de muestra, generado en el dispositivo. */
-export const cargarEjemplo = (e: Estado, set: Parche): Promise<void> =>
-  cargarLectura(set, () => leerEntradas(loteDeEjemplo(), opcionesDeLectura(e)), true);
+export function cargarEjemplo(e: Estado, set: Cambiar): Promise<void> {
+  set(paraOtroArchivo(e));
+  return cargarLectura(set, () => leerEntradas(loteDeEjemplo(), opcionesDeLectura(e)), true);
+}
 
 /** Donde aterriza «Probar con un ejemplo».
 
@@ -89,7 +114,4 @@ export const PANTALLA_TRAS_EJEMPLO = 'equipo' as const;
     trabajo de verdad. Si lo cargado es un archivo de la persona no se toca: volver
     a la portada para cambiar de equipo con el mismo archivo es un camino que existe
     (M9, bloque 4). */
-export const sinElEjemplo = (e: Estado): Partial<Estado> =>
-  e.esEjemplo
-    ? { lectura: null, esEjemplo: false, errorArchivo: null, crsDeclarado: null, mapa: null, aplicadas: [], conversion: null, limite: { clase: 'no-cargado' } }
-    : {};
+export const sinElEjemplo = (e: Estado): Partial<Estado> => (e.esEjemplo ? paraOtroTrabajo(e) : {});

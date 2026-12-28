@@ -40,7 +40,7 @@ import { ESTADO_INICIAL, type Estado, type Paso } from './flujo';
 
 /** Version del formato guardado. Si cambian los campos, se descarta lo viejo en vez
     de intentar migrarlo: es comodidad, no un dato que haya que conservar. */
-const VERSION = 1;
+const VERSION = 2;
 
 /** Lo unico que se guarda. Son declaraciones de la persona sobre el trabajo, no
     datos del lote. */
@@ -52,6 +52,8 @@ type Guardado = {
   equipo: string | null;
   firmware: string;
   anchoDeTrabajo: number | null;
+  fechaDelDato: string | null;
+  tarea: Estado['tarea'];
   columna: string;
   unidad: string;
   distanciaSurco: number | null;
@@ -63,11 +65,14 @@ type Guardado = {
   marbeteMaximo: number | null;
   producto2: Estado['producto2'];
   destino: Estado['destino'];
+  conMapaDePrueba: boolean;
+  limiteEnLaSalida: boolean;
 };
 
 const CLAVE = CONFIG.clavesGuardadas.sesion;
 
 const DESTINOS: readonly string[] = ['usb', 'sd', 'compartir', 'descargar'];
+const TAREAS: readonly string[] = ['pulverizacion', 'siembra', 'fertilizacion'];
 
 /** Hasta que paso se puede volver sin el archivo. Mas adelante las pantallas miran
     la lectura, que no esta: dejar la navegacion abierta hasta el paso 7 seria
@@ -100,6 +105,8 @@ export function guardarSesion(e: Estado): void {
       equipo: e.equipo,
       firmware: e.firmware,
       anchoDeTrabajo: e.anchoDeTrabajo,
+      fechaDelDato: e.fechaDelDato,
+      tarea: e.tarea,
       columna: e.columna,
       unidad: e.unidad,
       distanciaSurco: e.distanciaSurco,
@@ -111,6 +118,8 @@ export function guardarSesion(e: Estado): void {
       marbeteMaximo: e.marbeteMaximo,
       producto2: e.producto2,
       destino: e.destino,
+      conMapaDePrueba: e.conMapaDePrueba,
+      limiteEnLaSalida: e.limiteEnLaSalida,
     };
     localStorage.setItem(CLAVE, JSON.stringify(g));
   } catch {
@@ -167,6 +176,8 @@ export function estadoAlArrancar(): Estado {
     equipo,
     firmware: texto(g.firmware) ?? ESTADO_INICIAL.firmware,
     anchoDeTrabajo: numero(g.anchoDeTrabajo),
+    fechaDelDato: /^\d{4}-\d{2}-\d{2}$/.test(texto(g.fechaDelDato) ?? '') ? (g.fechaDelDato as string) : null,
+    tarea: TAREAS.includes(g.tarea as string) ? (g.tarea as Estado['tarea']) : ESTADO_INICIAL.tarea,
     columna: texto(g.columna) ?? ESTADO_INICIAL.columna,
     unidad: texto(g.unidad) ?? ESTADO_INICIAL.unidad,
     distanciaSurco: numero(g.distanciaSurco),
@@ -178,6 +189,8 @@ export function estadoAlArrancar(): Estado {
     marbeteMaximo: numero(g.marbeteMaximo),
     producto2: producto(g.producto2),
     destino: DESTINOS.includes(g.destino as string) ? (g.destino as Estado['destino']) : 'usb',
+    conMapaDePrueba: g.conMapaDePrueba === true,
+    limiteEnLaSalida: g.limiteEnLaSalida !== false,
   };
 }
 

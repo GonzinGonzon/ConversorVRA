@@ -24,6 +24,8 @@ import { huella } from '../io/huella';
 import { informeComoPdf } from '../report/pdf';
 import { nombreDe } from '../profiles/cargar';
 import { huellaDePerfil } from '../profiles/verificacion';
+import { frenanElLimite, saleElLimite } from './puerta';
+import { hechaCon, type HechaCon } from './salida-vigente';
 import type { DatosHoja } from '../ui/HojaDePrueba';
 import type { Estado } from './flujo';
 import type { Figura } from '../io/mapa-de-prueba';
@@ -37,6 +39,8 @@ export type Salida = {
   archivos: ArchivoDeSalida[];
   /** Lo que necesita la hoja imprimible. */
   hoja: DatosHoja;
+  /** Con qué se hizo, para saber si sigue valiendo (`salida-vigente.ts`). */
+  hechaCon: HechaCon;
 };
 
 export async function generarSalida(
@@ -54,7 +58,7 @@ export async function generarSalida(
   /* El límite viaja al equipo si la persona lo cargó y contestó qué es cada
      polígono: es lo que muchos monitores piden aparte (P-31). */
   const limite =
-    e.limite.clase === 'cargado' && e.limite.respuesta && e.limiteEnLaSalida
+    e.limite.clase === 'cargado' && saleElLimite(e)
       ? { lotes: e.limite.lotes, exclusiones: e.limite.exclusiones }
       : null;
 
@@ -64,9 +68,10 @@ export async function generarSalida(
     fecha: ahora,
     /* El nombre del lote sale del límite, que es opcional: primero el que traen
        los atributos del polígono elegido y, si no traen, el del archivo. Sin
-       límite no hay lote y el nombre arranca por la fecha (D-163). */
+       límite no hay lote y el nombre arranca por la fecha (D-163). Con un problema
+       en el límite tampoco: puede ser el de otro lote, y le pondría su nombre. */
     nombreDelLote:
-      e.limite.clase === 'cargado'
+      e.limite.clase === 'cargado' && frenanElLimite(e).length === 0
         ? (e.limite.lotes[0]?.nombre ?? e.limite.leido.nombre)
         : null,
     nombreOriginal: e.lectura?.conjunto.base ?? 'prescripcion',
@@ -80,6 +85,7 @@ export async function generarSalida(
        lote. Un nombre en un idioma vale menos que un archivo reproducible. */
     unidad: productosDe(e)[0].unidad,
     tarea: e.tarea,
+    fueraDeZona: productosDe(e)[0].fueraDeZona,
     conMapaDePrueba: e.conMapaDePrueba,
     ...(limite ? { limite } : {}),
   });
@@ -114,7 +120,13 @@ export async function generarSalida(
     huella: await huella(pdf),
   });
 
-  return { exportacion, informe, archivos, hoja: datosDeLaHoja(e, exportacion, perfil) };
+  return {
+    exportacion,
+    informe,
+    archivos,
+    hoja: datosDeLaHoja(e, exportacion, perfil),
+    hechaCon: hechaCon(e, idioma),
+  };
 }
 
 function datosDeLaHoja(
@@ -126,20 +138,18 @@ function datosDeLaHoja(
   return {
     equipo: perfil ? nombreDe(perfil) : null,
     archivo: `${x.base}.shp`,
-    columna: columnaDeSalida(e, perfil),
-    /* La unidad y la dosis de fuera de zona del producto DE TRABAJO: la hoja
-       describe el archivo que se acaba de escribir, y si se convirtió la unidad,
-       las dosis que hay adentro están en esa. */
-    unidad: productosDe(e)[0].unidad,
-    fueraDeZona: productosDe(e)[0].fueraDeZona,
+    /* Los productos DE TRABAJO y las columnas como quedaron escritas: la hoja
+       describe el archivo que se acaba de escribir. Con dos productos iba solo el
+       primero, y el segundo se cargaba en el monitor de memoria (D-266). */
+    productos: productosDe(e).map((p, i) => ({
+      columna: x.columnas[i] ?? p.columna,
+      unidad: p.unidad,
+      fueraDeZona: p.fueraDeZona,
+    })),
     figuras: figurasDe(x),
     huella: shp?.huella ?? null,
   };
 }
-
-/** La columna que va a ver la persona en el monitor: la del perfil si lo declara. */
-const columnaDeSalida = (e: Estado, perfil: ReturnType<typeof perfilDe>): string =>
-  perfil?.atributos.columnaDosis ?? e.columna;
 
 /** Las figuras que se escribieron. Si no hubo mapa de prueba, la hoja no lo lista. */
 function figurasDe(x: Exportacion): Figura[] {

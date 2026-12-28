@@ -12,12 +12,12 @@
    llama tiene que mostrar el antes y el después y esperar confirmación
    (regla 3 del proyecto). */
 
-import * as polyclip from 'polyclip-ts';
+import * as recortador from './recortador';
 import type { Anillo, Registro } from '../../io/shp';
 import type { PoligonoLimite } from '../../io/limite/modelo';
 import { claveDosis, type Dosis, type Mapa } from '../mapa';
 import { aHectareas, areaDelAnillo, centroideDe, revisarGeometria } from '../../io/geometria';
-import { clasificarPorContencion } from '../../io/limite/contencion';
+import { areaDelRegistro, partesDe } from '../../io/partes';
 import { RUIDO_M2 } from './medir';
 import {
   cajaDeAnillos,
@@ -43,9 +43,27 @@ const aPoligono = (anillos: readonly Anillo[], p: Proyeccion): Poligono =>
    en un archivo real, un registro de 19,79 ha quedaba en 2,03 ha, y con eso se
    medía cuánto caía fuera del límite (encontrado con un archivo de Gon, 30-11-2026). */
 const aMulti = (anillos: readonly Anillo[], p: Proyeccion): Multi =>
-  clasificarPorContencion(anillos).poligonos.map((poli) =>
-    aPoligono([poli.exterior, ...poli.huecos], p),
-  );
+  partesDe(anillos).map((poli) => aPoligono([poli.exterior, ...poli.huecos], p));
+
+/** El mismo mapa con una figura por registro, cada una con su dosis.
+
+    Lo que sigue trabaja figura por figura: compara el tamaño de cada una, la agranda,
+    la junta con la de al lado. Con un registro de varias partes tomaba la primera por
+    exterior y el resto por agujeros, y las borraba (D-264). Se pasa por acá a la
+    entrada y el resto del código ya vale. */
+export function enPartes(mapa: Mapa): Mapa {
+  if (mapa.registros.every((r) => r.anillos.length <= 1)) return mapa;
+  const registros: Registro[] = [];
+  const dosis: Dosis[] = [];
+  mapa.registros.forEach((r, i) => {
+    const d = mapa.dosis[i] ?? [];
+    for (const poli of partesDe(r.anillos)) {
+      registros.push({ numero: registros.length + 1, tipo: r.tipo, anillos: [poli.exterior, ...poli.huecos] });
+      dosis.push([...d]);
+    }
+  });
+  return { ...mapa, registros, dosis };
+}
 
 /* polyclip sigue la convención de GeoJSON: exterior antihorario. El shapefile usa
    la contraria: exterior horario, huecos antihorarios. Si no se da vuelta acá, una
@@ -78,7 +96,7 @@ function proyeccionDe(mapa: Mapa, otros: readonly PoligonoLimite[]): Proyeccion 
 function unir(gs: readonly Poligono[]): Multi {
   if (gs.length === 0) return [];
   const [primero, ...resto] = gs as [Poligono, ...Poligono[]];
-  return polyclip.union(primero, ...resto);
+  return recortador.unir(primero, ...resto);
 }
 
 /** Convierte el resultado de una operación en registros, uno por polígono.
@@ -123,7 +141,7 @@ export function recortarAlLimite(mapa: Mapa, lotes: readonly PoligonoLimite[]): 
   const dosis: Dosis[] = [];
   for (let i = 0; i < mapa.registros.length; i++) {
     const r = mapa.registros[i] as Registro;
-    const corte = polyclip.intersection(aMulti(r.anillos, p) as polyclip.Geom, lote as polyclip.Geom);
+    const corte = recortador.cortar(aMulti(r.anillos, p) as recortador.Geom, lote as recortador.Geom);
     const salida = aRegistros(corte, p, mapa.dosis[i] ?? [], registros.length + 1);
     registros.push(...salida.registros);
     dosis.push(...salida.dosis);
@@ -170,7 +188,7 @@ export function arreglarGeometria(mapa: Mapa): Mapa {
 
     let limpio: Multi = [];
     try {
-      limpio = polyclip.union(aMulti(r.anillos, p) as polyclip.Geom);
+      limpio = recortador.unir(aMulti(r.anillos, p) as recortador.Geom);
     } catch {
       limpio = [];
     }
@@ -204,7 +222,7 @@ export function quitarSobreExclusiones(
   const dosis: Dosis[] = [];
   for (let i = 0; i < mapa.registros.length; i++) {
     const r = mapa.registros[i] as Registro;
-    const resto = polyclip.difference(aMulti(r.anillos, p) as polyclip.Geom, excl as polyclip.Geom);
+    const resto = recortador.restar(aMulti(r.anillos, p) as recortador.Geom, excl as recortador.Geom);
     const salida = aRegistros(resto, p, mapa.dosis[i] ?? [], registros.length + 1);
     registros.push(...salida.registros);
     dosis.push(...salida.dosis);
@@ -214,12 +232,7 @@ export function quitarSobreExclusiones(
 
 /* ---------- fragmentos mínimos ---------- */
 
-/** Hectáreas de un registro: exteriores menos huecos. */
-const haDe = (r: Registro): number =>
-  r.anillos.reduce((a, anillo, i) => {
-    const area = aHectareas(Math.abs(areaDelAnillo(anillo)));
-    return i === 0 ? a + area : a - area;
-  }, 0);
+const haDe = (r: Registro): number => aHectareas(areaDelRegistro(r));
 
 /** Cuántos fragmentos quedan por debajo del umbral, y cuántas hectáreas suman. */
 export function contarFragmentos(
@@ -228,7 +241,7 @@ export function contarFragmentos(
 ): { cuantos: number; hectareas: number } {
   let cuantos = 0;
   let hectareas = 0;
-  for (const r of mapa.registros) {
+  for (const r of enPartes(mapa).registros) {
     const ha = haDe(r);
     if (ha < umbralHa) {
       cuantos++;
@@ -254,13 +267,14 @@ export function contarFragmentos(
     Si NO hay ninguna zona grande, no hay a quién fundirlas y el mapa vuelve como
     entró. Es el caso de un mapa que es todo astillas: ahí lo que corresponde es
     remuestrear, no tocar una por una. */
-export function absorberFragmentos(mapa: Mapa, umbralHa: number): Mapa {
+export function absorberFragmentos(original: Mapa, umbralHa: number): Mapa {
+  const mapa = enPartes(original);
   const chica = mapa.registros.map((r) => haDe(r) < umbralHa);
-  if (!chica.some(Boolean)) return mapa;
+  if (!chica.some(Boolean)) return original;
 
   const grandes: number[] = [];
   for (let i = 0; i < mapa.registros.length; i++) if (!chica[i]) grandes.push(i);
-  if (grandes.length === 0) return mapa;
+  if (grandes.length === 0) return original;
 
   const centros = mapa.registros.map((r) => centroideDe(r));
 
@@ -295,8 +309,9 @@ export function absorberFragmentos(mapa: Mapa, umbralHa: number): Mapa {
 /** Une los polígonos que se pisan y tienen la misma dosis. No cambia la dosis de
     ninguna zona: deja de contar dos veces la superficie compartida, que es el
     problema que informa G07. */
-export function unirSolapadosDeIgualDosis(mapa: Mapa): Mapa {
-  if (mapa.registros.length < 2) return mapa;
+export function unirSolapadosDeIgualDosis(original: Mapa): Mapa {
+  const mapa = enPartes(original);
+  if (mapa.registros.length < 2) return original;
   const p = proyeccionDe(mapa, []);
 
   // se agrupa por valor de dosis y se unen los de cada grupo
@@ -319,6 +334,35 @@ export function unirSolapadosDeIgualDosis(mapa: Mapa): Mapa {
     dosis.push(...salida.dosis);
   }
   return { registros, dosis };
+}
+
+/** La caja de unos contornos, en metros. */
+function cajaPlana(anillos: readonly AnilloPlano[]) {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const a of anillos)
+    for (const [x, y] of a) {
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  return { x0, y0, x1, y1, ancho: x1 - x0, alto: y1 - y0 };
+}
+
+/** ¿Hay algún manchón que no llega al ancho de trabajo? O sea, si agrandar tendría algo
+    que hacer. Lo pregunta M01 antes de mandar a Reparaciones. */
+export function hayParaAgrandar(original: Mapa, anchoM: number): boolean {
+  if (original.registros.length === 0 || !(anchoM > 0)) return false;
+  const p = proyeccionDe(original, []);
+  return original.registros.some((r) =>
+    partesDe(r.anillos).some((parte) => {
+      const c = cajaPlana([proyectarAnillo(parte.exterior, p) as AnilloPlano]);
+      return c.ancho < anchoM || c.alto < anchoM;
+    }),
+  );
 }
 
 /** Agranda al ancho de trabajo los manchones que no llegan a esa medida (D-237).
@@ -344,8 +388,9 @@ export function unirSolapadosDeIgualDosis(mapa: Mapa): Mapa {
 
     Crece la superficie y crece el producto, así que no se aplica sola (regla 3) y
     la tabla de costo lo muestra antes. */
-export function agrandarAlAncho(mapa: Mapa, anchoM: number): Mapa {
-  if (mapa.registros.length === 0 || !(anchoM > 0)) return mapa;
+export function agrandarAlAncho(original: Mapa, anchoM: number): Mapa {
+  if (!hayParaAgrandar(original, anchoM)) return original;
+  const mapa = enPartes(original);
   const p = proyeccionDe(mapa, []);
 
   /* Se agrupa por dosis igual que al unir solapados: el rectángulo agrandado puede
@@ -357,19 +402,7 @@ export function agrandarAlAncho(mapa: Mapa, anchoM: number): Mapa {
   for (let i = 0; i < mapa.registros.length; i++) {
     const r = mapa.registros[i] as Registro;
     const enMetros = r.anillos.map((a) => a.map((q) => p.aMetros(q)) as AnilloPlano);
-    let x0 = Infinity;
-    let y0 = Infinity;
-    let x1 = -Infinity;
-    let y1 = -Infinity;
-    for (const a of enMetros)
-      for (const [x, y] of a) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-      }
-    const ancho = x1 - x0;
-    const alto = y1 - y0;
+    const { x0, y0, x1, y1, ancho, alto } = cajaPlana(enMetros);
     /* El que ya llega por los dos lados se copia tal cual. Reemplazarlo por su caja
        convertiría cada zona irregular en un rectángulo, que es perder el mapa. */
     const poli: Poligono =
@@ -464,11 +497,12 @@ function areaPlanaDe(multi: Multi): number {
     `resolver` llega como parámetro y no importado para no cruzar los módulos:
     el criterio vive en las reparaciones, la geometría acá. */
 export function reconstruirEnGrilla(
-  mapa: Mapa,
+  original: Mapa,
   anchoM: number,
   resolver: (porDosis: ReadonlyMap<number, number>, producto: number) => number,
 ): Mapa {
-  if (mapa.registros.length === 0 || !(anchoM > 0)) return mapa;
+  if (original.registros.length === 0 || !(anchoM > 0)) return original;
+  const mapa = enPartes(original);
   const p = proyeccionDe(mapa, []);
 
   /* La caja de cada registro en metros, y la caja de todo, que fija el origen. */
@@ -493,10 +527,10 @@ export function reconstruirEnGrilla(
     if (c.ax < x0) x0 = c.ax;
     if (c.ay < y0) y0 = c.ay;
   }
-  if (!Number.isFinite(x0) || !Number.isFinite(y0)) return mapa;
+  if (!Number.isFinite(x0) || !Number.isFinite(y0)) return original;
 
   const cuantosP = mapa.dosis.reduce((n, d) => Math.max(n, d.length), 0);
-  if (cuantosP === 0) return mapa;
+  if (cuantosP === 0) return original;
 
   /* Remuestrear es ENGROSAR. Si la celda del ancho es más chica que lo que ya
      mide una zona típica, la grilla no agrupa: parte lo que estaba entero y
@@ -505,7 +539,7 @@ export function reconstruirEnGrilla(
     .map((r) => Math.abs(areaDelAnillo(r.anillos[0] ?? [])))
     .sort((u, v) => u - v);
   const mediana = areas[Math.floor(areas.length / 2)] ?? 0;
-  if (anchoM * anchoM < mediana) return mapa;
+  if (anchoM * anchoM < mediana) return original;
 
   /* Cada registro se reparte entre TODAS las celdas que toca, con la superficie
      que de verdad le cae en cada una. Mandarlo entero a la celda del centroide
@@ -521,7 +555,7 @@ export function reconstruirEnGrilla(
     const iy1 = Math.floor((c.by - y0) / anchoM);
     /* Un registro que toca demasiadas celdas significa que el ancho es mucho más
        fino que el mapa: eso no es remuestrear, es partirlo. Se deja como está. */
-    if ((ix1 - ix0 + 1) * (iy1 - iy0 + 1) > TOPE_CELDAS_POR_REGISTRO) return mapa;
+    if ((ix1 - ix0 + 1) * (iy1 - iy0 + 1) > TOPE_CELDAS_POR_REGISTRO) return original;
     /* Cómo se reparte la superficie del registro entre las celdas que toca.
 
        NO se usa polyclip acá. Recortar de verdad cada manchón contra cada celda
@@ -619,7 +653,7 @@ export function reconstruirEnGrilla(
   }
   /* Si la grilla no dejó nada en pie, vuelve el mapa como entró: es preferible no
      cambiar nada a devolver un mapa vacío que la persona no pidió. */
-  return registros.length === 0 ? mapa : { registros, dosis };
+  return registros.length === 0 ? original : { registros, dosis };
 }
 
 /* ---------- reparaciones del límite ---------- */

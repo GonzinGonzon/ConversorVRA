@@ -9,11 +9,10 @@
 
 import { armar, desdeArchivos, type Conjunto, queFalta } from './conjunto';
 import { leerDbf, type Campo, type LecturaDbf, ES_NUMERICO } from './dbf';
-import { leerShp, ES_POLIGONO, NOMBRE_TIPO, type LecturaShp } from './shp';
+import { ErrorDeFormato, leerShp, ES_POLIGONO, nombreDeTipo, type LecturaShp } from './shp';
+import { hectareasDe } from './a-wgs84';
 import { describir, esWgs84, leerPrj, type Crs } from './prj';
 import {
-  aHectareas,
-  areaDelRegistro,
   cajaDe,
   pareceGeografica,
   revisarArea,
@@ -23,6 +22,7 @@ import {
   type ProblemaGeometria,
 } from './geometria';
 import { huella } from './huella';
+import type { Mensaje } from '../i18n/index';
 
 export type Huellas = Partial<Record<string, string>>;
 
@@ -31,7 +31,8 @@ export type Lectura = {
   shp: LecturaShp;
   dbf: LecturaDbf;
   crs: Crs;
-  crsTexto: string;
+  /** Cómo se nombra el sistema de coordenadas, sin decir todavía en qué idioma. */
+  crsTexto: Mensaje;
   esWgs84: boolean;
 
   caja: Caja | null;
@@ -40,7 +41,7 @@ export type Lectura = {
   hectareasTotales: number;
 
   /** Cuántos registros hay de cada tipo que no sea polígono. */
-  tiposNoPoligono: { tipo: number; nombre: string; cuantos: number }[];
+  tiposNoPoligono: { tipo: number; nombre: Mensaje; cuantos: number }[];
   problemas: ProblemaGeometria[];
   area: ReturnType<typeof revisarArea>;
   /** Las coordenadas están en un rango de grados plausible. */
@@ -49,7 +50,7 @@ export type Lectura = {
   /** Columnas candidatas a dosis: numéricas, con al menos un valor. */
   columnasNumericas: Campo[];
   huellas: Huellas;
-  avisos: string[];
+  avisos: Mensaje[];
 };
 
 export type OpcionesLectura = {
@@ -60,7 +61,7 @@ export type OpcionesLectura = {
 
 export async function leerConjunto(c: Conjunto, op: OpcionesLectura): Promise<Lectura> {
   const falta = queFalta(c);
-  if (falta) throw new Error(falta);
+  if (falta) throw new ErrorDeFormato(falta);
 
   const shp = leerShp(bufferDe(c.partes.shp as Uint8Array), c.partes.shx ? bufferDe(c.partes.shx) : undefined);
   /* El .cpg declara con qué codificación está escrito el texto del .dbf. QGIS lo
@@ -74,20 +75,19 @@ export async function leerConjunto(c: Conjunto, op: OpcionesLectura): Promise<Le
 
   const avisos = [...shp.avisos, ...dbf.avisos];
   if (shp.registros.length !== dbf.filas.length) {
-    avisos.push(
-      `El mapa tiene ${shp.registros.length} geometrías y la tabla ${dbf.filas.length} filas. Tendrían que ser iguales.`,
-    );
+    avisos.push({
+      clave: 'lee.cuentaDistinta',
+      vars: { g: shp.registros.length, f: dbf.filas.length },
+    });
   }
-  if (dbf.borradas > 0) {
-    avisos.push(`La tabla tiene ${dbf.borradas} filas marcadas como borradas.`);
+  if (dbf.borradas.length > 0) {
+    avisos.push({ clave: 'lee.borradas', vars: { n: dbf.borradas.length } });
   }
   if (c.otrosBase.length > 0) {
-    avisos.push(
-      `Se cargó «${c.base}». También vinieron: ${c.otrosBase.join(', ')}. Si querés otro, cargalo solo.`,
-    );
+    avisos.push({ clave: 'lee.otrosShapefiles', vars: { b: c.base, l: c.otrosBase.join(', ') } });
   }
 
-  const hectareasPorRegistro = shp.registros.map((r) => aHectareas(areaDelRegistro(r)));
+  const hectareasPorRegistro = hectareasDe(shp.registros, crs);
   const caja = cajaDe(shp.registros);
 
   const conteo = new Map<number, number>();
@@ -111,7 +111,7 @@ export async function leerConjunto(c: Conjunto, op: OpcionesLectura): Promise<Le
     hectareasTotales: hectareasPorRegistro.reduce((a, b) => a + b, 0),
     tiposNoPoligono: [...conteo.entries()].map(([tipo, cuantos]) => ({
       tipo,
-      nombre: NOMBRE_TIPO[tipo] ?? `tipo ${tipo}`,
+      nombre: nombreDeTipo(tipo),
       cuantos,
     })),
     problemas: revisarGeometria(shp.registros),

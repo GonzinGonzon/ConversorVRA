@@ -24,6 +24,7 @@ import type { PoligonoLimite, LimiteLeido } from '../src/io/limite/modelo';
 import type { Perfil } from '../src/profiles/esquema';
 import type { Anillo } from '../src/io/shp';
 import type { Campo } from '../src/io/dbf';
+import type { Mensaje } from '../src/i18n/index';
 
 /* Una medida trae la cifra cruda y cuantos decimales pedir; el separador lo pone
    la pantalla (D-249). Las pruebas miran el numero, no como se ve. */
@@ -56,7 +57,7 @@ const poli = (a: Anillo, huecos: Anillo[] = [], n = 1): PoligonoLimite => ({
   nombre: null,
 });
 
-const leido = (poligonos: PoligonoLimite[], avisos: string[] = []): LimiteLeido => ({
+const leido = (poligonos: PoligonoLimite[], avisos: Mensaje[] = []): LimiteLeido => ({
   formato: 'shapefile',
   nombre: 'limite',
   poligonos,
@@ -71,7 +72,7 @@ type Opciones = {
   lotes?: PoligonoLimite[];
   exclusiones?: PoligonoLimite[];
   responder?: boolean;
-  avisos?: string[];
+  avisos?: Mensaje[];
   estado?: EstadoLimite;
   /** Los huecos del contorno ya sacados, para L08 después de repararla (P-53). */
   sinHuecos?: boolean;
@@ -140,6 +141,7 @@ async function contexto(
     anchoDeTrabajo: null,
     fechaDelDato: null,
     hoy: '2026-12-23',
+    solapesSinComparar: [],
     solapes:
       mapa.registros.length > 1
         ? buscarSolapes(medicion, mapa.registros.map((r) => r.numero), mapa.dosis)
@@ -259,7 +261,7 @@ describe('L01: anillos y huecos coherentes', () => {
   it('bloquea solo el límite si la superficie cambia según cómo se lea', async () => {
     const c = await contexto(P0CONDOSIS(), {
       lotes: [poli(B0())],
-      avisos: ['Según cómo se lea la orientación, la superficie del límite cambia.'],
+      avisos: [{ clave: 'leeLim.ambiguo' }],
     });
     const h = auditarLimite(c).hallazgos.find((x) => x.id === 'L01');
     expect(h?.sev).toBe('bloquea');
@@ -269,7 +271,7 @@ describe('L01: anillos y huecos coherentes', () => {
   it('F-B09: un hueco fuera de todo exterior también bloquea el límite', async () => {
     const c = await contexto(P0CONDOSIS(), {
       lotes: [poli(B0())],
-      avisos: ['El anillo 2 queda fuera de todo exterior.'],
+      avisos: [{ clave: 'leeLim.anilloSuelto', vars: { a: '2' } }],
     });
     expect(sevDe(c, 'L01')).toBe('bloquea');
   });
@@ -467,7 +469,7 @@ describe('un límite roto no frena la prescripción (D-47)', () => {
   it('todos los bloqueos de reglas de límite llevan alcance «limite»', async () => {
     const c = await contexto(P0CONDOSIS(), {
       lotes: [poli(rect(5000, 5000, 1000, 1000))],
-      avisos: ['Según cómo se lea la orientación, la superficie del límite cambia.'],
+      avisos: [{ clave: 'leeLim.ambiguo' }],
     });
     const bs = bloqueos(auditarLimite(c).hallazgos);
     expect(bs.length).toBeGreaterThan(0);

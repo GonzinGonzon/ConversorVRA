@@ -20,9 +20,8 @@ export type DatosHoja = {
   /** Nombre del equipo, o null si no se eligió. */
   equipo: string | null;
   archivo: string;
-  columna: string;
-  unidad: string;
-  fueraDeZona: number | null;
+  /** Uno por columna de dosis, con el nombre que quedó en el archivo. */
+  productos: readonly { columna: string; unidad: string; fueraDeZona: number | null }[];
   figuras: readonly Figura[];
   /** Huella del .shp de salida: ata la hoja a los archivos que se llevaron. */
   huella: string | null;
@@ -54,26 +53,32 @@ export function HojaDePrueba({
             <th scope="row">{t('rep.entrada')}</th>
             <td>{d.archivo}</td>
           </tr>
-          <tr>
-            <th scope="row">{t('fCol')}</th>
-            <td>
-              <strong>{d.columna}</strong>
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">{t('fUnit')}</th>
-            <td>
-              <strong>{d.unidad}</strong>
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">{t('fZone')}</th>
-            <td>
-              <strong>
-                {d.fueraDeZona === null ? t('rep.enMonitor') : fDosis(d.fueraDeZona, idioma)}
-              </strong>
-            </td>
-          </tr>
+          {d.productos.map((p, n) => {
+            const rotulo = (clave: 'fCol' | 'fUnit' | 'fZone') =>
+              d.productos.length > 1 ? `${t('dProdN', { n: n + 1 })} · ${t(clave)}` : t(clave);
+            return [
+              <tr key={`c${n}`}>
+                <th scope="row">{rotulo('fCol')}</th>
+                <td>
+                  <strong>{p.columna}</strong>
+                </td>
+              </tr>,
+              <tr key={`u${n}`}>
+                <th scope="row">{rotulo('fUnit')}</th>
+                <td>
+                  <strong>{p.unidad}</strong>
+                </td>
+              </tr>,
+              <tr key={`z${n}`}>
+                <th scope="row">{rotulo('fZone')}</th>
+                <td>
+                  <strong>
+                    {p.fueraDeZona === null ? t('rep.enMonitor') : fDosis(p.fueraDeZona, idioma)}
+                  </strong>
+                </td>
+              </tr>,
+            ];
+          })}
         </tbody>
       </table>
 
@@ -98,7 +103,7 @@ export function HojaDePrueba({
               <tr key={f.n}>
                 <td>{f.n}</td>
                 <td class="cifra">
-                  {fDosis(f.dosis, idioma)} {d.unidad}
+                  {fDosis(f.dosis, idioma)} {d.productos[0]?.unidad}
                 </td>
                 <td>{t(CLAVE_FIGURA[n] ?? 'hoja.que')}</td>
                 <td class="hoja-casillero" />

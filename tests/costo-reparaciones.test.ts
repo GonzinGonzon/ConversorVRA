@@ -43,7 +43,6 @@ describe('la tabla de costo sobrevive a salir y volver', () => {
     toleranciaSimplificacion: 0.00001,
     fragmentoMinimoHa: 0.05,
   } as never;
-  const e = { equipo: 'eq-1', limite: { clase: 'no-cargado' } } as never;
 
   beforeEach(() => {
     llamadas.aplicar = 0;
@@ -52,36 +51,49 @@ describe('la tabla de costo sobrevive a salir y volver', () => {
   /* Que la PRIMERA vez cuente es la mitad de la prueba: sin eso, un caso donde no
      se ofrece ninguna opción pasaría en vacío, contando 0 contra 0. */
   it('la segunda entrada no vuelve a calcular', () => {
-    costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno, e);
+    costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno);
     const primera = llamadas.aplicar;
     expect(primera).toBeGreaterThan(0);
-    costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno, e);
+    costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno);
     expect(llamadas.aplicar).toBe(primera);
   });
 
   it('y devuelve exactamente lo mismo', () => {
-    const a = costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno, e);
-    const b = costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno, e);
+    const a = costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno);
+    const b = costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno);
     expect(b).toBe(a);
   });
 
   it('con otros pendientes, sí vuelve a calcular', () => {
-    costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno, e);
+    costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno);
     const primera = llamadas.aplicar;
-    costoDeCadaOpcionParaPruebas(mapa, ['L05', 'M04'], entorno, e);
+    costoDeCadaOpcionParaPruebas(mapa, ['L05', 'M04'], entorno);
     expect(llamadas.aplicar).toBeGreaterThan(primera);
   });
 
-  it('con otro límite, sí vuelve a calcular', () => {
-    costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno, e);
-    const guardada = costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno, e);
-    const otro = { equipo: 'eq-1', limite: { clase: 'no-cargado' } } as never;
-    expect(costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno, otro)).not.toBe(guardada);
+  /* Antes se miraban solo el equipo y el límite: cambiar el ancho de trabajo seguía
+     mostrando, y aplicando, la cuenta hecha con el ancho anterior (D-265). */
+  it.each([
+    ['otro límite', { lotes: [{ n: 9 }] }],
+    ['otro ancho de trabajo', { anchoDeTrabajo: 21 }],
+    ['otra conversión', { conversion: { de: 'L/ha', a: 'mL/ha', distanciaSurco: 52 } }],
+    ['un dato que todavía no existe', { loQueVenga: 1 }],
+  ])('con %s, sí vuelve a calcular', (_, cambio) => {
+    const guardada = costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno);
+    const otro = { ...(entorno as object), ...cambio } as never;
+    expect(costoDeCadaOpcionParaPruebas(mapa, ['L05'], otro)).not.toBe(guardada);
+  });
+
+  it('la misma conversión, armada de nuevo, es la misma cuenta', () => {
+    const con = () =>
+      ({ ...(entorno as object), conversion: { de: 'L/ha', a: 'mL/ha', distanciaSurco: 52 } }) as never;
+    const a = costoDeCadaOpcionParaPruebas(mapa, ['L05'], con());
+    expect(costoDeCadaOpcionParaPruebas(mapa, ['L05'], con())).toBe(a);
   });
 
   it('con otro mapa, sí vuelve a calcular', () => {
     const otroMapa = { ...(mapa as object) } as never;
-    const a = costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno, e);
-    expect(costoDeCadaOpcionParaPruebas(otroMapa, ['L05'], entorno, e)).not.toBe(a);
+    const a = costoDeCadaOpcionParaPruebas(mapa, ['L05'], entorno);
+    expect(costoDeCadaOpcionParaPruebas(otroMapa, ['L05'], entorno)).not.toBe(a);
   });
 });

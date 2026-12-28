@@ -8,6 +8,7 @@
 
 import { ES_POLIGONO } from './shp';
 import type { Anillo, Registro } from './shp';
+import type { Mensaje } from '../i18n/index';
 
 /* Superficie sobre el ELIPSOIDE WGS84, no sobre una esfera.
 
@@ -73,18 +74,6 @@ export function areaDelAnillo(anillo: Anillo): number {
 
 /** El método que se usó, para declararlo en el informe (docs/06 §5.5). */
 export const METODO_SUPERFICIE = 'latitud autálica sobre elipsoide WGS84';
-
-/* En un shapefile el anillo exterior va en sentido horario y las islas al revés.
-   Con la fórmula de arriba, un anillo horario en (lon, lat) da área POSITIVA y uno
-   antihorario negativa. Así que basta sumar: las islas se restan solas.
-
-   Comprobado con un cuadrado horario en el ecuador, que da positivo. Si algún día
-   esto vuelve a dar negativo, el que está al revés es el anillo, no la fórmula. */
-export function areaDelRegistro(r: Registro): number {
-  let m2 = 0;
-  for (const anillo of r.anillos) m2 += areaDelAnillo(anillo);
-  return m2;
-}
 
 export const aHectareas = (m2: number): number => m2 / 10000;
 
@@ -185,7 +174,7 @@ export type ProblemaGeometria = {
   /** Número de registro del .shp, base 1. */
   registro: number;
   clase: 'anillo-corto' | 'anillo-abierto' | 'autointerseccion' | 'sin-anillos' | 'coordenada-invalida';
-  detalle: string;
+  detalle: Mensaje;
   /** Dónde está el problema, cuando se puede señalar un punto. El mapa lo marca:
       «los tramos 156 y 158 se cruzan» no se encuentra a ojo en un anillo de 400
       vértices (pedido de Gon, 30-11-2026). */
@@ -226,7 +215,7 @@ function cruceDe(
 
 /** Busca cruces de un anillo consigo mismo. O(n²): alcanza para los anillos de un
     lote, que tienen decenas de vértices, no millones. */
-function autointersecciones(anillo: Anillo): { detalle: string; punto: [number, number] } | null {
+function autointersecciones(anillo: Anillo): { detalle: Mensaje; punto: [number, number] } | null {
   const n = anillo.length;
   if (n < 4) return null;
   for (let i = 0; i < n - 1; i++) {
@@ -240,7 +229,8 @@ function autointersecciones(anillo: Anillo): { detalle: string; punto: [number, 
       if (mismoPunto(a1, b1) || mismoPunto(a1, b2) || mismoPunto(a2, b1) || mismoPunto(a2, b2)) continue;
       if (seCruzan(a1, a2, b1, b2)) {
         return {
-          detalle: `los tramos ${i + 1} y ${j + 1} se cruzan`,
+          // el número de un tramo es un nombre, no una cantidad
+          detalle: { clave: 'geo.cruce', vars: { a: String(i + 1), b: String(j + 1) } },
           punto: cruceDe(a1, a2, b1, b2),
         };
       }
@@ -258,7 +248,7 @@ export function revisarGeometria(registros: readonly Registro[]): ProblemaGeomet
        numeros de registro al mapa para marcarlos. */
     if (!ES_POLIGONO(r.tipo)) continue;
     if (r.anillos.length === 0) {
-      problemas.push({ registro: r.numero, clase: 'sin-anillos', detalle: 'no tiene ningún anillo' });
+      problemas.push({ registro: r.numero, clase: 'sin-anillos', detalle: { clave: 'geo.sinAnillos' } });
       continue;
     }
     for (const anillo of r.anillos) {
@@ -267,7 +257,7 @@ export function revisarGeometria(registros: readonly Registro[]): ProblemaGeomet
           problemas.push({
             registro: r.numero,
             clase: 'coordenada-invalida',
-            detalle: 'tiene una coordenada que no es un número',
+            detalle: { clave: 'geo.coordenada' },
           });
           break;
         }
@@ -276,7 +266,7 @@ export function revisarGeometria(registros: readonly Registro[]): ProblemaGeomet
         problemas.push({
           registro: r.numero,
           clase: 'anillo-corto',
-          detalle: `un anillo tiene ${anillo.length} vértices y un polígono necesita 4 contando el cierre`,
+          detalle: { clave: 'geo.anilloCorto', vars: { n: anillo.length } },
         });
         continue;
       }
@@ -286,7 +276,7 @@ export function revisarGeometria(registros: readonly Registro[]): ProblemaGeomet
         problemas.push({
           registro: r.numero,
           clase: 'anillo-abierto',
-          detalle: 'un anillo no cierra: el último vértice no coincide con el primero',
+          detalle: { clave: 'geo.anilloAbierto' },
         });
       }
       const cruce = autointersecciones(anillo);

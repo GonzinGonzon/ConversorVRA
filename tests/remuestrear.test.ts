@@ -14,7 +14,7 @@
 import { describe, expect, it } from 'vitest';
 import { aplicar, type Entorno } from '../src/engine/reparaciones';
 import { costoDeCadaOpcionParaPruebas } from '../src/app/pantallas/Reparaciones';
-import { areaDelRegistro } from '../src/io/geometria';
+import { areaDelRegistro } from '../src/io/partes';
 import type { Mapa } from '../src/engine/mapa';
 import type { Registro } from '../src/io/shp';
 import { REGLAS } from '../src/engine/reglas';
@@ -152,7 +152,7 @@ describe('remuestrear al ancho de trabajo', () => {
        resuelve M01. Si alguien rompe cualquiera de las dos puntas, la reparación
        existe pero no hay forma de llegar a ella desde la interfaz. */
     const m = grilla(4, 4, (f, c) => 10 + f + c);
-    const r = costoDeCadaOpcionParaPruebas(m, ['M01'], entorno(16), {} as never);
+    const r = costoDeCadaOpcionParaPruebas(m, ['M01'], entorno(16));
     const ids = r.map((x) => (x.ok ? x.r.opcion.id : x.id));
     expect(ids).toContain('remuestrear-mayor');
     expect(ids).toContain('remuestrear-menor');
@@ -162,18 +162,29 @@ describe('remuestrear al ancho de trabajo', () => {
 
   it('sin ancho no se ofrece: un botón que no hace nada es peor que ninguno', () => {
     const m = grilla(4, 4, (f, c) => 10 + f + c);
-    const r = costoDeCadaOpcionParaPruebas(m, ['M01'], entorno(0), {} as never);
+    const r = costoDeCadaOpcionParaPruebas(m, ['M01'], entorno(0));
     expect(r.map((x) => (x.ok ? x.r.opcion.id : x.id)).filter((i) => i.startsWith('remuestrear'))).toEqual([]);
   });
 
-  it('con zonas sueltas no manda a una pantalla vacía', () => {
-    /* El lote de ejemplo son manchones separados: con celda de 60 m cada uno cae
-       solo, el remuestreo no cambia nada y Correcciones quedaría vacía. M01 tiene
-       que avisar igual, pero sin el botón que no lleva a ningún lado. */
+  /* Con manchones sueltos el remuestreo no tiene nada que hacer, pero agrandar sí: es
+     la reparación que se hizo para ese caso (D-237) y no se ofrecía nunca, porque M01
+     miraba solo el remuestreo (D-267). */
+  it('con manchones sueltos manda a Reparaciones, y ahí está agrandar', () => {
     const m = sueltos(9, 20, 200, (i) => 10 + i);
+    const h = M01DePrueba(m, 60);
+    expect(h?.resolverEn).toBe('reparaciones');
+    const r = costoDeCadaOpcionParaPruebas(m, ['M01'], entorno(60));
+    expect(r.map((x) => (x.ok ? x.r.opcion.id : x.id))).toContain('agrandar-al-ancho');
+  });
+
+  it('si no hay nada para hacer no manda a una pantalla vacía', () => {
+    /* Cuadrados de 100 m sueltos: avisa, porque el ancho se estima por lo bajo, pero
+       ya son más anchos que la franja y no hay nada que agrandar ni remuestrear. */
+    const m = sueltos(9, 100, 400, (i) => 10 + i);
     const h = M01DePrueba(m, 60);
     expect(h?.id).toBe('M01');
     expect(h?.resolverEn).toBeUndefined();
+    expect(costoDeCadaOpcionParaPruebas(m, ['M01'], entorno(60))).toEqual([]);
   });
 
   it('con zonas pegadas sí manda a Correcciones', () => {

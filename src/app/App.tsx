@@ -19,12 +19,15 @@ import {
   type Pantalla,
   type Paso,
 } from './flujo';
-import { auditoriaDe, bloqueosQueFrenan, perfilDe } from './auditoria';
+import { perfilDe } from './auditoria';
+import { conCambio, type Cambio } from './cambios';
+import { puertaDeSalida } from './puerta';
+import { alDia } from './salida-vigente';
 import { estadoAlArrancar, guardarSesion, olvidarSesion } from './sesion';
 import { aplicarActualizacion, consultar, vigilarActualizacion } from './actualizacion';
 import { alSaberse, avanceDeSolapes, calculando } from './solapes';
 import { Banda } from '../ui/Banda';
-import { registrarDecision } from './bitacora-app';
+import { registrarDecision, type Decision } from './bitacora-app';
 import { Pasadas } from '../ui/Pasadas';
 import { PieEspinal } from '../ui/Espinal';
 import { Terminos } from '../ui/Terminos';
@@ -51,7 +54,10 @@ export function App() {
   const [idioma, setIdioma] = useState<Idioma>(() => idiomaInicial());
   const [tema, setTema] = useState<Tema>(() => temaInicial());
   const [dic, setDic] = useState<Diccionario | null>(null);
-  const [estado, setEstado] = useState<Estado>(estadoAlArrancar);
+  const [guardado, setEstado] = useState<Estado>(estadoAlArrancar);
+  /* Lo exportado se controla acá, en el único lugar por donde pasa el estado a las
+     pantallas: ninguna puede ofrecer archivos que ya no son de este trabajo. */
+  const estado = useMemo(() => alDia(guardado, idioma), [guardado, idioma]);
   const [guiaAbierta, setGuiaAbierta] = useState(false);
   const [hayVersionNueva, setHayVersionNueva] = useState(false);
   /* Dos estados que la persona tiene que poder distinguir de un vistazo: la app
@@ -107,7 +113,9 @@ export function App() {
   }, []);
 
   const set = useCallback(
-    (parche: Partial<Estado>) => setEstado((v) => ({ ...v, ...parche })),
+    /* Por acá pasan todos los cambios: qué se cae con cada uno lo decide `conCambio`
+       y no el botón que se apretó (D-265). */
+    (cambio: Cambio) => setEstado((v) => conCambio(v, cambio)),
     [],
   );
 
@@ -125,7 +133,6 @@ export function App() {
     queueMicrotask(() => document.getElementById('trabajo')?.focus());
   }, []);
 
-  const auditoria = useMemo(() => (dic ? auditoriaDe(estado) : null), [estado, dic]);
 
   if (!dic) {
     return (
@@ -148,20 +155,32 @@ export function App() {
        registra la revocación, una por regla (docs/01 §7). */
     const salteados = [...estado.salteados];
     set({ modoExperto: false, salteados: new Set() });
-    void (async () => {
-      let e = { ...estado, modoExperto: false };
-      for (const id of salteados) {
-        await registrarDecision(
-          e,
-          (p) => {
-            e = { ...e, ...p };
-          },
-          { tipo: 'bloqueo-restablecido', sobre: id, detalle: t('expRestablecido') },
-        );
-      }
-      if (salteados.length > 0) set({ bitacora: e.bitacora });
-    })();
+    for (const id of salteados) {
+      void registrarDecision({ ...estado, modoExperto: false }, set, {
+        tipo: 'bloqueo-restablecido',
+        sobre: id,
+        detalle: t('expRestablecido'),
+      });
+    }
   };
+  /* Lo que se cayó con el último cambio va a la bitácora: si no, el informe diría que
+     una reparación está aplicada, o confirmado un aviso que ya era otro (D-265). */
+  useEffect(() => {
+    const c = estado.caidas;
+    if (!c) return;
+    const anotar = (tipo: Decision['tipo'], sobre: readonly string[]) => {
+      if (sobre.length === 0) return;
+      void registrarDecision(estado, set, {
+        tipo,
+        sobre: sobre.join(', '),
+        detalle: t('log.seCayo'),
+      });
+    };
+    anotar('reparacion-deshecha', c.reparaciones);
+    anotar('bloqueo-restablecido', c.salteados);
+    anotar('confirmacion-deshecha', c.confirmadas);
+  }, [estado.caidas]);
+
   /* Cuando el worker contesta hay que volver a pintar: el resultado no viene de
      un cambio de estado, viene de afuera. */
   useEffect(() => alSaberse(() => repintar((n) => n + 1)), []);
@@ -200,7 +219,7 @@ export function App() {
   const esPaso = ES_PASO(pantalla);
   const paso: Paso = esPaso ? pantalla : estado.volverA;
   const indicePaso = PASOS_NUMERADOS.indexOf(paso as Exclude<Paso, 'inicio'>) + 1;
-  const hayBloqueo = bloqueosQueFrenan(auditoria?.hallazgos ?? [], estado.salteados).length > 0;
+  const hayBloqueo = puertaDeSalida(estado).frenan.length > 0;
   const motivo = esPaso ? motivoBloqueo({ ...estado, pantalla }, hayBloqueo, pensando) : null;
   const eq = perfilDe(estado);
   const sigue = esPaso ? siguiente(paso) : null;
@@ -380,6 +399,26 @@ export function App() {
                 {t('step')} {indicePaso} {t('of')} 7 · {t(CLAVE_PASO[paso as Exclude<Paso, 'inicio'>])}
               </span>
             </p>
+          ) : null}
+
+          {estado.seCayeron && esPaso ? (
+            <Banda sev="advierte" rotulo={t('caidasT')}>
+              {t('caidasD')}
+              <div class="fila">
+                <button
+                  type="button"
+                  onClick={() => {
+                    set({ seCayeron: false });
+                    if (paso !== 'reparaciones') ir('reparaciones');
+                  }}
+                >
+                  {t('seeRep')}
+                </button>
+                <button type="button" onClick={() => set({ seCayeron: false })}>
+                  {t('caidasOk')}
+                </button>
+              </div>
+            </Banda>
           ) : null}
 
           {pantalla === 'aportes' ? (

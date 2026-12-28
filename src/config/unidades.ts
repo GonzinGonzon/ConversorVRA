@@ -21,7 +21,18 @@
    que NO se hace es decidir en qué unidad siembra alguien: la lista ofrece, la
    persona declara. */
 
+import type { Clave } from '../i18n/index';
+import { decimalesPara } from '../io/decimales';
+
 export type Operacion = 'pulverizacion' | 'siembra' | 'fertilizacion';
+
+/** Cómo se llama cada tarea. Lo usan el botón que la elige y la regla que avisa que
+    el equipo no la documenta: la misma palabra en los dos lados. */
+export const CLAVE_TAREA = {
+  pulverizacion: 'uPulv',
+  fertilizacion: 'uFert',
+  siembra: 'uSiembra',
+} as const satisfies Record<Operacion, Clave>;
 
 /** Unidad del total: a dónde llega la cuenta. */
 export type Base = 'L' | 'mL' | 'kg' | 'g' | 't' | 'sem';
@@ -169,13 +180,13 @@ export function sePuedeConvertir(
   return { se: true, factor };
 }
 
-/** Una dosis convertida, redondeada a dos decimales.
-
-    Dos y no más porque dos es lo que se escribe en el archivo de salida (la columna
-    sale `N` con dos decimales, `src/io/exportar.ts`). Guardar quince decimales que
-    el archivo va a cortar haría que el informe y el monitor digan cosas distintas. */
-export const dosisConvertida = (d: number, factor: number): number =>
-  Math.round(d * factor * 100) / 100;
+/** Una dosis convertida, con los decimales con los que se va a escribir. Guardar
+    quince que el archivo va a cortar haría que el informe y el monitor digan cosas
+    distintas. */
+export const dosisConvertida = (d: number, factor: number): number => {
+  const v = d * factor;
+  return Number(v.toFixed(decimalesPara([v])));
+};
 
 /** Por cuánto hay que multiplicar un TOTAL para pasarlo de la base de una unidad a
     la de la otra: de litros a mililitros, de kilos a gramos.

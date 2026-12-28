@@ -14,6 +14,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { REGLAS } from '../src/engine/reglas';
+import { opcionesPara } from '../src/engine/reparaciones';
 import { CONFIG } from '../src/config/app';
 
 const M02 = REGLAS.find((r) => r.id === 'M02')!;
@@ -87,10 +88,18 @@ describe('M02, zonas más chicas de lo que el equipo sigue', () => {
   });
 
   it('advierte, nunca bloquea, y manda a reparaciones', () => {
-    const h = hallazgo([{ ha: CHICA, dosis: 1 }, { ha: CHICA, dosis: 2 }]);
+    const h = hallazgo([1, 2, 3, 4].map((dosis) => ({ ha: CHICA, dosis })));
     expect(h?.sev).toBe('advierte');
     expect(h?.resolverEn).toBe('reparaciones');
     expect(h?.seConfirma).toBe(true);
+    // y ahí están las tres opciones de reducir dosis (D-267: antes quedaba vacía)
+    expect(opcionesPara(['M02'], {} as never)).toHaveLength(3);
+  });
+
+  it('con tres dosis o menos no hay nada que reducir: avisa sin mandar a ningún lado', () => {
+    const h = hallazgo([1, 2, 3].map((dosis) => ({ ha: CHICA, dosis })));
+    expect(h?.sev).toBe('advierte');
+    expect(h?.resolverEn).toBeUndefined();
   });
 
   it('un mapa vacío no rompe', () => {

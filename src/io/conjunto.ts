@@ -12,6 +12,7 @@
 
 import { unzipSync } from 'fflate';
 import { ErrorDeFormato } from './shp';
+import type { Mensaje } from '../i18n/index';
 
 export const EXTENSIONES = ['shp', 'shx', 'dbf', 'prj', 'cpg'] as const;
 export type Extension = (typeof EXTENSIONES)[number];
@@ -65,10 +66,10 @@ export function armar(entradas: readonly Entrada[]): Conjunto {
 
   if (porBase.size === 0) {
     throw new ErrorDeFormato(
-      'No hay ningún shapefile entre los archivos.',
+      { clave: 'lee.sinShapefile' },
       ignorados.length
-        ? `Se recibieron: ${ignorados.slice(0, 6).join(', ')}. Hace falta un .shp con sus .shx y .dbf.`
-        : 'Hace falta un .shp con sus .shx y .dbf.',
+        ? { clave: 'lee.sinShapefileListaD', vars: { l: ignorados.slice(0, 6).join(', ') } }
+        : { clave: 'lee.sinShapefileD' },
     );
   }
 
@@ -143,8 +144,8 @@ export function abrirZip(datos: Uint8Array): Entrada[] {
     contenido = unzipSync(datos);
   } catch (e) {
     throw new ErrorDeFormato(
-      'No se pudo abrir el .zip.',
-      `${e instanceof Error ? e.message : 'archivo dañado'}. Probá descomprimirlo y cargar los archivos sueltos.`,
+      { clave: 'lee.zipRoto' },
+      { clave: 'lee.zipRotoD', vars: { m: e instanceof Error ? e.message : String(e) } },
     );
   }
   return Object.entries(contenido)
@@ -163,9 +164,9 @@ export async function desdeArchivos(archivos: readonly File[]): Promise<Conjunto
   return armar(entradas);
 }
 
-/** Texto de qué falta y cómo conseguirlo. Sin pedir perdón: qué pasó y qué hacer. */
-export function queFalta(c: Conjunto): string | null {
+/** Qué falta y cómo conseguirlo. Sin pedir perdón: qué pasó y qué hacer. */
+export function queFalta(c: Conjunto): Mensaje | null {
   if (c.faltan.length === 0) return null;
   const lista = c.faltan.map((x) => `.${x}`).join(', ');
-  return `Falta ${lista} de «${c.base}». Pedile a quien armó el mapa los cuatro archivos juntos, o un .zip con todos.`;
+  return { clave: 'lee.faltan', vars: { l: lista, b: c.base } };
 }

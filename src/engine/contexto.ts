@@ -31,8 +31,12 @@ export type Motivo =
   | 'sin-superficie'
   /** La búsqueda de solapes todavía está corriendo (D-210). */
   | 'solapes-calculandose'
+  /** Terminó, y hubo polígonos que no se pudieron comparar entre sí (D-262). */
+  | 'solapes-sin-comparar'
   /** La prescripción todavía se está midiendo contra el límite (D-216). */
   | 'limite-midiendose'
+  /** Se contestó qué es cada polígono, pero la medición falló (D-262). */
+  | 'limite-sin-medir'
   /** La persona no cargó el ancho de trabajo, que no sale de ningún perfil
       porque depende del implemento y no del monitor (D-222). */
   | 'falta-ancho'
@@ -40,6 +44,8 @@ export type Motivo =
   /** La persona no cargó el escalón del controlador de caudal, que tampoco es del
       monitor: es de otro aparato (D-222). */
   | 'falta-incremento'
+  /** El mapa está en metros y la regla mide en el terreno (D-257). */
+  | 'falta-wgs84'
   | 'limite-descartado';
 
 /* ---------- el límite del lote ---------- */
@@ -118,6 +124,13 @@ export type Contexto = {
       dar por aprobado lo que no se miró sería el peor error que puede cometer
       esta herramienta. */
   solapes: readonly Solape[] | null;
+
+  /** Los registros que no se pudieron comparar con algún otro, o `'todos'` si la
+      cuenta se cayó entera y no se sabe cuáles fueron (D-262).
+
+      Lo encontrado vale igual, pero G07 no puede darse por limpia: en lo que no se
+      comparó puede haber una superposición que frena. */
+  solapesSinComparar: readonly number[] | 'todos';
 
   /** ¿El worker todavía está midiendo la prescripción contra el límite? (D-216)
 
@@ -200,6 +213,9 @@ export type Hallazgo = {
   vars?: Variables;
   /** Las advertencias se confirman con «Entendido». Los bloqueos no. */
   seConfirma: boolean;
+  /** El modo experto no lo puede saltear. Es para lo que dejaría un archivo que no
+      sirve en ningún lado: metros adentro de un .prj que dice WGS84 (D-257). */
+  noSeSaltea?: boolean;
   resolverEn?: 'archivo' | 'datos' | 'reparaciones' | 'limite';
   resolverCon?: Clave;
   /** Números de registro que nombra el hallazgo. La pantalla los marca en el mapa:
@@ -228,6 +244,10 @@ export type Regla = {
   /** Corre una vez por producto. El motor le cambia `columna`, `unidad` y las
       demás antes de cada corrida, y le pone sufijo al id a partir del segundo. */
   porProducto?: boolean;
+  /** Compara superficies o distancias del terreno, así que necesita el mapa en
+      grados. Con el mapa en metros queda no evaluada sin correr: leería los metros
+      como grados y encontraría cualquier cosa, o nada (D-257). */
+  mideEnElTerreno?: boolean;
   /** Si falta el límite, la regla queda no evaluada sin correr. */
   requiere?: readonly 'limite'[];
   /** Datos del perfil sin los que esta regla no puede correr. Se declara acá, al

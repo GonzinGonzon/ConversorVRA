@@ -18,6 +18,7 @@
 
 import proj4 from 'proj4';
 import type { Anillo } from '../../io/shp';
+import { ErrorConMensaje } from '../../i18n/error';
 
 export type Caja = { minX: number; minY: number; maxX: number; maxY: number };
 
@@ -75,7 +76,7 @@ export function proyeccionLocal(caja: Caja): Proyeccion {
   const pasar = (f: (p: number[]) => number[]) => (p: readonly [number, number]): [number, number] => {
     const r = f([p[0], p[1]]) as number[];
     if (typeof r[0] !== 'number' || typeof r[1] !== 'number' || !Number.isFinite(r[0]) || !Number.isFinite(r[1])) {
-      throw new Error('la proyección devolvió una coordenada que no es un número');
+      throw new ErrorConMensaje({ clave: 'rep.errProy' });
     }
     return [r[0], r[1]];
   };

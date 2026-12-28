@@ -11,6 +11,7 @@
 
 import { REGLAS } from './reglas';
 import { REGLAS_LIMITE } from './reglas-limite';
+import { enMetros } from '../io/a-wgs84';
 import type { Contexto, Hallazgo, Motivo, NoVerificable, Regla, Salida, Severidad } from './contexto';
 
 export type Auditoria = {
@@ -31,12 +32,19 @@ const CLAVE_MOTIVO = {
   'falta-L02': 'noEvalL02',
   'sin-superficie': 'noEvalSinSup',
   'solapes-calculandose': 'noEvalCalc',
+  'solapes-sin-comparar': 'noEvalSolapes',
   'limite-midiendose': 'noEvalMide',
+  'limite-sin-medir': 'noEvalNoMide',
   'falta-ancho': 'noEvalAncho',
   'falta-fecha': 'noEvalFecha',
   'falta-incremento': 'noEvalPaso',
+  'falta-wgs84': 'noEvalMetros',
   'limite-descartado': 'noEvalDesc',
 } as const;
+
+/* Estos ya tienen su propia advertencia (G07b y L04b). Repetirlos en «No evaluadas» sería
+   decir lo mismo dos veces en la misma pantalla (D-263). */
+const YA_AVISADO: ReadonlySet<Motivo> = new Set(['solapes-sin-comparar', 'limite-sin-medir']);
 
 function agruparPorMotivo(lista: readonly NoVerificable[]): [Motivo, NoVerificable[]][] {
   const mapa = new Map<Motivo, NoVerificable[]>();
@@ -95,6 +103,11 @@ export function auditar(c: Contexto, reglas: readonly Regla[] = TODAS): Auditori
       });
       continue;
     }
+    if (regla.mideEnElTerreno && enMetros(c.mapa.crs)) {
+      reglasCorridas.push(regla.id);
+      noVerificables.push({ id: regla.id, motivo: 'falta-wgs84' });
+      continue;
+    }
     const cuantos = regla.porProducto ? Math.max(1, c.productos.length) : 1;
     const varios = regla.porProducto === true && c.productos.length > 1;
 
@@ -117,6 +130,7 @@ export function auditar(c: Contexto, reglas: readonly Regla[] = TODAS): Auditori
      pantalla. Se agrupa por motivo porque no es lo mismo «falta un dato del
      perfil» que «no cargaste el límite»: la persona hace cosas distintas. */
   for (const [motivo, lista] of agruparPorMotivo(noVerificables)) {
+    if (YA_AVISADO.has(motivo)) continue;
     hallazgos.push({
       id: `no-verificable-${motivo}`,
       sev: 'informa',
@@ -137,11 +151,13 @@ export const bloqueos = (h: readonly Hallazgo[]) => h.filter((x) => x.sev === 'b
     El hallazgo NO se saca de la auditoría ni del informe. Saltearlo es una
     decisión, no una desaparición: el informe lo sigue mostrando como bloqueo y la
     bitácora dice quién lo salteó y por qué (regla 11). Lo único que cambia es que
-    el flujo deja seguir, que es para lo que existe el modo experto. */
+    el flujo deja seguir, que es para lo que existe el modo experto.
+
+    Los que llevan `noSeSaltea` frenan siempre. */
 export const bloqueosQueFrenan = (
   h: readonly Hallazgo[],
   salteados: ReadonlySet<string>,
-): Hallazgo[] => bloqueos(h).filter((x) => !salteados.has(x.id));
+): Hallazgo[] => bloqueos(h).filter((x) => x.noSeSaltea || !salteados.has(x.id));
 
 /* Qué reglas empeoran si se aplica una reparación (caso F-R17 de docs/06 §8).
 
@@ -154,9 +170,17 @@ export function reglasQueEmpeoran(antes: Contexto, despues: Contexto): Hallazgo[
 
   const gravedad: Record<Severidad, number> = { listo: 0, informa: 1, advierte: 2, bloquea: 3 };
   const antesPorId = new Map(previo.hallazgos.map((h) => [h.id, h]));
+  /* Lo que no se podía revisar con el mapa en metros no lo empeora reproyectar: ya
+     estaba, y recién ahora se ve. L09 es la excepción y es real: el límite estaba en
+     los mismos metros y deja de coincidir (D-257). */
+  const sinRevisar = new Set(
+    previo.noVerificables.filter((x) => x.motivo === 'falta-wgs84' && x.id !== 'L09').map((x) => x.id),
+  );
 
   return nuevo.hallazgos.filter((h) => {
     if (h.id.startsWith('no-verificable')) return false;
+    // la regla son los tres primeros: «G07b» y «A03#2» son de G07 y de A03
+    if (sinRevisar.has(h.id.slice(0, 3))) return false;
     const viejo = antesPorId.get(h.id);
     const nivelViejo = viejo ? gravedad[viejo.sev] : 0;
     return gravedad[h.sev] > nivelViejo;
@@ -166,20 +190,23 @@ export function reglasQueEmpeoran(antes: Contexto, despues: Contexto): Hallazgo[
 export const porConfirmar = (h: readonly Hallazgo[], confirmadas: ReadonlySet<string>) =>
   h.filter((x) => x.seConfirma && !confirmadas.has(x.id));
 
-/** Para el informe: qué se revisó, qué no se pudo y qué salió bien. */
+/** Para el informe: qué se revisó, qué no se pudo y qué salió bien.
+
+    Cada regla cuenta una sola vez, para que las tres sumen las revisadas. La que
+    encontró algo y además no pudo terminar va con las no evaluadas: contarla con las
+    otras diría que se miró todo (D-263). */
 export function resumenParaElInforme(a: Auditoria): {
   revisadas: number;
   conHallazgo: number;
   noVerificables: number;
   limpias: number;
 } {
-  const conHallazgo = new Set(
-    a.hallazgos.filter((h) => !h.id.startsWith('no-verificable')).map((h) => h.id),
-  );
+  const sinTerminar = new Set(a.noVerificables.map((x) => x.id));
+  const limpias = new Set(a.limpias);
   return {
     revisadas: a.reglasCorridas.length,
-    conHallazgo: conHallazgo.size,
-    noVerificables: a.noVerificables.length,
-    limpias: a.limpias.length,
+    conHallazgo: a.reglasCorridas.filter((id) => !sinTerminar.has(id) && !limpias.has(id)).length,
+    noVerificables: sinTerminar.size,
+    limpias: limpias.size,
   };
 }

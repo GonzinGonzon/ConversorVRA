@@ -12,10 +12,10 @@
 import { useRef, useState } from 'preact/hooks';
 import { Banda } from '../../ui/Banda';
 import { VistaPrevia, clasificar, cortesDe } from '../../ui/VistaPrevia';
-import { entero, hectareas } from '../../i18n/formato';
+import { decir, entero, hectareas } from '../../i18n/formato';
 import { huellaCorta } from '../../io/huella';
 import { hectareasPorDosis, resumirColumna } from '../../io/leer';
-import { cargarArchivos, cargarEjemplo } from '../cargar';
+import { cargarArchivos, cargarEjemplo, paraOtroArchivo } from '../cargar';
 import { productosDe } from '../auditoria';
 import { registrarDecision } from '../bitacora-app';
 import { PreguntaL02, RecuadroLimite, SinLimite } from '../../ui/LimiteDelLote';
@@ -23,7 +23,7 @@ import { describir, esWgs84, type Crs } from '../../io/prj';
 import type { Props } from './tipos';
 
 export function Archivo(props: Props) {
-  const { e, set, t } = props;
+  const { e, set, t, idioma } = props;
   const [arrastrando, setArrastrando] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
 
@@ -54,8 +54,8 @@ export function Archivo(props: Props) {
 
       {e.errorArchivo ? (
         <Banda sev="bloquea" rotulo={t('arcErrorT')}>
-          {e.errorArchivo.mensaje}
-          {e.errorArchivo.detalle ? <div>{e.errorArchivo.detalle}</div> : null}
+          {decir(e.errorArchivo.mensaje, t, idioma)}
+          {e.errorArchivo.detalle ? <div>{decir(e.errorArchivo.detalle, t, idioma)}</div> : null}
         </Banda>
       ) : null}
 
@@ -99,7 +99,10 @@ export function Archivo(props: Props) {
             multiple
             accept=".shp,.shx,.dbf,.prj,.cpg,.zip"
             class="solo-lectores"
-            onChange={(ev) => desdeInput(ev.currentTarget.files)}
+            onChange={(ev) => {
+              desdeInput(ev.currentTarget.files);
+              ev.currentTarget.value = ''; // si no, volver a elegir el mismo no avisa
+            }}
           />
           <p class="apoyo">{t('dropHint')}</p>
         </div>
@@ -132,7 +135,7 @@ function Leido({ e, set, t, idioma }: Props) {
         <table class="datos">
           <tbody>
             <Fila k={t('fFormat')} v={`Shapefile · ${l.conjunto.base}`} />
-            <Fila k={t('fCrs')} v={l.crsTexto} />
+            <Fila k={t('fCrs')} v={decir(l.crsTexto, t, idioma)} />
             <Fila k={t('fRegs')} v={entero(l.shp.registros.length, idioma)} />
             <Fila k={t('fCols')} v={entero(l.dbf.campos.length, idioma)} />
             <Fila k={t('fArea')} v={`${hectareas(l.hectareasTotales, idioma)} ha`} />
@@ -168,7 +171,9 @@ function Leido({ e, set, t, idioma }: Props) {
         <div class="fila">
           <button
             type="button"
-            onClick={() => set({ lectura: null, errorArchivo: null, crsDeclarado: null })}
+            onClick={() =>
+              set({ ...paraOtroArchivo(e), lectura: null, errorArchivo: null, crsDeclarado: null })
+            }
           >
             {t('changeFile')}
           </button>
@@ -181,8 +186,8 @@ function Leido({ e, set, t, idioma }: Props) {
         <section>
           <h2>{t('arcAvisosT')}</h2>
           <ul class="avisos">
-            {l.avisos.map((a) => (
-              <li key={a}>{a}</li>
+            {l.avisos.map((a, i) => (
+              <li key={i}>{decir(a, t, idioma)}</li>
             ))}
           </ul>
         </section>
@@ -199,7 +204,7 @@ function Leido({ e, set, t, idioma }: Props) {
           <ul class="avisos">
             {l.problemas.slice(0, 12).map((p, i) => (
               <li key={i}>
-                #{p.registro}: {p.detalle}
+                #{p.registro}: {decir(p.detalle, t, idioma)}
               </li>
             ))}
           </ul>
@@ -301,8 +306,10 @@ function DeclararCrs({ e, set, t }: Pick<Props, 'e' | 'set' | 't'>) {
    el contorno se dibuja igual: verlo en el mapa es justo lo que ayuda a contestar
    la pregunta. Los huecos ya son exclusiones sin preguntar. */
 function capasDelLimite(l: Extract<Props['e']['limite'], { clase: 'cargado' }>) {
-  if (l.respuesta) return { lotes: l.lotes, exclusiones: l.exclusiones };
+  const crs = l.leido.crs;
+  if (l.respuesta) return { lotes: l.lotes, exclusiones: l.exclusiones, crs };
   return {
+    crs,
     lotes: l.leido.poligonos,
     exclusiones: l.leido.poligonos.flatMap((p) =>
       p.huecos.map((h) => ({ n: p.n, exterior: h, huecos: [], nombre: p.nombre })),

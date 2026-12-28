@@ -431,7 +431,7 @@ describe('el distanciamiento se pregunta cuando hace falta', () => {
 
 /* ==================== lo que se pierde al redondear ==================== */
 
-describe('el redondeo a dos decimales se dice, no se esconde', () => {
+describe('lo que se pierde al redondear se dice, no se esconde', () => {
   const perdidaDe = async (e: Estado) => {
     const r = aplicar('convertir-unidad', mapaDe1(e.lectura!), entornoDe(e));
     const antes = productosDe(e)[0];
@@ -444,19 +444,20 @@ describe('el redondeo a dos decimales se dice, no se esconde', () => {
   };
 
   it('con dosis de siembra de verdad, el total no se mueve', async () => {
-    // 300.000 sem/ha con 52 cm son 15,6 sem/m: entran justos en dos decimales
+    // 300.000 sem/ha con 52 cm son 15,6 sem/m: entran justos
     const p = await perdidaDe(await estado({ unidad: 'sem/ha' }));
     expect(Math.abs(p!.relativo)).toBeLessThan(CONFIG.toleranciaTecnica);
   });
 
-  it('con dosis demasiado chicas para dos decimales, se pierde todo y se puede ver', async () => {
-    /* 6 sem/ha con 52 cm son 0,00031 sem/m, que escritos con dos decimales son
-       cero. La app no lo impide —el archivo se escribe con dos decimales igual—,
-       pero tiene que poder decir cuánto se perdió. */
+  it('una dosis chica se escribe con más decimales en vez de perderse', async () => {
+    // 6 sem/ha con 52 cm son 0,000312 sem/m: con dos decimales fijos eran cero (D-264)
     const e = await estado({ unidad: 'sem/ha', lectura: await archivo([6, 9, 12]) });
-    const p = await perdidaDe(e);
-    expect(p?.despues).toBe(0);
-    expect(p?.relativo).toBe(-1);
+    expect(Math.abs((await perdidaDe(e))!.relativo)).toBeLessThan(0.005);
+  });
+
+  it('si no entra ni con seis decimales, se puede ver cuánto se perdió', async () => {
+    const e = await estado({ unidad: 'sem/ha', lectura: await archivo([0.01, 0.02, 0.03]) });
+    expect(Math.abs((await perdidaDe(e))!.relativo)).toBeGreaterThan(0.05);
   });
 
   it('sin conversión no hay pérdida que medir', async () => {

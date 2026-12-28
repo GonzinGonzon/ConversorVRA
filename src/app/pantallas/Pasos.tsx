@@ -17,9 +17,12 @@ import {
   type Rotura,
 } from '../../engine/bitacora';
 import { CLAVE_TIPO, registrarDecision } from '../bitacora-app';
-import { paraOtroEquipo } from '../flujo';
+import { DONDE_SE_RESUELVE, paraOtroEquipo, paraOtroTrabajo } from '../flujo';
+import { frenanElLimite, puertaDeSalida } from '../puerta';
+import type { Paso } from '../flujo';
+import type { Clave } from '../../i18n/index';
 import { CLAVE_SELLO, CLAVE_SELLO_DESC, Sello } from '../../ui/Sello';
-import { CLAVE_CAMPO } from '../../report/etiquetas';
+import { CLAVE_CAMPO, sobreLegible } from '../../report/etiquetas';
 import { huellaDePerfil, selloVisible } from '../../profiles/verificacion';
 import { nombreDeLaPropuesta, propuestaComoMarkdown } from '../../profiles/propuesta';
 import { cobertura } from '../../engine/cobertura';
@@ -27,6 +30,7 @@ import { CORREO_DE_REPORTES } from '../../config/espinal';
 import { ESPINAL } from '../../config/espinal';
 import { Afuera } from '../../ui/Afuera';
 import {
+  decir,
   dosis as fDosis,
   entero,
   factor as fFactor,
@@ -37,7 +41,7 @@ import {
 } from '../../i18n/formato';
 import {
   auditoriaDe,
-  bloqueos,
+  hectareasActuales,
   mapaDeTrabajo,
   perfilDe,
   poligonosActuales,
@@ -46,20 +50,20 @@ import {
   haceFaltaElSurco,
   productosDe,
   productosDeclaradosDe,
+  dosisMinima,
   resumenDeColumna,
-  resumenDosis,
-  totalDeProducto,
+  repartoDe,
   totalDeProductoDe,
 } from '../auditoria';
 import type { Producto } from '../../engine/contexto';
 import { nombreDe, perfilesPorTipo } from '../../profiles/cargar';
-import { hectareasPorDosis } from '../../io/leer';
 import { revisarGeometria } from '../../io/geometria';
 import { clasificar, cortesDe, VistaPrevia } from '../../ui/VistaPrevia';
 import { EquipoPropio } from './EquipoPropio';
 import { CONFIG, NOMBRE, VERSION } from '../../config/app';
 import {
   baseDe,
+  CLAVE_TAREA,
   esPorDistancia,
   unidadesDe,
   type Operacion,
@@ -73,13 +77,8 @@ const claveDelTotal = (op: Operacion, clase: 'mezcla' | 'producto') => {
   return clase === 'mezcla' ? ('bTotMix' as const) : ('bTotProd' as const);
 };
 
-/** Nombre de cada operación, para agrupar las unidades. */
-const CLAVE_OPERACION: Record<Operacion, 'uPulv' | 'uFert' | 'uSiembra'> = {
-  pulverizacion: 'uPulv',
-  fertilizacion: 'uFert',
-  siembra: 'uSiembra',
-};
-import type { Idioma } from '../../i18n/index';
+import { dichoDe } from '../../i18n/error';
+import type { Dicho, Idioma } from '../../i18n/index';
 import type { Props, T } from './tipos';
 
 function Fila({ k, v }: { k: string; v: string }) {
@@ -135,9 +134,7 @@ export function Equipo(props: Props) {
               key={id}
               type="button"
               aria-pressed={e.tipo === id}
-              onClick={() =>
-                set({ tipo: id, equipo: null, firmware: '', mapa: null, aplicadas: [], conversion: null })
-              }
+              onClick={() => set({ tipo: id, equipo: null, firmware: '' })}
             >
               {t(clave)}
             </button>
@@ -161,19 +158,15 @@ export function Equipo(props: Props) {
                 aria-pressed={e.tarea === op}
                 onClick={() =>
                   /* Cambiar de tarea cambia las unidades que se ofrecen, así que la
-                     unidad vuelve a la primera de la tarea nueva y se cae la
-                     conversión, igual que al cambiar de equipo. */
+                     unidad vuelve a la primera de la tarea nueva. */
                   set({
                     tarea: op,
                     unidad: unidadesDe(op)[0]?.id ?? 'L/ha',
                     ...(op === 'pulverizacion' ? {} : { clase: 'producto' as const }),
-                    mapa: null,
-                    aplicadas: [],
-                    conversion: null,
                   })
                 }
               >
-                {t(CLAVE_OPERACION[op])}
+                {t(CLAVE_TAREA[op])}
               </button>
             ))}
           </div>
@@ -199,11 +192,7 @@ export function Equipo(props: Props) {
                   type="button"
                   class="tarjeta"
                   aria-pressed={e.equipo === x.id}
-                  onClick={() =>
-                    /* Cambiar de equipo da de baja la conversión de unidad junto con el
-                       mapa: la conversión iba a la unidad del equipo anterior. */
-                    set({ equipo: x.id, firmware: '', mapa: null, aplicadas: [], conversion: null })
-                  }
+                  onClick={() => set({ equipo: x.id, firmware: '' })}
                 >
                   <h3>{nombreDe(x)}</h3>
                   <Sello
@@ -461,27 +450,11 @@ function CamposDeProducto({
 }) {
   /* El primer producto vive en los campos sueltos del estado y el segundo entero
      en `producto2`. Acá se unifica, así los controles no saben la diferencia. */
-  /* Cambiar la unidad o el distanciamiento del primer producto da de baja la
-     conversión y el mapa de trabajo: el factor con el que se multiplicaron las
-     dosis salía justo de esos dos datos, así que con otro valor deja de valer.
-     Dejar las dosis multiplicadas sería el error silencioso que la conversión vino
-     a evitar. Sin conversión aplicada no se toca nada. */
-  const invalida =
-    i === 0 && e.conversion !== null
-      ? (cambio: Partial<Producto>) =>
-          cambio.unidad !== undefined || cambio.distanciaSurco !== undefined
-      : () => false;
-
   const cambiar = (cambio: Partial<Producto>) =>
-    set(
-      i === 0
-        ? invalida(cambio)
-          ? { ...cambio, conversion: null, mapa: null, aplicadas: [] }
-          : cambio
-        : { producto2: { ...p, ...cambio } },
-    );
+    set(i === 0 ? cambio : { producto2: { ...p, ...cambio } });
 
   const resumen = resumenDeColumna(e, p.columna);
+  const minima = dosisMinima(e, p.columna);
   const sufijo = i === 0 ? '' : `#${i + 1}`;
 
   return (
@@ -508,8 +481,10 @@ function CamposDeProducto({
         </select>
         {resumen ? (
           <span class="apoyo">
-            {t('colNote')} {entero(resumen.distintos.length, idioma)} · {entero(resumen.vacios, idioma)}{' '}
-            {t('zUndef').toLowerCase()}
+            {t('colNote', {
+              n: entero(resumen.distintos.length, idioma),
+              v: entero(resumen.vacios, idioma),
+            })}
           </span>
         ) : null}
       </label>
@@ -604,7 +579,7 @@ function CamposDeProducto({
             [
               [null, 'zUndef'],
               [0, 'zZero'],
-              [6, 'zMin'],
+              ...(minima === null ? [] : ([[minima, 'zMin']] as const)),
             ] as const
           ).map(([v, clave]) => (
             <button
@@ -622,7 +597,7 @@ function CamposDeProducto({
                 }
               }}
             >
-              {t(clave)}
+              {clave === 'zMin' && v !== null ? `${t(clave)} · ${fDosis(v, idioma)} ${p.unidad}` : t(clave)}
             </button>
           ))}
         </div>
@@ -673,7 +648,7 @@ function CamposDeProducto({
         </label>
       </fieldset>
 
-      <Balance e={e} t={t} idioma={idioma} p={p} i={i} />
+      <Balance e={e} t={t} idioma={idioma} i={i} />
     </section>
   );
 }
@@ -682,20 +657,19 @@ function Balance({
   e,
   t,
   idioma,
-  p,
   i,
 }: {
   e: Props['e'];
   t: Props['t'];
   idioma: Props['idioma'];
-  p: Producto;
   i: number;
 }) {
-  const l = e.lectura;
-  const resumen = resumenDeColumna(e, p.columna);
-  if (!l || !resumen) return null;
+  /* Todo del mapa de trabajo y en su unidad: con una reparación puesta, la superficie
+     salía del archivo original y el total del mapa reparado (D-266). */
+  const p = productosDe(e)[i];
+  if (!p || !resumenDeColumna(e, p.columna)) return null;
 
-  const porDosis = hectareasPorDosis(l, resumen);
+  const porDosis = repartoDe(e, i);
   const calculado = totalDeProductoDe(e, i);
   const base = baseDe(p.unidad);
   const hectareasConDosis = porDosis.reduce((a, b) => a + b.hectareas, 0);
@@ -779,11 +753,13 @@ export function Revision({ e, set, t, ir, idioma }: Props) {
   /* Toda confirmación queda en la bitácora, con o sin modo experto (docs/01 §13).
      También queda la que se deshace: la bitácora no se edita, se agrega. */
   const confirmar = (id: string, rotulo: string) => {
-    const s = new Set(e.confirmadas);
-    const desconfirmando = s.has(id);
-    if (desconfirmando) s.delete(id);
-    else s.add(id);
-    set({ confirmadas: s });
+    const desconfirmando = e.confirmadas.has(id);
+    set((v) => {
+      const s = new Set(v.confirmadas);
+      if (desconfirmando) s.delete(id);
+      else s.add(id);
+      return { confirmadas: s };
+    });
     /* Dar de baja una confirmación tiene su propio tipo, como deshacer una
        reparación. Antes era una `confirmacion` con el detalle «— Entendido», que
        es el rótulo del botón y no lo que pasó: leída después parecía una
@@ -836,7 +812,7 @@ export function Revision({ e, set, t, ir, idioma }: Props) {
               </button>
             ) : null}
             {h.resolverEn && h.resolverCon ? (
-              <button type="button" onClick={() => ir(h.resolverEn as 'datos' | 'reparaciones')}>
+              <button type="button" onClick={() => h.resolverEn && ir(DONDE_SE_RESUELVE[h.resolverEn])}>
                 {t(h.resolverCon)}
               </button>
             ) : null}
@@ -916,11 +892,27 @@ export function Revision({ e, set, t, ir, idioma }: Props) {
 
 /* --- 6 Exportar --- */
 export function Exportar({ e, set, t, idioma, ir }: Props) {
-  const { hallazgos: lista } = auditoriaDe(e);
-  const sinBloqueos = bloqueos(lista).length === 0;
-  const todoConfirmado = porConfirmar(lista, e.confirmadas).length === 0;
+  /* Con una cuenta en curso la lista está incompleta: ni los bloqueos ni las
+     advertencias se dan por resueltos, y no se exporta. Frenar el botón de avanzar no
+     alcanzaba, porque acá también se llega por la barra de pasos (D-261). */
+  const puerta = puertaDeSalida(e);
+  const sinBloqueos = !puerta.calculando && puerta.frenan.length === 0;
+  const todoConfirmado = !puerta.calculando && puerta.faltaConfirmar.length === 0;
+  /** Lo primero que falta, y adónde ir a resolverlo. */
+  const falta: { porque: Clave; ir?: [Paso, Clave] } | null = puerta.calculando
+    ? { porque: 'h7' }
+    : puerta.faltaElEquipo
+      ? { porque: 'x.faltaEquipo', ir: ['equipo', 'x.irAlEquipo'] }
+      : puerta.faltaElArchivo
+        ? { porque: 'x.faltaArchivo', ir: ['archivo', 'x.irAlArchivo'] }
+        : !sinBloqueos
+          ? { porque: 'x.faltaBloqueo', ir: ['reparaciones', 'seeRep'] }
+          : !todoConfirmado
+            ? { porque: 'x.faltaConfirmar', ir: ['revision', 'x.irAConfirmar'] }
+            : null;
+  const delLimite = frenanElLimite(e);
   const [trabajando, setTrabajando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Dicho | null>(null);
 
   const destinos = [
     ['usb', 'dUsb'],
@@ -942,7 +934,7 @@ export function Exportar({ e, set, t, idioma, ir }: Props) {
          Dos corridas darían los mismos bytes, pero no hay por qué recalcularlos. */
       const salida = e.salida ?? (await generarSalida(e, t, idioma, new Date()));
       if (!salida) {
-        setError(t('x.errorT'));
+        setError({ clave: 'x.errorT' });
         return;
       }
       const entrega = await entregar(e.destino, {
@@ -950,9 +942,14 @@ export function Exportar({ e, set, t, idioma, ir }: Props) {
         base: salida.exportacion.base,
         fecha: new Date(salida.informe.generadoEl),
       });
-      set({ salida, entrega, exportado: entrega.clase !== 'cancelado' });
+      set({
+        salida,
+        entrega,
+        // un pendrive lleno no es una exportación hecha: el cierre no se habilita
+        exportado: entrega.clase !== 'cancelado' && entrega.clase !== 'error',
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(dichoDe(err).mensaje);
     } finally {
       setTrabajando(false);
     }
@@ -1018,7 +1015,16 @@ export function Exportar({ e, set, t, idioma, ir }: Props) {
           apaga sobre todo cuando no coincide con la prescripción y la persona
           prefiere llevar la receta sola antes que un contorno que miente
           (Gon, 21-12-2026). */}
-      {e.limite.clase === 'cargado' && e.limite.respuesta ? (
+      {delLimite.length > 0 ? (
+        <Banda sev="advierte" rotulo={t('x.limiteNoSaleT')}>
+          {t('x.limiteNoSaleD', { v: delLimite.map((h) => t(h.titulo)).join(' · ') })}
+          <div class="fila">
+            <button type="button" onClick={() => ir('revision')}>
+              {t('x.irAlLimite')}
+            </button>
+          </div>
+        </Banda>
+      ) : e.limite.clase === 'cargado' && e.limite.respuesta ? (
         <section class="tarjeta">
           <h3>{t('limSalidaT')}</h3>
           <p>
@@ -1034,9 +1040,7 @@ export function Exportar({ e, set, t, idioma, ir }: Props) {
                   void registrarDecision(e, set, {
                     tipo: 'valor-declarado',
                     sobre: 'limite',
-                    detalle: puesto
-                      ? 'El límite del lote va en la exportación.'
-                      : 'El límite del lote NO va en la exportación, por decisión de la persona.',
+                    detalle: t(puesto ? 'log.limiteSalidaSi' : 'log.limiteSalidaNo'),
                   });
                 }}
               />{' '}
@@ -1076,11 +1080,13 @@ export function Exportar({ e, set, t, idioma, ir }: Props) {
         </div>
       </section>
 
+      <SalidaVencida e={e} t={t} />
+
       <div class="fila">
         <button
           type="button"
           data-primario
-          disabled={!sinBloqueos || !todoConfirmado || trabajando}
+          disabled={!puerta.puede || trabajando}
           onClick={() => void exportar()}
         >
           {e.exportado ? t('x.deNuevo') : t('exportBtn')}
@@ -1093,23 +1099,21 @@ export function Exportar({ e, set, t, idioma, ir }: Props) {
         {/* El botón gris decía por qué en una lista de puertas arriba de todo, a
             dos pantallazos del botón, y la advertencia se confirma dos pasos atrás.
             Acá va el motivo y el camino, como ya hacen los demás pasos. */}
-        {!trabajando && (!sinBloqueos || !todoConfirmado) ? (
+        {!trabajando && falta ? (
           <p class="motivo">
-            {t(!sinBloqueos ? 'x.faltaBloqueo' : 'x.faltaConfirmar')}{' '}
-            <button
-              type="button"
-              class="enlace"
-              onClick={() => ir(!sinBloqueos ? 'reparaciones' : 'revision')}
-            >
-              {t(!sinBloqueos ? 'seeRep' : 'x.irAConfirmar')}
-            </button>
+            {t(falta.porque)}{' '}
+            {falta.ir ? (
+              <button type="button" class="enlace" onClick={() => falta.ir && ir(falta.ir[0])}>
+                {t(falta.ir[1])}
+              </button>
+            ) : null}
           </p>
         ) : null}
       </div>
 
       {error ? (
         <Banda sev="bloquea" rotulo={t('x.errorT')}>
-          {error}
+          {decir(error, t, idioma)}
         </Banda>
       ) : null}
 
@@ -1118,6 +1122,16 @@ export function Exportar({ e, set, t, idioma, ir }: Props) {
       {e.salida ? <Generado s={e.salida} t={t} idioma={idioma} /> : null}
     </>
   );
+}
+
+/** Se exportó y después cambió algo. Se dice, y no se borra callado: la persona
+    puede tener los archivos de antes en el pendrive (D-260). */
+function SalidaVencida({ e, t }: { e: Props['e']; t: T }) {
+  return e.salidaVencida ? (
+    <Banda sev="advierte" rotulo={t('x.vencidaT')}>
+      {t('x.vencidaD')}
+    </Banda>
+  ) : null;
 }
 
 /** Qué pasó con la entrega, dicho sin adornos y en el idioma elegido. */
@@ -1175,8 +1189,8 @@ function Generado({ s, t, idioma }: { s: Salida; t: T; idioma: Idioma }) {
         <section>
           <h2>{t('x.ajustesT')}</h2>
           <ul>
-            {s.exportacion.ajustes.map((a) => (
-              <li key={a}>{a}</li>
+            {s.exportacion.ajustes.map((a, i) => (
+              <li key={i}>{decir(a, t, idioma)}</li>
             ))}
           </ul>
         </section>
@@ -1221,7 +1235,6 @@ const Puerta = ({ ok, texto, pendiente }: { ok: boolean; texto: string; pendient
 export function Cierre({ e, t, ir, idioma, set }: Props) {
   const eq = perfilDe(e);
   const decisiones = e.bitacora.length;
-  const producto = totalDeProducto(e);
 
   /** Empezar de nuevo para otro equipo, con el mismo archivo. */
   const otroEquipo = async () => {
@@ -1234,7 +1247,7 @@ export function Cierre({ e, t, ir, idioma, set }: Props) {
     });
     /* Qué se conserva y qué se reinicia está en `flujo.ts`, con el resto de las
        reglas del flujo, y tiene su propia prueba. */
-    set(paraOtroEquipo());
+    set(paraOtroEquipo(e));
     ir('equipo');
   };
 
@@ -1250,15 +1263,21 @@ export function Cierre({ e, t, ir, idioma, set }: Props) {
           <tbody>
             <Fila k={t('sumEq')} v={eq ? nombreDe(eq) : '—'} />
             <Fila k={t('sumPoly')} v={entero(poligonosActuales(e), idioma)} />
-            <Fila k={t('sumHa')} v={`${hectareas(e.lectura?.hectareasTotales ?? 0, idioma)} ha`} />
-            <Fila
-              k={t('sumProd')}
-              v={
-                producto === null
-                  ? t('sinTotal')
-                  : `${entero(Math.round(producto), idioma)} ${baseDe(productosDe(e)[0].unidad)}`
-              }
-            />
+            <Fila k={t('sumHa')} v={`${hectareas(hectareasActuales(e), idioma)} ha`} />
+            {productosDe(e).map((p, i, todos) => {
+              const total = totalDeProductoDe(e, i);
+              return (
+                <Fila
+                  key={p.columna}
+                  k={todos.length > 1 ? `${t('sumProd')} · ${p.columna}` : t('sumProd')}
+                  v={
+                    total === null
+                      ? t('sinTotal')
+                      : `${entero(Math.round(total), idioma)} ${baseDe(p.unidad)}`
+                  }
+                />
+              );
+            })}
             <Fila k={t('sumDec')} v={entero(decisiones, idioma)} />
           </tbody>
         </table>
@@ -1320,31 +1339,7 @@ export function Cierre({ e, t, ir, idioma, set }: Props) {
         <button
           type="button"
           onClick={() => {
-            set({
-              equipo: null,
-              tipo: null,
-              firmware: '',
-              lectura: null,
-              mapa: null,
-              aplicadas: [],
-              conversion: null,
-              salteados: new Set(),
-              distanciaSurco: null,
-              incremento: null,
-              bitacora: [],
-              errorArchivo: null,
-              crsDeclarado: null,
-              confirmadas: new Set(),
-              justificacion: '',
-              exportado: false,
-              salida: null,
-              entrega: null,
-              totalEsperado: null,
-              marbeteMinimo: null,
-              marbeteMaximo: null,
-              fueraDeZona: null,
-              alcanzado: 0,
-            });
+            set(paraOtroTrabajo(e));
             ir('inicio');
           }}
         >
@@ -1389,20 +1384,26 @@ function Bitacora({ e, t, idioma }: { e: Props['e']; t: Props['t']; idioma: Prop
                 : t('logCadenaRota', { n: roturas[0]?.n ?? 0 })}
           </p>
           <ol class="entradas">
-            {e.bitacora.map((entrada) => (
-              <li key={entrada.n}>
-                <strong>{t(CLAVE_TIPO[entrada.tipo])}</strong> · {entrada.sobre}
-                <div class="apoyo">
-                  {entrada.detalle}
-                  {entrada.justificacion ? ` — «${entrada.justificacion}»` : ''}
-                </div>
-                <div class="apoyo cifra">
-                  {fechaHora(entrada.fechaHora, idioma)} ·{' '}
-                  {t(entrada.modo === 'experto' ? 'logModoExperto' : 'logModoNormal')}
-                  {entrada.modo === 'normal' ? ` · ${t('log.auto')}` : ''}
-                </div>
-              </li>
-            ))}
+            {e.bitacora.map((entrada) => {
+              const sobre = sobreLegible(entrada.sobre, t);
+              /* El detalle de una reparación suele ser su nombre, que ya está en el
+                 renglón de arriba: escribirlo dos veces no agrega nada. */
+              const resto = [
+                entrada.detalle === sobre ? '' : entrada.detalle,
+                entrada.justificacion ? `«${entrada.justificacion}»` : '',
+              ].filter(Boolean);
+              return (
+                <li key={entrada.n}>
+                  <strong>{t(CLAVE_TIPO[entrada.tipo])}</strong> · {sobre}
+                  {resto.length > 0 ? <div class="apoyo">{resto.join(' — ')}</div> : null}
+                  <div class="apoyo cifra">
+                    {fechaHora(entrada.fechaHora, idioma)} ·{' '}
+                    {t(entrada.modo === 'experto' ? 'logModoExperto' : 'logModoNormal')}
+                    {entrada.modo === 'normal' ? ` · ${t('log.auto')}` : ''}
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         </>
       )}
@@ -1423,6 +1424,7 @@ function Informes({ e, t, idioma }: { e: Props['e']; t: Props['t']; idioma: Idio
 
   return (
     <>
+      <SalidaVencida e={e} t={t} />
       <div class="fila">
         <button type="button" data-primario disabled={!s} onClick={() => bajarInforme('pdf')}>
           {t('pdf')}
@@ -1603,8 +1605,8 @@ function MapaDelHallazgo({
       ? revisarGeometria(mapa.registros).flatMap((p) => (p.punto ? [p.punto] : []))
       : [];
 
-  const resumen = resumenDosis(e);
-  const { cortes, metodo } = cortesDe(resumen?.distintos ?? []);
+  const porDosis = repartoDe(e);
+  const { cortes, metodo } = cortesDe(porDosis.map((d) => d.dosis));
   // el mapa de un hallazgo pinta la rampa del primer producto
   const clases = clasificar(
     mapa.dosis.map((d) => d[0] ?? null),
@@ -1618,16 +1620,23 @@ function MapaDelHallazgo({
       <VistaPrevia
         lectura={l}
         registros={mapa.registros}
+        crs={mapa.crs}
         clases={clases}
-        porDosis={resumen ? hectareasPorDosis(l, resumen) : []}
-        unidad={e.unidad}
+        porDosis={porDosis}
+        unidad={productosDe(e)[0].unidad}
         metodo={metodo}
         marcados={marcados}
         {...(puntos.length > 0 ? { puntos } : {})}
         t={t}
         idioma={idioma}
         {...(e.limite.clase === 'cargado' && e.limite.respuesta
-          ? { limite: { lotes: e.limite.lotes, exclusiones: e.limite.exclusiones } }
+          ? {
+              limite: {
+                lotes: e.limite.lotes,
+                exclusiones: e.limite.exclusiones,
+                crs: e.limite.leido.crs,
+              },
+            }
           : {})}
       />
       <p class="apoyo">

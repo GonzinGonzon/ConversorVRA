@@ -22,6 +22,8 @@
 import type { Lectura } from '../io/leer';
 import { resumirColumna } from '../io/leer';
 import { epsgDe } from '../io/prj';
+import { decirDato } from '../i18n/formato';
+import type { Mensaje } from '../i18n/index';
 import { clasificarPorContencion } from '../io/limite/contencion';
 import type { Fuente, Perfil, TipoEquipo } from './esquema';
 
@@ -33,7 +35,7 @@ export type Observado = {
   /** Código EPSG, si el `.prj` lo declara. `null` = no lo dice, y no se deduce. */
   epsg: number | null;
   /** Cómo describe la app el sistema de coordenadas, para mostrarlo. */
-  crsTexto: string;
+  crsTexto: Mensaje;
   /** La columna de dosis que eligió la persona, tal cual se llama en el archivo. */
   columnaDosis: string;
   /** El archivo trae al menos un registro con dos partes separadas. */
@@ -149,7 +151,7 @@ export function notaDeLaFuente(o: Observado): string {
     `${o.partes} partes`,
     `${o.vertices} vértices`,
     `columna «${o.columnaDosis}»`,
-    o.crsTexto,
+    decirDato(o.crsTexto),
     o.traeMultiparte ? 'con multiparte' : 'sin multiparte',
     o.traeHuecos ? 'con huecos' : 'sin huecos',
     o.traeCero ? 'con dosis en cero' : 'sin dosis en cero',

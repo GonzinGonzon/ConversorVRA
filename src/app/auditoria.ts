@@ -13,7 +13,7 @@ import type { Contexto, Producto } from '../engine/contexto';
 import { CONFIG } from '../config/app';
 import { perfilPorId } from '../profiles/cargar';
 import type { Perfil } from '../profiles/esquema';
-import { sePuedeReproyectar } from '../io/datums';
+import { enMetros, sePuedeReproyectar } from '../io/a-wgs84';
 import {
   dosisConvertida,
   esPorDistancia,
@@ -21,9 +21,9 @@ import {
   sePuedeConvertir,
 } from '../config/unidades';
 import { resumirColumna, type Lectura } from '../io/leer';
-import { mapaDe, medir, type Mapa } from '../engine/mapa';
+import { delProducto, mapaDe, medir, type Mapa } from '../engine/mapa';
 import type { Entorno } from '../engine/reparaciones';
-import { generacionDeSolapes, solapesDe } from './solapes';
+import { generacionDeSolapes, solapesDe, type Busqueda } from './solapes';
 import { generacionDeMedicion, medicionDe, type Medicion } from './limite-medido';
 import type { Estado } from './flujo';
 
@@ -143,6 +143,12 @@ export function resumenDeColumna(e: Estado, columna: string) {
   return resumirColumna(e.lectura, columna);
 }
 
+/** La dosis más baja de la columna que no sea cero: la «mínima» fuera de zona. */
+export function dosisMinima(e: Estado, columna: string): number | null {
+  const conProducto = (resumenDeColumna(e, columna)?.distintos ?? []).filter((d) => d > 0);
+  return conProducto.length > 0 ? Math.min(...conProducto) : null;
+}
+
 /** ¿Hace falta el distanciamiento entre surcos?
 
     En dos casos, y el segundo no era obvio: cuando la dosis del archivo está por
@@ -216,6 +222,7 @@ function armarContexto(e: Estado): Contexto | null {
   const mapa = mapaDeTrabajo(e);
   if (!mapa) return null;
   const productos = productosDe(e);
+  const busqueda = solapesDelEstado(e);
   return {
     lectura: e.lectura,
     mapa,
@@ -240,7 +247,8 @@ function armarContexto(e: Estado): Contexto | null {
        Se corta a aaaa-mm-dd en hora local, que es el día que la persona ve en su
        calendario; en UTC un trabajo de la tarde en San Luis ya sería mañana. */
     hoy: fechaLocal(new Date()),
-    solapes: solapesDelEstado(e),
+    solapes: busqueda?.solapes ?? null,
+    solapesSinComparar: busqueda?.sinComparar ?? [],
     umbralBalance: CONFIG.umbralBalance,
     excedenteTolerado: CONFIG.excedenteTolerado,
     superposicionMinima: CONFIG.superposicionMinima,
@@ -268,8 +276,12 @@ function armarContexto(e: Estado): Contexto | null {
    sabe». Al estado le llega `medida: null` en los dos casos, porque el estado solo
    guarda el resultado; cuál de los dos pasó lo dice `midiendoLimite`, que es lo
    que miran L04 a L07 para poner el motivo correcto. */
-function limiteMedidoContra(limite: Estado['limite'], mapa: Mapa): Estado['limite'] {
-  const m = medicionDelEstado(limite, mapa);
+function limiteMedidoContra(
+  limite: Estado['limite'],
+  mapa: Mapa,
+  deFondo = false,
+): Estado['limite'] {
+  const m = medicionDelEstado(limite, mapa, deFondo);
   if (m === 'nada-que-medir') return limite;
   return { ...(limite as Extract<Estado['limite'], { clase: 'cargado' }>), medida: m === 'calculando' ? null : m };
 }
@@ -281,8 +293,11 @@ const midiendoElLimite = (limite: Estado['limite'], mapa: Mapa): boolean =>
 function medicionDelEstado(
   limite: Estado['limite'],
   mapa: Mapa,
+  deFondo = false,
 ): Medicion | 'nada-que-medir' {
   if (limite.clase !== 'cargado' || !limite.respuesta) return 'nada-que-medir';
+  /* Con el mapa en metros no hay medición que valga (D-257). */
+  if (enMetros(mapa.crs)) return null;
   if (mapa.registros.length === 0) return null;
   if (limite.lotes.length === 0 && limite.exclusiones.length === 0) return null;
   return medicionDe(
@@ -291,6 +306,7 @@ function medicionDelEstado(
     limite.lotes,
     limite.exclusiones,
     mapa.registros.map((r) => r.numero),
+    deFondo,
   );
 }
 
@@ -304,22 +320,39 @@ function medicionDelEstado(
    Se pasa tal cual al contexto, porque G07 tiene que poder declararse no
    verificable en vez de limpia. Taparlo con `[]` sería dar por auditado lo que no
    se miró, que es exactamente lo que esta herramienta no puede hacer. */
-function solapesDelEstado(e: Estado) {
-  const mapa = mapaDeTrabajo(e);
-  if (!mapa || mapa.registros.length < 2) return [];
+const SIN_SOLAPES: Busqueda = { solapes: [], sinComparar: [] };
+
+function solapesDelEstado(
+  e: Estado,
+  mapa: Mapa | null = mapaDeTrabajo(e),
+  deFondo = false,
+): Busqueda | null {
+  if (!mapa || mapa.registros.length < 2) return SIN_SOLAPES;
+  /* En metros G07 no corre, así que este vacío no lo lee nadie. No se busca porque lo
+     que saliera quedaría guardado contra el archivo y valdría después, en grados. */
+  if (enMetros(mapa.crs)) return SIN_SOLAPES;
   return solapesDe(
     e.lectura as unknown as object | null,
     mapa.registros,
     mapa.dosis,
     mapa.registros.map((r) => r.numero),
+    deFondo,
   );
 }
 
 const VACIA: Auditoria = { hallazgos: [], noVerificables: [], limpias: [], reglasCorridas: [] };
 
+/* Una por contexto: la piden la pantalla, la puerta de salida y `conCambio`. */
+const auditadas = new WeakMap<Contexto, Auditoria>();
+
 export function auditoriaDe(e: Estado): Auditoria {
   const c = contextoDe(e);
-  return c ? auditar(c) : VACIA;
+  if (!c) return VACIA;
+  const ya = auditadas.get(c);
+  if (ya) return ya;
+  const a = auditar(c);
+  auditadas.set(c, a);
+  return a;
 }
 
 /* El entorno de las reparaciones se arma acá y no en la pantalla: así la pantalla
@@ -336,6 +369,8 @@ function solapesDeIgualDosis(e: Estado): { solapesIguales?: number } {
 
 export function entornoDe(e: Estado): Entorno {
   const cargado = e.limite.clase === 'cargado' ? e.limite : null;
+  /* El del ARCHIVO y no el del mapa: deshacer rehace todo desde el original, así que
+     hace falta aunque el mapa ya esté en WGS84. */
   const crs = e.lectura?.crs;
   return {
     perfil: perfilDe(e),
@@ -347,11 +382,10 @@ export function entornoDe(e: Estado): Entorno {
        devuelve el punto donde estaba: ofrecer la reparación sería ofrecer algo que
        no funciona, y la persona se llevaría el archivo creyendo que lo arregló
        (ADR 0003, D-150). */
-    ...(crs &&
-    (crs.clase === 'proyectado' || crs.clase === 'geografico') &&
-    sePuedeReproyectar(crs.wkt)
+    ...(crs && 'wkt' in crs && sePuedeReproyectar(crs, e.lectura?.caja ?? null)
       ? { wktOrigen: crs.wkt }
       : {}),
+    enMetros: enMetros(mapaDeTrabajo(e)?.crs),
     ...(cargado ? { lotes: cargado.lotes, exclusiones: cargado.exclusiones } : {}),
     ...solapesDeIgualDosis(e),
     ...conversionPendiente(e),
@@ -374,11 +408,25 @@ function conversionPendiente(e: Estado): Pick<Entorno, 'conversion'> {
 }
 
 /** El contexto que quedaría después de aplicar una reparación, para poder avisar
-    si hace saltar otra regla antes de confirmarla (F-R17). */
-export function contextoCon(e: Estado, mapa: Mapa): Contexto | null {
+    si hace saltar otra regla antes de confirmarla (F-R17).
+
+    `ocupaMas`: la reparación agranda figuras, así que puede encimarlas o sacarlas del
+    lote. Las demás recortan o juntan, y ahí vale lo que ya se sabía. Sin esto se
+    comparaba contra las superposiciones de antes y nunca empeoraba nada (D-266). La
+    cuenta corre de fondo, y si se aplica es la misma: no se repite. */
+export function contextoCon(e: Estado, mapa: Mapa, ocupaMas = false): Contexto | null {
   const c = contextoDe(e);
   if (!c) return null;
-  return { ...c, mapa, cifras: medir(mapa) };
+  const queda = { ...c, mapa, cifras: medir(mapa) };
+  if (!ocupaMas) return queda;
+  const busqueda = solapesDelEstado(e, mapa, true);
+  return {
+    ...queda,
+    solapes: busqueda?.solapes ?? null,
+    solapesSinComparar: busqueda?.sinComparar ?? [],
+    limite: limiteMedidoContra(e.limite, mapa, true),
+    midiendoLimite: medicionDelEstado(e.limite, mapa, true) === 'calculando',
+  };
 }
 
 /** El total que sale del archivo, en la unidad base (litros, kilos, semillas).
@@ -386,6 +434,20 @@ export function contextoCon(e: Estado, mapa: Mapa): Contexto | null {
 export function totalDeProducto(e: Estado): number | null {
   return totalDeProductoDe(e, 0);
 }
+
+/** Cuántas hectáreas lleva cada dosis en el mapa con el que se trabaja, de menor a
+    mayor. Antes las pantallas lo sacaban del archivo original: después de una
+    reparación mostraban la superficie vieja al lado del producto nuevo (D-266). */
+export function repartoDe(e: Estado, i = 0): { dosis: number; hectareas: number }[] {
+  const c = contextoDe(e);
+  if (!c) return [];
+  return [...delProducto(c.cifras, i).repartoDosis]
+    .map(([dosis, hectareas]) => ({ dosis, hectareas }))
+    .sort((a, b) => a.dosis - b.dosis);
+}
+
+/** Las hectáreas del mapa con el que se trabaja. */
+export const hectareasActuales = (e: Estado): number => contextoDe(e)?.cifras.hectareas ?? 0;
 
 /** El total de UN producto: cada uno tiene su unidad y su cuenta (D-130). */
 export function totalDeProductoDe(e: Estado, i: number): number | null {

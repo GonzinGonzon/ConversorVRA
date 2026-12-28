@@ -71,12 +71,18 @@ describe('mientras se mide, las reglas del límite no dan por revisado', () => {
   };
 
   for (const id of ['L04', 'L05', 'L06', 'L07']) {
-    it(`${id} dice «se está midiendo», no «falta L02»`, () => {
+    it(`${id} dice cuál de las tres cosas pasó: se está midiendo, falló, o falta contestar`, () => {
       const regla = REGLAS_LIMITE.find((r) => r.id === id)!;
       const midiendo = regla.evaluar({ ...base, midiendoLimite: true } as never);
-      const quieto = regla.evaluar({ ...base, midiendoLimite: false } as never);
+      const fallo = regla.evaluar({ ...base, midiendoLimite: false } as never);
+      const sinContestar = regla.evaluar({
+        ...base,
+        limite: { ...base.limite, respuesta: null, lotes: [] },
+        midiendoLimite: false,
+      } as never);
       expect(midiendo.noVerificables?.[0]?.motivo).toBe('limite-midiendose');
-      expect(quieto.noVerificables?.[0]?.motivo).toBe('falta-L02');
+      expect(fallo.noVerificables?.[0]?.motivo).toBe('limite-sin-medir');
+      expect(sinContestar.noVerificables?.[0]?.motivo).toBe('falta-L02');
     });
 
     it(`${id} no devuelve ningún hallazgo mientras se mide`, () => {

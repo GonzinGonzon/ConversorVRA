@@ -25,6 +25,7 @@ import {
   type PoligonoLimite,
 } from './modelo';
 import type { Anillo } from '../shp';
+import type { Mensaje } from '../../i18n/index';
 
 /** Elementos que apuntan afuera. Se cuentan y se ignoran, nunca se siguen. */
 const REMOTOS = ['NetworkLink', 'GroundOverlay', 'PhotoOverlay', 'ScreenOverlay', 'Icon', 'Link'];
@@ -32,7 +33,7 @@ const REMOTOS = ['NetworkLink', 'GroundOverlay', 'PhotoOverlay', 'ScreenOverlay'
 export type LecturaKml = {
   poligonos: PoligonoLimite[];
   ignorados: Ignorados;
-  avisos: string[];
+  avisos: Mensaje[];
   lineasCerradas: { nombre: string | null; anillo: Anillo; cerrado: boolean }[];
 };
 
@@ -73,26 +74,21 @@ function nombreCercano(el: Element): string | null {
 
 export function leerKml(texto: string, crearDocumento: (xml: string) => Document): LecturaKml {
   if (/<!DOCTYPE[^>]*\[/i.test(texto)) {
-    throw new ErrorDeLimite(
-      'El archivo declara entidades XML propias.',
-      'No se interpretan: un documento así puede apuntar a archivos del sistema. Exportalo de nuevo desde el programa que lo generó.',
-    );
+    throw new ErrorDeLimite({ clave: 'leeLim.entidades' }, { clave: 'leeLim.entidadesD' });
   }
 
   const doc = crearDocumento(texto);
   const error = doc.getElementsByTagName('parsererror')[0];
   if (error) {
-    throw new ErrorDeLimite(
-      'El archivo KML está mal formado.',
-      error.textContent?.trim().slice(0, 200) ?? '',
-    );
+    const crudo = error.textContent?.trim().slice(0, 200);
+    throw new ErrorDeLimite({ clave: 'leeLim.kmlRoto' }, crudo ? { crudo } : null);
   }
   if (doc.getElementsByTagName('Polygon').length === 0 && doc.getElementsByTagName('kml').length === 0) {
-    throw new ErrorDeLimite('El archivo no parece un KML.', 'No tiene la etiqueta <kml>.');
+    throw new ErrorDeLimite({ clave: 'leeLim.noKml' }, { clave: 'leeLim.noKmlD' });
   }
 
   const ignorados: Ignorados = { ...SIN_IGNORADOS };
-  const avisos: string[] = [];
+  const avisos: Mensaje[] = [];
 
   for (const etiqueta of REMOTOS) {
     // se cuentan, no se siguen: ni un pedido de red por el contenido de un archivo
@@ -153,7 +149,7 @@ export function leerKml(texto: string, crearDocumento: (xml: string) => Document
   }
 
   if (ignorados.remotos > 0) {
-    avisos.push(`Se ignoraron ${ignorados.remotos} elementos que apuntan a otros archivos.`);
+    avisos.push({ clave: 'leeLim.remotos', vars: { n: ignorados.remotos } });
   }
 
   return { poligonos, ignorados, avisos, lineasCerradas };
@@ -166,13 +162,13 @@ export function kmlDesdeKmz(datos: Uint8Array): string {
     contenido = unzipSync(datos);
   } catch (e) {
     throw new ErrorDeLimite(
-      'No se pudo abrir el .kmz.',
-      e instanceof Error ? e.message : 'archivo dañado',
+      { clave: 'leeLim.kmzRoto' },
+      { crudo: e instanceof Error ? e.message : String(e) },
     );
   }
   const nombres = Object.keys(contenido).filter((x) => x.toLowerCase().endsWith('.kml'));
   if (nombres.length === 0) {
-    throw new ErrorDeLimite('El .kmz no trae ningún .kml adentro.', '');
+    throw new ErrorDeLimite({ clave: 'leeLim.kmzSinKml' });
   }
   // por convención el principal es doc.kml; si no está, el primero por orden
   const elegido = nombres.find((x) => x.toLowerCase().endsWith('doc.kml')) ?? nombres.sort()[0]!;

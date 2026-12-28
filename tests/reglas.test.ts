@@ -89,6 +89,7 @@ function contexto(l: Lectura, extra: Partial<Contexto> = {}): Contexto {
     umbralBalance: CONFIG.umbralBalance,
     areaDeTrabajo: AREA,
     limite: { clase: 'no-cargado' },
+    solapesSinComparar: [],
     solapes: [],
     midiendoLimite: false,
     anchoDeTrabajo: null,
@@ -372,9 +373,11 @@ describe('P01 · dónde va el archivo', () => {
 });
 
 describe('P02 · largo del nombre', () => {
-  it('bloquea si el nombre se pasa del límite del equipo', async () => {
+  /* Informa y no bloquea: el archivo no sale con ese nombre. Al exportar se arma uno
+     nuevo y se acorta a lo que acepta el equipo (D-266). */
+  it('informa si el nombre se pasa del límite del equipo', async () => {
     const l = await lecturaSana({ base: 'un_nombre_larguisimo' });
-    expect(sevDe(contexto(l, { perfil: PERFIL_COMPLETO }), 'P02')).toBe('bloquea');
+    expect(sevDe(contexto(l, { perfil: PERFIL_COMPLETO }), 'P02')).toBe('informa');
   });
 
   it('pasa con un nombre corto', async () => {
@@ -384,23 +387,28 @@ describe('P02 · largo del nombre', () => {
 });
 
 describe('P03 · nombres de columna', () => {
-  it('bloquea si una columna pasa los 10 caracteres del .dbf', async () => {
+  /* Informa en los tres casos: al exportar, la columna de dosis se acorta y se escribe
+     con el nombre que espera el equipo. Bloquear dejaba sin salida a quien armó su
+     propio equipo: no hay ninguna reparación que renombre (D-266). */
+  it('informa si una columna pasa los 10 caracteres del .dbf', async () => {
     // el escritor no deja crear esos nombres, así que se arma el caso en el lector
     const l = await lecturaSana();
     const conLargo = {
       ...l,
       dbf: { ...l.dbf, campos: [...l.dbf.campos, { nombre: 'dosis_aplicada', tipo: 'N', largo: 9, decimales: 2 }] },
     };
-    expect(sevDe(contexto(conLargo), 'P03')).toBe('bloquea');
+    expect(sevDe(contexto(conLargo), 'P03')).toBe('informa');
   });
 
-  it('bloquea si la columna no se llama como espera el equipo', async () => {
+  it('informa si la columna no se llama como espera el equipo', async () => {
     const l = await lecturaSana();
     const otroNombre: Perfil = {
       ...PERFIL_COMPLETO,
       atributos: { ...PERFIL_COMPLETO.atributos, columnaDosis: 'RATE' },
     };
-    expect(sevDe(contexto(l, { perfil: otroNombre }), 'P03')).toBe('bloquea');
+    const h = auditar(contexto(l, { perfil: otroNombre })).hallazgos.find((x) => x.id === 'P03');
+    expect(h).toMatchObject({ sev: 'informa', vars: { v: 'dosis', max: 'RATE' } });
+    expect(h?.resolverEn).toBeUndefined();
   });
 
   it('pasa cuando coincide', async () => {
@@ -426,16 +434,7 @@ describe('P03 · nombres de columna', () => {
     expect(h?.resolverEn).toBeUndefined();
   });
 
-  it('sin el dato en el perfil se mantiene el bloqueo, que es lo conservador', async () => {
-    const l = await lecturaSana();
-    const sinDato: Perfil = {
-      ...PERFIL_COMPLETO,
-      atributos: { ...PERFIL_COMPLETO.atributos, columnaDosis: 'RATE' },
-    };
-    expect(sevDe(contexto(l, { perfil: sinDato }), 'P03')).toBe('bloquea');
-  });
-
-  it('el largo de 10 caracteres sigue bloqueando aunque el equipo deje elegir', async () => {
+  it('el largo de 10 caracteres se informa aunque el equipo deje elegir', async () => {
     const l = await lecturaSana();
     const conLargo = {
       ...l,
@@ -445,8 +444,9 @@ describe('P03 · nombres de columna', () => {
       ...PERFIL_COMPLETO,
       atributos: { ...PERFIL_COMPLETO.atributos, eligeColumna: true },
     };
-    // el limite de 10 es del formato .dbf, no del equipo: no lo salva nadie
-    expect(sevDe(contexto(conLargo, { perfil: elige }), 'P03')).toBe('bloquea');
+    // el limite de 10 es del formato .dbf, no del equipo
+    const h = auditar(contexto(conLargo, { perfil: elige })).hallazgos.find((x) => x.id === 'P03');
+    expect(h).toMatchObject({ sev: 'informa', titulo: 'rP03largoT' });
   });
 });
 
@@ -839,7 +839,7 @@ describe('el motor', () => {
     const a = auditar(contexto(l, { perfil: PERFIL_COMPLETO }), REGLAS);
     const r = resumenParaElInforme(a);
     expect(r.revisadas).toBe(REGLAS.length);
-    expect(r.limpias + r.conHallazgo + r.noVerificables).toBeGreaterThanOrEqual(REGLAS.length - 1);
+    expect(r.limpias + r.conHallazgo + r.noVerificables).toBe(REGLAS.length);
   });
 });
 

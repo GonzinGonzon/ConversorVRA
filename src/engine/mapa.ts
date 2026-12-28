@@ -12,7 +12,8 @@
    dosis de un registro es una tupla: un valor por producto. */
 
 import type { Registro } from '../io/shp';
-import { aHectareas, areaDelRegistro } from '../io/geometria';
+import { hectareasDe } from '../io/a-wgs84';
+import type { Crs } from '../io/prj';
 import type { Lectura, ResumenColumna } from '../io/leer';
 
 /** La dosis de un registro: un valor por producto, en el orden de los productos. */
@@ -20,6 +21,13 @@ export type Dosis = (number | null)[];
 
 export type Mapa = {
   registros: Registro[];
+  /** En qué sistema están las coordenadas de `registros`. Empieza siendo el del
+      archivo y pasa a WGS84 al reproyectar.
+
+      Lo lleva el mapa y no se le pregunta a la lectura: la lectura no cambia nunca,
+      así que las reglas seguían viendo el sistema viejo y reproyectar no destrababa
+      nada (D-257). */
+  crs?: Crs;
   /** Dosis de cada registro, en el mismo orden que los registros.
 
       Una lista por registro y no una lista por producto a propósito: recortar al
@@ -33,11 +41,15 @@ export function mapaDe(l: Lectura, resumenes: readonly (ResumenColumna | null)[]
   const rs = resumenes.length > 0 ? resumenes : [null];
   return {
     registros: l.shp.registros.map((x) => ({ ...x, anillos: x.anillos.map((a) => [...a]) })),
+    crs: l.crs,
     dosis: l.shp.registros.map((_, i) => rs.map((r) => (r ? (r.valores[i] ?? null) : null))),
   };
 }
 
 /** Cuántos productos lleva el mapa. */
+/** Cuántas dosis deja «Reducir a tres dosis». */
+export const CLASES_AL_REDUCIR = 3;
+
 export const cuantosProductos = (m: Mapa): number => m.dosis[0]?.length ?? 1;
 
 /** Clave de agrupación por dosis: la tupla entera, no un solo producto.
@@ -88,11 +100,12 @@ export function medir(m: Mapa): Cifras {
   const cuantos = cuantosProductos(m);
   const acum = Array.from({ length: cuantos }, () => ({ producto: 0, ha: 0, reparto: new Map<number, number>() }));
 
+  const superficies = hectareasDe(m.registros, m.crs);
   for (let i = 0; i < m.registros.length; i++) {
     const r = m.registros[i] as Registro;
     partes += r.anillos.length;
     for (const a of r.anillos) vertices += a.length;
-    const ha = aHectareas(areaDelRegistro(r));
+    const ha = superficies[i] as number;
     hectareas += ha;
 
     const tupla = m.dosis[i] ?? [];
