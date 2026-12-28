@@ -14,8 +14,20 @@
    Los textos salen del juego de claves del anexo (`i18n/patch-limite`), que ya
    trae el estado «en orden» de cada regla además del problema. */
 
-import { limiteUsable, nada, noEvaluada, noSePuede, soloHallazgos, type Regla } from './contexto';
-import { compatibles } from '../io/prj';
+import {
+  limiteUsable,
+  nada,
+  noEvaluada,
+  noSePuede,
+  soloHallazgos,
+  type Contexto,
+  type EstadoLimite,
+  type Hallazgo,
+  type Motivo,
+  type Regla,
+  type Salida,
+} from './contexto';
+import { compatibles, describir } from '../io/prj';
 import { CONFIG } from '../config/app';
 import type { Medida } from '../i18n/index';
 
@@ -24,13 +36,43 @@ import type { Medida } from '../i18n/index';
     No devuelve texto a propósito. El motor no sabe el idioma, así que el
     separador decimal lo pone la pantalla (`medidasLegibles`, D-249). */
 const ha2 = (n: number): Medida => ({ n, d: 2 });
-/** Cómo se nombra un CRS en un hallazgo. Sin adivinar: si no trae nombre, se dice
-    que no lo trae. */
-function describirCrs(crs: { clase: string; nombre?: string }): string {
-  return crs.nombre ?? crs.clase;
-}
+
+/** Por qué L04 a L07 no tienen con qué trabajar. Son tres cosas distintas y la
+    persona hace algo distinto con cada una: esperar, revisar la geometría, o decir
+    qué es cada polígono. Decir «falta indicar» cuando ya se indicó la mandaba a
+    buscar un problema que no era (D-262). */
+const porQueNoHayMedida = (
+  c: Contexto,
+  l: Extract<EstadoLimite, { clase: 'cargado' }>,
+): Motivo => {
+  if (c.midiendoLimite) return 'limite-midiendose';
+  const hayContraQue = l.respuesta !== null && l.lotes.length + l.exclusiones.length > 0;
+  return hayContraQue ? 'limite-sin-medir' : 'falta-L02';
+};
 
 const pct1 = (n: number): Medida => ({ n: n * 100, u: '%', d: 1 });
+
+/* Lo que no se pudo comparar (D-262, D-263). Queda «no evaluada» en el informe y
+   además es una advertencia que hay que confirmar: en el grupo plegado de las no
+   evaluadas se podía exportar sin haberla visto. El id es propio para que confirmar
+   «se pisan con la misma dosis» no confirme también esto. */
+function loQueNoSeComparo(sin: Contexto['solapesSinComparar']): Salida {
+  if (sin !== 'todos' && sin.length === 0) return nada;
+  return {
+    hallazgos: [
+      {
+        id: 'G07b',
+        sev: 'advierte',
+        titulo: 'fG07bT',
+        ...(sin === 'todos'
+          ? { detalle: 'fG07bTodosD' }
+          : { detalle: 'fG07bD', vars: { n: sin.length }, registros: [...sin] }),
+        seConfirma: true,
+      },
+    ],
+    noVerificables: noEvaluada('G07', 'solapes-sin-comparar').noVerificables,
+  };
+}
 
 /* ---------- G07: la prescripción solapada consigo misma ---------- */
 /* No es del límite, pero entra con él: hasta ahora nadie miraba si dos polígonos
@@ -41,16 +83,22 @@ const G07: Regla = {
   id: 'G07',
   que: 'los polígonos de la prescripción no se pisan entre sí',
   aplicaA: 'prescripcion',
+  mideEnElTerreno: true,
   evaluar: (c) => {
     /* Todavía no se sabe: la búsqueda corre en otro hilo (D-210). No es limpia. */
     if (c.solapes === null) return noEvaluada('G07', 'solapes-calculandose');
-    if (c.solapes.length === 0) return nada;
+    const falto = loQueNoSeComparo(c.solapesSinComparar);
+    if (c.solapes.length === 0) return falto;
+    const masLoQueFalto = (h: Hallazgo): Salida => ({
+      ...falto,
+      hallazgos: [h, ...falto.hallazgos],
+    });
     // distintas en cualquiera de los productos (D-130)
     const distintas = c.solapes.filter((s) => !s.iguales);
     const ha = c.solapes.reduce((a, b) => a + b.ha, 0);
 
     if (distintas.length > 0) {
-      return soloHallazgos({
+      return masLoQueFalto({
         id: 'G07',
         sev: 'bloquea',
         titulo: 'fG07T',
@@ -60,7 +108,7 @@ const G07: Regla = {
         seConfirma: false,
       });
     }
-    return soloHallazgos({
+    return masLoQueFalto({
       id: 'G07',
       sev: 'advierte',
       titulo: 'fG07wT',
@@ -86,8 +134,8 @@ const L01: Regla = {
     /* El lector ya clasificó por contención (L01 es su regla). Lo que no pudo
        resolver vino en los avisos: o la superficie cambia según cómo se lea la
        orientación, o hay un hueco que no cuelga de ningún exterior. */
-    const ambiguo = l.leido.avisos.some((a) => a.includes('la superficie del límite cambia'));
-    const sueltos = l.leido.avisos.filter((a) => a.includes('queda fuera de todo exterior')).length;
+    const ambiguo = l.leido.avisos.some((a) => a.clave === 'leeLim.ambiguo');
+    const sueltos = l.leido.avisos.filter((a) => a.clave === 'leeLim.anilloSuelto').length;
     if (!ambiguo && sueltos === 0) return nada;
 
     return soloHallazgos({
@@ -185,12 +233,31 @@ const L04: Regla = {
   id: 'L04',
   que: 'la prescripción cae dentro del límite',
   aplicaA: 'relacion',
+  mideEnElTerreno: true,
   requiere: ['limite'],
   depende: ['L02'],
   evaluar: (c) => {
     const l = limiteUsable(c);
     if (!l) return nada;
-    if (!l.medida) return noEvaluada('L04', c.midiendoLimite ? 'limite-midiendose' : 'falta-L02');
+    if (!l.medida) {
+      const motivo = porQueNoHayMedida(c, l);
+      if (motivo !== 'limite-sin-medir') return noEvaluada('L04', motivo);
+      /* La cuenta falló. En el grupo plegado de las no evaluadas se exportaba sin
+         haberlo visto, así que se confirma, como G07b (P-92). */
+      return {
+        hallazgos: [
+          {
+            id: 'L04b',
+            sev: 'advierte',
+            alcance: 'limite',
+            titulo: 'fL04bT',
+            detalle: 'fL04bD',
+            seConfirma: true,
+          },
+        ],
+        noVerificables: noEvaluada('L04', motivo).noVerificables,
+      };
+    }
     const { haDentro, haTratadas } = l.medida;
     /* Sin superficie tratada no hay nada que comparar: queda sin evaluar y el
        informe lo dice. Antes devolvia «nada», que es aprobar en silencio. */
@@ -240,12 +307,13 @@ const L05: Regla = {
   id: 'L05',
   que: 'no hay dosis fuera del límite del lote',
   aplicaA: 'relacion',
+  mideEnElTerreno: true,
   requiere: ['limite'],
   depende: ['L02'],
   evaluar: (c) => {
     const l = limiteUsable(c);
     if (!l) return nada;
-    if (!l.medida) return noEvaluada('L05', c.midiendoLimite ? 'limite-midiendose' : 'falta-L02');
+    if (!l.medida) return noEvaluada('L05', porQueNoHayMedida(c, l));
     const { haFuera, haTratadas, registrosFuera, distanciaMaximaM } = l.medida;
 
     /* Con 0 ha tratadas no se reviso nada. Decir «toda la dosis esta dentro del
@@ -306,12 +374,13 @@ const L06: Regla = {
   id: 'L06',
   que: 'no hay dosis sobre las exclusiones',
   aplicaA: 'relacion',
+  mideEnElTerreno: true,
   requiere: ['limite'],
   depende: ['L02'],
   evaluar: (c) => {
     const l = limiteUsable(c);
     if (!l) return nada;
-    if (!l.medida) return noEvaluada('L06', c.midiendoLimite ? 'limite-midiendose' : 'falta-L02');
+    if (!l.medida) return noEvaluada('L06', porQueNoHayMedida(c, l));
     const { haSobreExclusiones, registrosSobreExclusion } = l.medida;
 
     if (l.exclusiones.length === 0) return nada;
@@ -347,12 +416,13 @@ const L07: Regla = {
   id: 'L07',
   que: 'cuánto del lote se trata y cuánto queda sin polígono',
   aplicaA: 'relacion',
+  mideEnElTerreno: true,
   requiere: ['limite'],
   depende: ['L02'],
   evaluar: (c) => {
     const l = limiteUsable(c);
     if (!l) return nada;
-    if (!l.medida) return noEvaluada('L07', c.midiendoLimite ? 'limite-midiendose' : 'falta-L02');
+    if (!l.medida) return noEvaluada('L07', porQueNoHayMedida(c, l));
     const { haDentro, haLote, haSinPoligono } = l.medida;
     if (haLote === 0) return nada;
     return soloHallazgos({
@@ -407,8 +477,8 @@ const L08: Regla = {
       detalle: 'fL08D',
       vars: { n: huecos, lot: conHuecos.length },
       seConfirma: false,
-      resolverEn: 'limite',
-      resolverCon: 'limFix',
+      resolverEn: 'reparaciones',
+      resolverCon: 'seeRep',
     });
   },
 };
@@ -424,11 +494,13 @@ const L09: Regla = {
   id: 'L09',
   que: 'el límite está en el mismo sistema de coordenadas que la prescripción',
   aplicaA: 'relacion',
+  mideEnElTerreno: true,
   requiere: ['limite'],
   evaluar: (c) => {
     const l = limiteUsable(c);
     if (!l) return nada;
-    const r = compatibles(c.lectura.crs, l.leido.crs);
+    const crs = c.mapa.crs ?? c.lectura.crs;
+    const r = compatibles(crs, l.leido.crs);
     if (r === 'iguales') return nada;
     if (r === 'no-se-sabe') {
       /* Uno de los dos no declara lo suficiente. No se adivina (regla 6), pero
@@ -450,7 +522,7 @@ const L09: Regla = {
       alcance: 'limite',
       titulo: 'fL09T',
       detalle: 'fL09D',
-      vars: { p: c.lectura.crsTexto, l: describirCrs(l.leido.crs) },
+      vars: { p: describir(crs), l: describir(l.leido.crs) },
       seConfirma: false,
       resolverEn: 'limite',
       resolverCon: 'limCrs',
@@ -466,6 +538,7 @@ const L10: Regla = {
   id: 'L10',
   que: 'la superficie del lote es creíble',
   aplicaA: 'relacion',
+  mideEnElTerreno: true,
   requiere: ['limite'],
   evaluar: (c) => {
     const l = limiteUsable(c);

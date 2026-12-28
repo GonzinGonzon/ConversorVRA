@@ -13,10 +13,10 @@
 
    Esto solo MIDE. Recortar de verdad, produciendo el archivo recortado, es M4b. */
 
-import * as polyclip from 'polyclip-ts';
+import * as recortador from './recortador';
 import type { Anillo, Registro } from '../../io/shp';
 import type { PoligonoLimite } from '../../io/limite/modelo';
-import { clasificarPorContencion } from '../../io/limite/contencion';
+import { partesDe } from '../../io/partes';
 import { claveDosis, type Dosis } from '../mapa';
 import {
   cajaDeAnillos,
@@ -46,7 +46,7 @@ const aPoligono = (anillos: readonly Anillo[]): Poligono =>
    en un archivo real, un registro de 19,79 ha quedaba en 2,03 ha, y con eso se
    medía cuánto caía fuera del límite (encontrado con un archivo de Gon, 30-11-2026). */
 const aMulti = (anillos: readonly Anillo[], p: Proyeccion): Multi =>
-  clasificarPorContencion(anillos).poligonos.map((poli) =>
+  partesDe(anillos).map((poli) =>
     aPoligono([poli.exterior, ...poli.huecos].map((a) => proyectarAnillo(a, p))),
   );
 
@@ -119,15 +119,15 @@ export function prepararMedicion(
     y también los registros de la prescripción, que pueden ser multi. */
 function unir(gs: readonly (Poligono | Multi)[]): Multi {
   if (gs.length === 0) return [];
-  const [primero, ...resto] = gs as [polyclip.Geom, ...polyclip.Geom[]];
-  return polyclip.union(primero, ...resto);
+  const [primero, ...resto] = gs as [recortador.Geom, ...recortador.Geom[]];
+  return recortador.unir(primero, ...resto);
 }
 
 const cortar = (a: Poligono | Multi, b: Poligono | Multi): Multi =>
-  polyclip.intersection(a as polyclip.Geom, b as polyclip.Geom);
+  recortador.cortar(a as recortador.Geom, b as recortador.Geom);
 
 const restar = (a: Poligono | Multi, b: Poligono | Multi): Multi =>
-  polyclip.difference(a as polyclip.Geom, b as polyclip.Geom);
+  recortador.restar(a as recortador.Geom, b as recortador.Geom);
 
 export type MedidaDeRelacion = {
   /** Hectáreas de prescripción que caen dentro de los lotes elegidos. */
@@ -511,12 +511,23 @@ function puedeHaberSolape(a: Multi, b: Multi, ca: Caja, cb: Caja): boolean {
     calcularlo una vez por archivo y decorarlo con las dosis del momento. */
 export type SolapeGeometrico = { i: number; j: number; ha: number };
 
+/** Con qué polígonos no se pudo hacer la cuenta. Vacía es que se pudo con todos;
+    `'todos'` es que se cayó entera y no se sabe cuál fue. */
+export type SinComparar = readonly number[] | 'todos';
+
+/** Lo que encontró la búsqueda, y con qué polígonos no pudo (sus posiciones).
+
+    `pares` vacía con algo en `sinComparar` NO es «no hay»: es «de los que se
+    pudieron comparar, ninguno» (D-262). */
+export type BusquedaDeSolapes = { pares: SolapeGeometrico[]; sinComparar: SinComparar };
+
 /** La búsqueda cara: todas las figuras contra todas, con los dos descartes. */
 /** Para avisar por dónde va. Se llama con la fracción hecha, de 0 a 1. */
 export type Avance = (parte: number) => void;
 
-export function solapesGeometricos(c: Contexto, avisar?: Avance): SolapeGeometrico[] {
+export function solapesGeometricos(c: Contexto, avisar?: Avance): BusquedaDeSolapes {
   const encontrados: SolapeGeometrico[] = [];
+  const sinComparar = new Set<number>();
   const n = c.prescripcion.length;
   /* Dos figuras cuyas cajas no se tocan no pueden solaparse, así que el corte de
      ese par da vacío siempre. Descartarlo con cuatro comparaciones en vez de un
@@ -536,7 +547,15 @@ export function solapesGeometricos(c: Contexto, avisar?: Avance): SolapeGeometri
       const A = c.prescripcion[i] as Multi;
       const B = c.prescripcion[j] as Multi;
       if (!puedeHaberSolape(A, B, ca, cb)) continue;
-      const corte = cortar(A, B);
+      let corte: Multi;
+      try {
+        corte = cortar(A, B);
+      } catch {
+        /* Un par que no se puede comparar no borra lo que se encontró en los demás:
+           puede haber ahí una superposición que frena. Se sigue, y se dice. */
+        sinComparar.add(i).add(j);
+        continue;
+      }
       if (corte.length === 0) continue;
       const m2 = Math.abs(areaPlana(corte));
       if (m2 <= RUIDO_M2) continue;
@@ -544,7 +563,7 @@ export function solapesGeometricos(c: Contexto, avisar?: Avance): SolapeGeometri
     }
   }
   if (avisar) avisar(1);
-  return encontrados;
+  return { pares: encontrados, sinComparar: [...sinComparar].sort((a, b) => a - b) };
 }
 
 /** Los solapes con los números de registro y las dosis puestas. Barato: la parte
@@ -569,7 +588,7 @@ export function buscarSolapes(
   numerosDeRegistro: readonly number[],
   dosis: readonly Dosis[],
 ): Solape[] {
-  return conDosis(solapesGeometricos(c), numerosDeRegistro, dosis);
+  return conDosis(solapesGeometricos(c).pares, numerosDeRegistro, dosis);
 }
 
 /** Superficie de la prescripción medida en la proyección local, para contrastar

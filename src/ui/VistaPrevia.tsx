@@ -11,8 +11,10 @@
    Gon en D-114. */
 
 import type { Lectura } from '../io/leer';
-import type { Registro } from '../io/shp';
+import type { Anillo, Registro } from '../io/shp';
 import { cajaDe } from '../io/geometria';
+import { enGrados } from '../io/a-wgs84';
+import type { Crs } from '../io/prj';
 import type { PoligonoLimite } from '../io/limite/modelo';
 import type { Clave, Idioma, Variables } from '../i18n/index';
 import { dosis as fDosis, entero, hectareas, porcentaje } from '../i18n/formato';
@@ -51,10 +53,11 @@ export function VistaPrevia({
   metodo,
   t,
   idioma,
-  limite,
+  limite: limiteDado,
   registros: registrosDados,
+  crs,
   marcados,
-  puntos,
+  puntos: puntosDados,
 }: {
   lectura: Lectura;
   clases: readonly (1 | 2 | 3 | null)[];
@@ -65,7 +68,13 @@ export function VistaPrevia({
   idioma: Idioma;
   /** El límite del lote, si está cargado. Se dibuja como capa, no con color:
       el semáforo queda reservado a la severidad (docs/06 §9). */
-  limite?: { lotes: readonly PoligonoLimite[]; exclusiones: readonly PoligonoLimite[] };
+  limite?: {
+    lotes: readonly PoligonoLimite[];
+    exclusiones: readonly PoligonoLimite[];
+    crs: Crs;
+  };
+  /** En qué sistema están los `registros`. Por defecto, el del archivo. */
+  crs?: Crs | undefined;
   /** Los polígonos a dibujar. Por defecto los del archivo; la revisión pasa los del
       mapa de trabajo, que después de una reparación ya no son los mismos. */
   registros?: readonly Registro[];
@@ -77,8 +86,22 @@ export function VistaPrevia({
       «Los tramos 156 y 158 se cruzan» no se encuentra a ojo en el mapa. */
   puntos?: readonly (readonly [number, number])[];
 }) {
-  const registros = registrosDados ?? lectura.shp.registros;
-  const caja = cajaConLimite(registrosDados ? cajaDe(registrosDados) : lectura.caja, limite);
+  /* Se dibuja en grados aunque el mapa o el límite sigan en metros: si no, el lote sale
+     deformado, y una capa en metros no cae encima de la otra (D-257). */
+  const sistema = crs ?? lectura.crs;
+  const propios = registrosDados ?? lectura.shp.registros;
+  const registros = enGrados(propios, sistema) ?? propios;
+  const limite = limiteDado
+    ? {
+        lotes: limiteDado.lotes.map((p) => poligonoEnGrados(p, limiteDado.crs)),
+        exclusiones: limiteDado.exclusiones.map((p) => poligonoEnGrados(p, limiteDado.crs)),
+      }
+    : undefined;
+  const puntos = puntosDados ? anillosEnGrados([puntosDados], sistema)[0] : undefined;
+  const caja = cajaConLimite(
+    registros === lectura.shp.registros ? lectura.caja : cajaDe(registros),
+    limite,
+  );
   if (!caja) return null;
 
   /* Proyección simple para dibujar: longitud corregida por el coseno de la latitud
@@ -290,7 +313,7 @@ function LeyendaDosis({
         ))}
       </ul>
       <p class="apoyo">
-        {t('prevNote')} {metodo === 'cuantiles' ? '· cuantiles, 3 clases' : '· un color por valor'}
+        {t('prevNote')} · {t(metodo === 'cuantiles' ? 'prevCuantiles' : 'prevValores')}
       </p>
     </>
   );
@@ -299,6 +322,19 @@ function LeyendaDosis({
 
 /** La caja tiene que abarcar la prescripción y el límite: si no, el límite queda
     cortado o directamente fuera del dibujo. */
+function anillosEnGrados(
+  anillos: readonly (readonly (readonly [number, number])[])[],
+  crs: Crs,
+): Anillo[] {
+  const propios = anillos as Anillo[];
+  return enGrados([{ numero: 0, tipo: 5, anillos: propios }], crs)?.[0]?.anillos ?? propios;
+}
+
+function poligonoEnGrados(p: PoligonoLimite, crs: Crs): PoligonoLimite {
+  const [exterior = p.exterior, ...huecos] = anillosEnGrados([p.exterior, ...p.huecos], crs);
+  return { ...p, exterior, huecos };
+}
+
 function cajaConLimite(
   caja: Lectura['caja'],
   limite?: { lotes: readonly PoligonoLimite[]; exclusiones: readonly PoligonoLimite[] },

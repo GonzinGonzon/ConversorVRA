@@ -191,7 +191,7 @@ describe('límite con varios shapefiles en un .zip', () => {
 
   it('avisa que había varios shapefiles', async () => {
     const l = await leer();
-    expect(l.avisos.some((a) => a.includes('3'))).toBe(true);
+    expect(l.avisos).toContainEqual({ clave: 'leeLim.varios', vars: { n: 3 } });
   });
 
   it('cada lote se rotula con el nombre que trae su .dbf', async () => {
@@ -377,7 +377,7 @@ describe('puntos y líneas no son geometría rota', () => {
 
   it('un polígono sin anillos sí es un problema', () => {
     expect(revisarGeometria([{ numero: 1, tipo: 5, anillos: [] }])).toEqual([
-      { registro: 1, clase: 'sin-anillos', detalle: 'no tiene ningún anillo' },
+      { registro: 1, clase: 'sin-anillos', detalle: { clave: 'geo.sinAnillos' } },
     ]);
   });
 

@@ -24,6 +24,7 @@ import { describe, expect, it } from 'vitest';
 import { leerDbf } from '../src/io/dbf';
 import { codificacionDe, CPG_LATIN1, CPG_UTF8, escribirShapefile } from '../src/io/escribir';
 import { rect } from './fixtures/limites';
+import { decirDato } from '../src/i18n/formato';
 
 type CampoCrudo = { nombre: string; tipo: string; largo: number };
 
@@ -123,7 +124,7 @@ describe('la codificación del .dbf cuando el .cpg la declara', () => {
     expect(l.filas[0]?.['Lote']).toBe('Cañada Niña');
     expect(l.codificacion.segun).toBe('contenido');
     expect(l.codificacion.declarada).toBe('KOI8-R');
-    expect(l.avisos.join(' ')).toContain('KOI8-R');
+    expect(l.avisos.map(decirDato).join(' ')).toContain('KOI8-R');
   });
 });
 

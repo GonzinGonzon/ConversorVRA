@@ -35,6 +35,8 @@ import { leerEntradas, type Lectura } from '../src/io/leer';
 import { CONFIG } from '../src/config/app';
 import { traductor } from '../src/i18n/index';
 import esAR from '../i18n/es-AR.json';
+import en from '../i18n/en.json';
+import { METODO_SUPERFICIE } from '../src/io/geometria';
 import type { Campo } from '../src/io/dbf';
 import type { Anillo } from '../src/io/shp';
 import type { Diccionario } from '../src/i18n/index';
@@ -135,7 +137,7 @@ describe('empezar de nuevo para otro equipo', () => {
 
   it('el archivo y lo que se declaró sobre él siguen', async () => {
     const antes = await terminado();
-    const despues: Estado = { ...antes, ...paraOtroEquipo() };
+    const despues: Estado = { ...antes, ...paraOtroEquipo(antes) };
 
     expect(despues.lectura).toBe(antes.lectura);
     expect(despues.columna).toBe('dosis');
@@ -151,7 +153,8 @@ describe('empezar de nuevo para otro equipo', () => {
   });
 
   it('ninguna reparación del primer equipo se arrastra al segundo', async () => {
-    const despues: Estado = { ...(await terminado()), ...paraOtroEquipo() };
+    const antes = await terminado();
+    const despues: Estado = { ...antes, ...paraOtroEquipo(antes) };
 
     expect(despues.equipo).toBe(null);
     expect(despues.firmware).toBe('');
@@ -170,7 +173,8 @@ describe('empezar de nuevo para otro equipo', () => {
   });
 
   it('el mapa de trabajo se rearma desde el archivo, sin las reparaciones', async () => {
-    const despues: Estado = { ...(await terminado()), ...paraOtroEquipo() };
+    const antes = await terminado();
+    const despues: Estado = { ...antes, ...paraOtroEquipo(antes) };
     const c = contextoDe(despues);
     // los tres polígonos del archivo, no el agrupado en uno
     expect(c?.mapa.registros).toHaveLength(3);
@@ -181,8 +185,8 @@ describe('empezar de nuevo para otro equipo', () => {
 
   it('la bitácora no se corta: no está entre lo que se reinicia', async () => {
     const antes = await terminado();
-    expect(paraOtroEquipo()).not.toHaveProperty('bitacora');
-    expect({ ...antes, ...paraOtroEquipo() }.bitacora).toBe(antes.bitacora);
+    expect(paraOtroEquipo(antes)).not.toHaveProperty('bitacora');
+    expect({ ...antes, ...paraOtroEquipo(antes) }.bitacora).toBe(antes.bitacora);
   });
 });
 
@@ -262,7 +266,28 @@ describe('el informe del segundo equipo', () => {
     const uno = renglonesDelInforme(await informeCon('cuffia-ag9500'), t, 'es-AR')
       .map((x) => x.texto)
       .join('\n');
-    expect(uno).toContain('agrupar-multiparte');
+    expect(uno).toContain('Reparación aplicada · Agrupar por dosis (multiparte)');
     expect(uno).not.toContain('cuffia-ag9500 ·');
+  });
+
+  it('el PDF nombra la reparación en su idioma, y el dato sigue siendo el identificador', async () => {
+    /* D-255. El JSON no se traduce (D-79): lo lee un programa, y el identificador
+       además entra en la huella de la entrada. */
+    const i = await informeCon('cuffia-ag9500');
+    const pdf = renglonesDelInforme(i, traductor(en as Diccionario), 'en')
+      .map((x) => x.texto)
+      .join('\n');
+    expect(pdf).toContain('Repair applied · Group by rate (multipart)');
+    expect(pdf).not.toContain('agrupar-multiparte');
+    expect(i.bitacora[0]?.sobre).toBe('agrupar-multiparte');
+  });
+
+  it('el PDF escribe el método de superficie en su idioma, y es el que se usa', async () => {
+    const i = await informeCon('cuffia-ag9500');
+    const renglon = (d: unknown, idioma: 'es-AR' | 'en') =>
+      renglonesDelInforme(i, traductor(d as Diccionario), idioma).find((x) => x.texto.includes('WGS84'))?.texto;
+    // atado a la constante: si cambia el método, el texto traducido no puede quedar viejo
+    expect(renglon(esAR, 'es-AR')).toBe(`Método de superficie: ${METODO_SUPERFICIE}`);
+    expect(renglon(en, 'en')).toBe('Area method: authalic latitude on the WGS84 ellipsoid');
   });
 });

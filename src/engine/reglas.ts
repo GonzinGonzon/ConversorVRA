@@ -11,11 +11,23 @@
    sería mentir sobre lo que se revisó. */
 
 import { nada, noEvaluada, noSePuede, soloHallazgos, type Contexto, type Regla } from './contexto';
-import { delProducto } from './mapa';
+import { CLASES_AL_REDUCIR, delProducto } from './mapa';
+import { hayParaAgrandar } from './limite/recortar';
 import { ES_NUMERICO } from '../io/dbf';
-import { aHectareas, areaDelRegistro, perimetroDelRegistro, revisarGeometria, celdasDe } from '../io/geometria';
+import {
+  aHectareas,
+  cajaDe,
+  celdasDe,
+  pareceGeografica,
+  perimetroDelRegistro,
+  revisarArea,
+  revisarGeometria,
+} from '../io/geometria';
+import { areaDelRegistro } from '../io/partes';
+import { enMetros, sePuedeReproyectar } from '../io/a-wgs84';
 import { clasificarDatum } from '../io/datums';
-import { baseDe, factorDelTotal, sePuedeConvertir } from '../config/unidades';
+import { describir, esWgs84, unidadDe } from '../io/prj';
+import { baseDe, CLAVE_TAREA, factorDelTotal, sePuedeConvertir } from '../config/unidades';
 import type { FormatoSalida, UnidadLimite } from '../profiles/esquema';
 import type { Registro } from '../io/shp';
 import { CONFIG } from '../config/app';
@@ -54,34 +66,47 @@ const G02: Regla = {
   que: 'el sistema de coordenadas es WGS84, y nunca se adivina',
   aplicaA: 'prescripcion',
   evaluar: (c) => {
-    const l = c.lectura;
-    if (l.crs.clase === 'sin-prj') {
+    /* El sistema del mapa DE TRABAJO y no el de la lectura: si mirara la lectura,
+       reproyectar no se vería y G02 seguiría bloqueando un archivo ya arreglado. */
+    const crs = c.mapa.crs ?? c.lectura.crs;
+    /* En metros no hay nada que saltear: el equipo leería los metros como grados y el
+       lote caería en cualquier lado. «En UTM se deben bloquear, y reproyectar a WGS84»
+       (Gon, 27-12-2026, D-257). También cuando el .prj falta o no se reconoce y los
+       números no pueden ser grados: no se sabe qué sistema es, pero sí que no sirve. */
+    const caja = cajaDe(c.mapa.registros);
+    const metros =
+      enMetros(crs) || (caja !== null && !pareceGeografica(caja)) ? { noSeSaltea: true } : {};
+    if (crs.clase === 'sin-prj') {
       return soloHallazgos({
         id: 'G02',
         sev: 'bloquea',
         titulo: 'crsFaltaT',
         detalle: 'crsFaltaD',
         seConfirma: false,
+        ...metros,
         resolverEn: 'archivo',
         resolverCon: 'crsDeclarar',
       });
     }
-    if (!l.esWgs84) {
+    if (!esWgs84(crs)) {
       /* No alcanza con saber que no es WGS84: hay que saber si reproyectar va a
          servir de algo. `proj4` cambia el datum solo si el WKT trae los
          parámetros (ADR 0003), y sin ellos devuelve el punto donde estaba. */
-      const wkt = 'wkt' in l.crs ? l.crs.wkt : '';
-      const d = clasificarDatum(wkt);
+      const d = clasificarDatum('wkt' in crs ? crs.wkt : '');
+      const v = describir(crs);
 
-      if (d.clase === 'alineado') {
+      if (d.clase === 'alineado' && crs.clase === 'geografico') {
         /* Medido, no deducido: un punto en POSGAR y el mismo punto en WGS84 caen
-           en el mismo lugar. El archivo se puede usar, y la app lo dice. */
+           en el mismo lugar. El archivo se puede usar, y la app lo dice.
+
+           Solo si está en grados. Que el datum coincida no dice nada de las
+           coordenadas: un Gauss-Krüger sobre POSGAR está en metros, y pasaba (D-257). */
         return soloHallazgos({
           id: 'G02',
           sev: 'informa',
           titulo: 'crsAlineadoT',
           detalle: 'crsAlineadoD',
-          vars: { v: l.crsTexto, d: d.nombre },
+          vars: { v, d: d.nombre },
           seConfirma: false,
         });
       }
@@ -94,8 +119,9 @@ const G02: Regla = {
           sev: 'bloquea',
           titulo: 'crsSinParamsT',
           detalle: 'crsSinParamsD',
-          vars: { v: l.crsTexto, d: d.nombre, m: d.metros },
+          vars: { v, d: d.nombre, m: d.metros },
           seConfirma: false,
+          ...metros,
           resolverEn: 'archivo',
           resolverCon: 'changeFile',
         });
@@ -107,8 +133,26 @@ const G02: Regla = {
           sev: 'bloquea',
           titulo: 'crsDatumDesconocidoT',
           detalle: 'crsDatumDesconocidoD',
-          vars: { v: l.crsTexto },
+          vars: { v },
           seConfirma: false,
+          ...metros,
+          resolverEn: 'archivo',
+          resolverCon: 'changeFile',
+        });
+      }
+
+      if (!sePuedeReproyectar(crs, c.lectura.caja)) {
+        /* El datum está bien y la cuenta no se puede hacer: una proyección que no
+           conocemos, o un sistema compuesto. Mandar a reparaciones sería mandar a
+           una pantalla vacía. */
+        return soloHallazgos({
+          id: 'G02',
+          sev: 'bloquea',
+          titulo: 'crsNoConvT',
+          detalle: 'crsNoConvD',
+          vars: { v },
+          seConfirma: false,
+          ...metros,
           resolverEn: 'archivo',
           resolverCon: 'changeFile',
         });
@@ -119,8 +163,9 @@ const G02: Regla = {
         sev: 'bloquea',
         titulo: 'crsNoT',
         detalle: 'crsNoD',
-        vars: { v: l.crsTexto },
+        vars: { v },
         seConfirma: false,
+        ...metros,
         resolverEn: 'reparaciones',
         resolverCon: 'seeRep',
       });
@@ -137,8 +182,13 @@ const G03: Regla = {
   id: 'G03',
   que: 'las coordenadas caen dentro del área de trabajo',
   aplicaA: 'prescripcion',
+  mideEnElTerreno: true,
   evaluar: (c) => {
-    if (c.lectura.area.entraSiSeIntercambian) {
+    /* El mapa de trabajo y no la lectura, igual que G02: si no, intercambiar los ejes
+       los dejaba bien y G03 seguía bloqueando. */
+    const caja = cajaDe(c.mapa.registros);
+    const area = revisarArea(caja, c.areaDeTrabajo);
+    if (area.entraSiSeIntercambian) {
       return soloHallazgos({
         id: 'G03',
         sev: 'bloquea',
@@ -149,7 +199,21 @@ const G03: Regla = {
         resolverCon: 'seeRep',
       });
     }
-    if (!c.lectura.area.dentro && c.lectura.caja) {
+    /* El sistema dice grados y los números no pueden serlo: son metros con un .prj
+       que miente, o con WGS84 declarado a mano. Antes solo advertía (D-257). */
+    if (caja && !pareceGeografica(caja) && unidadDe(c.mapa.crs ?? c.lectura.crs) === 'grados') {
+      return soloHallazgos({
+        id: 'G03',
+        sev: 'bloquea',
+        titulo: 'noSonGradosT',
+        detalle: 'noSonGradosD',
+        seConfirma: false,
+        noSeSaltea: true,
+        resolverEn: 'archivo',
+        resolverCon: 'changeFile',
+      });
+    }
+    if (!area.dentro && caja) {
       return soloHallazgos({
         id: 'G03',
         sev: 'advierte',
@@ -261,7 +325,7 @@ const G06: Regla = {
       vars: {
         n: t.reduce((a, b) => a + b.cuantos, 0),
         tot: c.lectura.shp.registros.length,
-        tipo: t.map((x) => x.nombre).join(', '),
+        tipo: t.map((x) => x.nombre),
       },
       seConfirma: false,
       resolverEn: 'archivo',
@@ -342,6 +406,7 @@ const M02: Regla = {
   porProducto: true,
   que: 'la prescripción no está partida más fino de lo que el equipo puede seguir',
   aplicaA: 'prescripcion',
+  mideEnElTerreno: true,
   evaluar: (c) => {
     /* Con una sola dosis no hay nada que perseguir, por chicas que sean las zonas. */
     if (delProducto(c.cifras, c.indiceProducto).repartoDosis.size < 2) return nada;
@@ -381,8 +446,10 @@ const M02: Regla = {
         dosis: dosisEnChicas.size,
       },
       seConfirma: true,
-      resolverEn: 'reparaciones',
-      resolverCon: 'seeRep',
+      /* Reducir clases deja tres: con tres o menos no hay nada que reducir. */
+      ...(delProducto(c.cifras, c.indiceProducto).repartoDosis.size > CLASES_AL_REDUCIR
+        ? { resolverEn: 'reparaciones' as const, resolverCon: 'seeRep' as const }
+        : {}),
     });
   },
 };
@@ -405,6 +472,7 @@ const M01: Regla = {
   porProducto: true,
   que: 'no haya zonas más angostas que el ancho de trabajo',
   aplicaA: 'prescripcion',
+  mideEnElTerreno: true,
   evaluar: (c) => {
     const ancho = c.anchoDeTrabajo;
     if (ancho === null || !(ancho > 0)) return noEvaluada('M01', 'falta-ancho');
@@ -430,12 +498,11 @@ const M01: Regla = {
 
     if (angostas === 0 || haTotal === 0) return nada;
 
-    /* ¿Remuestrear tendría algo que hacer? Solo si en alguna celda del ancho de
-       trabajo conviven dos dosis distintas. Si cada zona cae sola en su celda
-       —zonas chicas y separadas, como manchones sueltos— el remuestreo devuelve
-       el mapa igual, y mandar a Correcciones sería mandar a una pantalla vacía
-       (el mismo problema que D-214 con unir solapados). El aviso se da igual: que
-       no haya nada que reparar no quita que el equipo no pueda ejecutarlas. */
+    /* ¿Hay algo para ofrecer? Remuestrear, si en alguna celda del ancho de trabajo
+       conviven dos dosis. Agrandar, si alguna zona no llega al ancho: es lo que sirve
+       con manchones sueltos, y quedaba sin ofrecerse porque acá se miraba solo lo
+       primero (D-267). Si no hay nada, el aviso se da igual pero sin el botón, que
+       llevaría a una pantalla vacía (como en D-214). */
     const celdas = celdasDe(c.mapa.registros, ancho);
     const dosisPorCelda = new Map<string, number>();
     let hayMezcla = false;
@@ -462,7 +529,7 @@ const M01: Regla = {
         pct: { n: Math.round((haAngostas / haTotal) * 100), u: '%' },
       },
       seConfirma: true,
-      ...(hayMezcla ? { resolverEn: 'reparaciones' as const, resolverCon: 'seeRep' as const } : {}),
+      ...(hayMezcla || hayParaAgrandar(c.mapa, ancho) ? { resolverEn: 'reparaciones' as const, resolverCon: 'seeRep' as const } : {}),
     });
   },
 };
@@ -512,6 +579,62 @@ const M03: Regla = {
   },
 };
 
+/* ---------- G08: la tabla y el mapa tienen lo mismo ---------- */
+/* La dosis de cada polígono es la de la fila que está en la misma posición. Con
+   distinta cantidad no se sabe cuál es de cuál, y era apenas un aviso al leer el
+   archivo: se podía exportar con las dosis corridas de lugar (D-266). */
+const G08: Regla = {
+  id: 'G08',
+  que: 'la tabla tiene una fila por polígono',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    const g = c.lectura.shp.registros.length;
+    const f = c.lectura.dbf.filas.length;
+    if (g === f) return nada;
+    return soloHallazgos({
+      id: 'G08',
+      sev: 'bloquea',
+      titulo: 'rG08T',
+      detalle: 'rG08D',
+      vars: { g, f },
+      seConfirma: false,
+      resolverEn: 'archivo',
+      resolverCon: 'changeFile',
+    });
+  },
+};
+
+/* ---------- G09: filas marcadas como borradas ---------- */
+/* Un SIG borra una fila marcándola, y la saca recién al compactar la tabla. Hay
+   programas que la esconden y otros que no: lo que la persona ve en su SIG puede no
+   ser lo que está en el archivo. Acá se cuentan todas y salen todas. */
+const G09: Regla = {
+  id: 'G09',
+  que: 'no hay polígonos marcados como borrados en la tabla',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    const { borradas } = c.lectura.dbf;
+    if (borradas.length === 0) return nada;
+    const { registros } = c.lectura.shp;
+    // reparado, los números ya no son los del archivo: no se marcan otros en el mapa
+    const cuales =
+      c.mapa.registros.length === registros.length
+        ? borradas.flatMap((i) => registros[i]?.numero ?? [])
+        : [];
+    return soloHallazgos({
+      id: 'G09',
+      sev: 'advierte',
+      titulo: 'rG09T',
+      detalle: 'rG09D',
+      vars: { n: borradas.length },
+      ...(cuales.length > 0 ? { registros: cuales } : {}),
+      seConfirma: true,
+      resolverEn: 'archivo',
+      resolverCon: 'changeFile',
+    });
+  },
+};
+
 /* ---------- P01: dónde va el archivo ---------- */
 /* La app genera la carpeta al exportar (M5), así que acá no puede fallar: lo único
    útil es decir dónde va, o avisar que el perfil no lo declara. */
@@ -535,6 +658,9 @@ const P01: Regla = {
 };
 
 /* ---------- P02: largo del nombre del archivo ---------- */
+/* Informa y no bloquea, igual que P03: al exportar se arma un nombre nuevo, se acorta
+   a lo que acepta el equipo y se renombra la columna. Bloquear mandaba a Reparaciones,
+   donde no hay ninguna que haga eso: con un equipo propio no se salía (D-266). */
 const P02: Regla = {
   id: 'P02',
   que: 'el nombre del archivo entra en el límite del equipo',
@@ -548,13 +674,11 @@ const P02: Regla = {
     if (nombre.length <= limite) return nada;
     return soloHallazgos({
       id: 'P02',
-      sev: 'bloquea',
+      sev: 'informa',
       titulo: 'rP02T',
       detalle: 'rP02D',
       vars: { v: nombre, n: nombre.length, max: limite },
       seConfirma: false,
-      resolverEn: 'reparaciones',
-      resolverCon: 'seeRep',
     });
   },
 };
@@ -572,43 +696,27 @@ const P03: Regla = {
     if (largos.length > 0) {
       return soloHallazgos({
         id: 'P03',
-        sev: 'bloquea',
+        sev: 'informa',
         titulo: 'rP03largoT',
         detalle: 'rP03largoD',
         vars: { v: largos.map((x) => x.nombre).join(', '), n: largos.length },
         seConfirma: false,
-        resolverEn: 'reparaciones',
-        resolverCon: 'seeRep',
       });
     }
     if (!c.perfil) return nada;
     const esperada = c.perfil.atributos.columnaDosis;
     if (esperada === undefined) return noSePuede('P03', 'atributos.columnaDosis');
     if (!c.columna || c.columna === esperada) return nada;
-    /* Hay terminales que te dejan elegir la columna al importar y se desentienden
-       del resto: ahí un nombre distinto no impide nada, y bloquear sería frenar un
-       archivo que iba a andar (Gon, 01-12-2026). Que la estructura no coincida
-       exactamente no quiere decir que no funcione. El perfil lo declara; sin el
-       dato se mantiene el bloqueo, que es lo conservador. */
-    if (c.perfil.atributos.eligeColumna === true) {
-      return soloHallazgos({
-        id: 'P03',
-        sev: 'informa',
-        titulo: 'rP03eligeT',
-        detalle: 'rP03eligeD',
-        vars: { v: c.columna, max: esperada },
-        seConfirma: false,
-      });
-    }
+    /* Hay terminales que te dejan elegir la columna al importar: ahí se dice cuál
+       elegir, que es la del archivo exportado y no la del original. */
+    const elige = c.perfil.atributos.eligeColumna === true;
     return soloHallazgos({
       id: 'P03',
-      sev: 'bloquea',
+      sev: 'informa',
       titulo: 'rP03nombreT',
-      detalle: 'rP03nombreD',
+      detalle: elige ? 'rP03eligeD' : 'rP03nombreD',
       vars: { v: c.columna, max: esperada },
       seConfirma: false,
-      resolverEn: 'reparaciones',
-      resolverCon: 'seeRep',
     });
   },
 };
@@ -1075,8 +1183,9 @@ const P12: Regla = {
       titulo: 'rP12T',
       detalle: 'rP12D',
       vars: {
-        tarea: `${c.tarea}`,
-        documenta: declaradas.join(', '),
+        // las claves y no los identificadores: «pulverizacion» no es inglés (D-255)
+        tarea: { claves: [CLAVE_TAREA[c.tarea]] },
+        documenta: { claves: declaradas.map((x) => CLAVE_TAREA[x]) },
       },
       seConfirma: true,
     });
@@ -1243,6 +1352,8 @@ export const REGLAS: readonly Regla[] = [
   G04,
   G05,
   G06,
+  G08,
+  G09,
   P01,
   P02,
   P03,

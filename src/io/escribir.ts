@@ -76,7 +76,7 @@ export function escribirShapefile(
   opciones: { prj?: string | null } = {},
 ): Escritura {
   if (poligonos.length === 0) {
-    throw new ErrorDeFormato('No hay ningún polígono para escribir.', '');
+    throw new ErrorDeFormato({ clave: 'lee.sinPoligonos' });
   }
 
   /* Qué codificación necesita este archivo. Se mira TODO lo que va a entrar al
@@ -178,8 +178,8 @@ function escribirDbf(
     if (c.nombre.length > 10) {
       // el límite de 10 caracteres es del formato, no una preferencia (regla P03)
       throw new ErrorDeFormato(
-        `El nombre de columna «${c.nombre}» no entra en un .dbf.`,
-        'El formato admite hasta 10 caracteres.',
+        { clave: 'lee.columnaLarga', vars: { c: c.nombre } },
+        { clave: 'lee.columnaLargaD' },
       );
     }
   }

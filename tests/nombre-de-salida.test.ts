@@ -27,6 +27,7 @@ import type { Perfil } from '../src/profiles/esquema';
 import type { Campo } from '../src/io/dbf';
 import type { Anillo } from '../src/io/shp';
 import type { Mapa } from '../src/engine/mapa';
+import { decirDato } from '../src/i18n/formato';
 
 const EL_DIA = new Date('2026-12-06T12:00:00');
 
@@ -74,7 +75,7 @@ describe('las partes del nombre', () => {
       respaldo: 'x',
     });
     expect(armado.partes.equipo).toBe('Abelardo_Cuffia');
-    expect(armado.ajustes.join(' ')).toContain('Abelardo_Cuffia');
+    expect(armado.ajustes.map(decirDato).join(' ')).toContain('Abelardo_Cuffia');
   });
 
   it('sin equipo elegido no hay etiqueta', () => {

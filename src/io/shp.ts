@@ -12,6 +12,9 @@
 
    Nunca se corrige nada al leer: lo que está mal se informa. */
 
+import { ErrorConMensaje } from '../i18n/error';
+import type { Clave, Mensaje } from '../i18n/index';
+
 /** Códigos de tipo de ESRI. Solo interesan estos; el resto se informa por número. */
 export const TIPO = {
   nulo: 0,
@@ -30,20 +33,20 @@ export const TIPO = {
   multiparche: 31,
 } as const;
 
-export const NOMBRE_TIPO: Record<number, string> = {
-  0: 'nulo',
-  1: 'punto',
-  3: 'línea',
-  5: 'polígono',
-  8: 'multipunto',
-  11: 'punto Z',
-  13: 'línea Z',
-  15: 'polígono Z',
-  21: 'punto M',
-  23: 'línea M',
-  25: 'polígono M',
-  31: 'multiparche',
+const CLAVE_TIPO: Record<number, Clave> = {
+  1: 'geo.punto',
+  3: 'geo.linea',
+  8: 'geo.multipunto',
+  11: 'geo.puntoZ',
+  13: 'geo.lineaZ',
+  21: 'geo.puntoM',
+  23: 'geo.lineaM',
+  31: 'geo.multiparche',
 };
+
+/** Cómo se llama un tipo de geometría. El que no está en la lista va con su número. */
+export const nombreDeTipo = (tipo: number): Mensaje =>
+  CLAVE_TIPO[tipo] ? { clave: CLAVE_TIPO[tipo] } : { clave: 'geo.otro', vars: { n: String(tipo) } };
 
 /** Los tres tipos que la app acepta como polígono. */
 export const ES_POLIGONO = (t: number): boolean =>
@@ -68,17 +71,10 @@ export type LecturaShp = {
   /** Tipos distintos encontrados en los registros, sin contar los nulos. */
   tiposPresentes: number[];
   /** Problemas de formato que no impiden seguir leyendo. */
-  avisos: string[];
+  avisos: Mensaje[];
 };
 
-export class ErrorDeFormato extends Error {
-  readonly detalle: string;
-  constructor(mensaje: string, detalle = '') {
-    super(mensaje);
-    this.name = 'ErrorDeFormato';
-    this.detalle = detalle;
-  }
-}
+export class ErrorDeFormato extends ErrorConMensaje {}
 
 const CODIGO_ESRI = 9994;
 
@@ -86,8 +82,8 @@ const CODIGO_ESRI = 9994;
 export function leerShp(shp: ArrayBuffer, shx?: ArrayBuffer): LecturaShp {
   if (shp.byteLength < 100) {
     throw new ErrorDeFormato(
-      'El archivo .shp es demasiado chico para ser un shapefile.',
-      `Tiene ${shp.byteLength} bytes y la cabecera sola ocupa 100.`,
+      { clave: 'lee.shpChico' },
+      { clave: 'lee.shpChicoD', vars: { n: shp.byteLength } },
     );
   }
   const v = new DataView(shp);
@@ -95,18 +91,17 @@ export function leerShp(shp: ArrayBuffer, shx?: ArrayBuffer): LecturaShp {
   const codigo = v.getInt32(0, false);
   if (codigo !== CODIGO_ESRI) {
     throw new ErrorDeFormato(
-      'El archivo no es un .shp.',
-      `La cabecera tendría que empezar con el código ${CODIGO_ESRI} y empieza con ${codigo}.`,
+      { clave: 'lee.noEsShp' },
+      // son códigos y no cantidades: van sin separador de miles
+      { clave: 'lee.noEsShpD', vars: { e: String(CODIGO_ESRI), v: String(codigo) } },
     );
   }
 
   // la longitud de la cabecera viene en palabras de 16 bits
   const largoDeclarado = v.getInt32(24, false) * 2;
-  const avisos: string[] = [];
+  const avisos: Mensaje[] = [];
   if (largoDeclarado !== shp.byteLength) {
-    avisos.push(
-      `La cabecera dice que el archivo mide ${largoDeclarado} bytes y mide ${shp.byteLength}.`,
-    );
+    avisos.push({ clave: 'lee.shpLargo', vars: { d: largoDeclarado, n: shp.byteLength } });
   }
 
   const tipoDeclarado = v.getInt32(32, true);
@@ -129,9 +124,11 @@ export function leerShp(shp: ArrayBuffer, shx?: ArrayBuffer): LecturaShp {
 
     if (largoContenido < 4 || fin > shp.byteLength) {
       throw new ErrorDeFormato(
-        'El archivo .shp está cortado.',
-        `El registro ${numero} dice ocupar ${largoContenido} bytes y el archivo termina antes. ` +
-          `Se leyeron ${registros.length} registros completos. Pedí el archivo de nuevo: llegó incompleto.`,
+        { clave: 'lee.shpCortado' },
+        {
+          clave: 'lee.shpCortadoD',
+          vars: { r: String(numero), b: largoContenido, n: registros.length },
+        },
       );
     }
 
@@ -143,15 +140,13 @@ export function leerShp(shp: ArrayBuffer, shx?: ArrayBuffer): LecturaShp {
   }
 
   if (pos !== shp.byteLength) {
-    avisos.push(`Quedaron ${shp.byteLength - pos} bytes sueltos al final del .shp.`);
+    avisos.push({ clave: 'lee.shpSueltos', vars: { n: shp.byteLength - pos } });
   }
 
   if (shx) {
     const esperados = contarEnShx(shx);
     if (esperados !== null && esperados !== registros.length) {
-      avisos.push(
-        `El índice .shx anuncia ${esperados} registros y en el .shp hay ${registros.length}.`,
-      );
+      avisos.push({ clave: 'lee.shxCuenta', vars: { e: esperados, n: registros.length } });
     }
   }
 

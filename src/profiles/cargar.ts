@@ -15,11 +15,11 @@ import topxgun from '../../data/perfiles/topxgun.json';
 import xag from '../../data/perfiles/xag.json';
 import pro700 from '../../data/perfiles/case-ih-pro700.json';
 import t70p from '../../data/perfiles/dji-agras-t70p.json';
-import { validarPerfil, type Perfil } from './esquema';
+import { validarPerfil, type Perfil, type ProblemaDePerfil } from './esquema';
 
 const CRUDOS = [trimble, agras, cuffia, muller, topxgun, pro700, t70p, xag] as unknown as Perfil[];
 
-export type PerfilRechazado = { id: string; problemas: string[] };
+export type PerfilRechazado = { id: string; problemas: ProblemaDePerfil[] };
 
 const buenos: Perfil[] = [];
 const rechazados: PerfilRechazado[] = [];
@@ -27,7 +27,7 @@ const rechazados: PerfilRechazado[] = [];
 for (const p of CRUDOS) {
   const problemas = validarPerfil(p);
   if (problemas.length === 0) buenos.push(p);
-  else rechazados.push({ id: p.id, problemas: problemas.map((x) => `${x.campo}: ${x.problema}`) });
+  else rechazados.push({ id: p.id, problemas });
 }
 
 export const PERFILES: readonly Perfil[] = buenos;

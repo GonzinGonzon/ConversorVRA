@@ -10,6 +10,7 @@
    está escrito en el archivo. */
 
 import { ErrorDeFormato } from './shp';
+import type { Mensaje } from '../i18n/index';
 
 export type TipoCampo = 'N' | 'F' | 'C' | 'D' | 'L' | 'M' | string;
 
@@ -37,9 +38,9 @@ export type Codificacion = {
 export type LecturaDbf = {
   campos: Campo[];
   filas: Record<string, Valor>[];
-  /** Cuántas filas están marcadas como borradas. Se leen igual y se informan. */
-  borradas: number;
-  avisos: string[];
+  /** Las filas marcadas como borradas, por posición. Se leen igual, y G09 avisa. */
+  borradas: number[];
+  avisos: Mensaje[];
   codificacion: Codificacion;
 };
 
@@ -151,8 +152,8 @@ function loQueDicenLosBytes(
 export function leerDbf(dbf: ArrayBuffer, cpg?: Uint8Array): LecturaDbf {
   if (dbf.byteLength < 33) {
     throw new ErrorDeFormato(
-      'El archivo .dbf es demasiado chico.',
-      `Tiene ${dbf.byteLength} bytes y la cabecera mínima ocupa 33.`,
+      { clave: 'lee.dbfChico' },
+      { clave: 'lee.dbfChicoD', vars: { n: dbf.byteLength } },
     );
   }
   const v = new DataView(dbf);
@@ -161,12 +162,12 @@ export function leerDbf(dbf: ArrayBuffer, cpg?: Uint8Array): LecturaDbf {
   const nFilas = v.getUint32(4, true);
   const inicioDatos = v.getUint16(8, true);
   const largoFila = v.getUint16(10, true);
-  const avisos: string[] = [];
+  const avisos: Mensaje[] = [];
 
   if (inicioDatos < 33 || inicioDatos > dbf.byteLength) {
     throw new ErrorDeFormato(
-      'La cabecera del .dbf está dañada.',
-      `Dice que los datos empiezan en el byte ${inicioDatos} y el archivo tiene ${dbf.byteLength}.`,
+      { clave: 'lee.dbfCabecera' },
+      { clave: 'lee.dbfCabeceraD', vars: { i: inicioDatos, n: dbf.byteLength } },
     );
   }
 
@@ -192,7 +193,7 @@ export function leerDbf(dbf: ArrayBuffer, cpg?: Uint8Array): LecturaDbf {
   }
 
   if (descriptores.length === 0) {
-    throw new ErrorDeFormato('El .dbf no declara ninguna columna.', '');
+    throw new ErrorDeFormato({ clave: 'lee.dbfSinColumnas' });
   }
 
   /* Los tramos de texto del archivo: los nombres de columna y cada celda. Los
@@ -218,9 +219,7 @@ export function leerDbf(dbf: ArrayBuffer, cpg?: Uint8Array): LecturaDbf {
       : null;
   const delCpg = declarada ? loQueDeclaraElCpg(declarada) : null;
   if (declarada && !delCpg) {
-    avisos.push(
-      `El .cpg declara «${declarada}», que no se reconoce. El texto se leyó mirando los bytes.`,
-    );
+    avisos.push({ clave: 'lee.cpgRaro', vars: { v: declarada } });
   }
   const deLosBytes = delCpg ? null : loQueDicenLosBytes(bytes, tramos);
   const codificacion: Codificacion = delCpg
@@ -242,24 +241,20 @@ export function leerDbf(dbf: ArrayBuffer, cpg?: Uint8Array): LecturaDbf {
 
   const sumaLargos = campos.reduce((a, c) => a + c.largo, 0) + 1; // +1 por la marca de borrado
   if (sumaLargos !== largoFila) {
-    avisos.push(
-      `La cabecera del .dbf dice que cada fila mide ${largoFila} bytes y las columnas suman ${sumaLargos}.`,
-    );
+    avisos.push({ clave: 'lee.dbfFila', vars: { d: largoFila, n: sumaLargos } });
   }
 
   const filas: Record<string, Valor>[] = [];
-  let borradas = 0;
+  const borradas: number[] = [];
   let p = inicioDatos;
 
   for (let i = 0; i < nFilas; i++) {
     if (p + largoFila > dbf.byteLength) {
-      avisos.push(
-        `El .dbf anuncia ${nFilas} filas y se cortó en la ${filas.length}. Llegó incompleto.`,
-      );
+      avisos.push({ clave: 'lee.dbfCortado', vars: { d: nFilas, n: filas.length } });
       break;
     }
     const marca = bytes[p];
-    if (marca === 0x2a) borradas++; // '*' = borrada
+    if (marca === 0x2a) borradas.push(i); // '*' = borrada
     let q = p + 1;
     const fila: Record<string, Valor> = {};
     for (const c of campos) {

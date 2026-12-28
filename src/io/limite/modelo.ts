@@ -14,6 +14,8 @@
 
 import type { Anillo } from '../shp';
 import type { Crs } from '../prj';
+import { ErrorConMensaje } from '../../i18n/error';
+import type { Mensaje } from '../../i18n/index';
 
 export type FormatoLimite = 'shapefile' | 'kml' | 'kmz' | 'geojson';
 
@@ -61,7 +63,7 @@ export type LimiteLeido = {
   /** Huella del archivo original, antes de normalizar nada. */
   huella: string;
   ignorados: Ignorados;
-  avisos: string[];
+  avisos: Mensaje[];
   /** Líneas cerradas o casi cerradas que se podrían convertir en polígono.
       No se convierten solas: es una reparación con confirmación (docs/06 §6). */
   lineasConvertibles: { n: number; anillo: Anillo; brechaMetros: number }[];
@@ -69,14 +71,7 @@ export type LimiteLeido = {
 
 /** Error de lectura del límite. Nunca sale como excepción a la interfaz: el motor
     lo convierte en hallazgo con texto claro (docs/06 §8, criterio general). */
-export class ErrorDeLimite extends Error {
-  readonly detalle: string;
-  constructor(mensaje: string, detalle = '') {
-    super(mensaje);
-    this.name = 'ErrorDeLimite';
-    this.detalle = detalle;
-  }
-}
+export class ErrorDeLimite extends ErrorConMensaje {}
 
 /** Rangos de grados plausibles. Fuera de esto, las coordenadas no son grados y el
     límite se bloquea para que la persona declare el CRS (D-57). */

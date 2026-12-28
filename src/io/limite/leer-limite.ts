@@ -27,6 +27,7 @@ import {
   type PoligonoLimite,
 } from './modelo';
 import type { Anillo } from '../shp';
+import type { Mensaje } from '../../i18n/index';
 
 export type CrearDocumento = (xml: string) => Document;
 
@@ -64,10 +65,7 @@ export function detectarFormato(nombre: string, datos: Uint8Array): FormatoLimit
   if (ext === 'geojson' || ext === 'json') return 'geojson';
   if (ext === 'shp' || ext === 'zip') return 'shapefile';
 
-  throw new ErrorDeLimite(
-    'No se reconoce el formato del archivo.',
-    'El límite se puede cargar en shapefile, KML, KMZ o GeoJSON.',
-  );
+  throw new ErrorDeLimite({ clave: 'leeLim.formato' }, { clave: 'leeLim.formatoD' });
 }
 
 export type Entrada = { nombre: string; datos: Uint8Array };
@@ -77,7 +75,7 @@ export async function leerLimite(
   op: OpcionesLimite,
 ): Promise<LimiteLeido> {
   if (entradas.length === 0) {
-    throw new ErrorDeLimite('No se recibió ningún archivo.', '');
+    throw new ErrorDeLimite({ clave: 'leeLim.vacio' });
   }
   // el principal es el que define el formato; los demás lo acompañan (.prj, .dbf)
   const principal = elegirPrincipal(entradas);
@@ -145,15 +143,12 @@ async function leerLimiteShapefile(
      demás afuera sin avisar. */
   const conjuntos = armarTodos(partes).filter((c) => c.partes.shp);
   if (conjuntos.length === 0) {
-    throw new ErrorDeLimite(
-      'Falta el archivo .shp del límite.',
-      'Es el único imprescindible: el .shx y el .dbf no hacen falta para un límite.',
-    );
+    throw new ErrorDeLimite({ clave: 'leeLim.sinShp' }, { clave: 'leeLim.sinShpD' });
   }
 
-  const avisos: string[] = [];
+  const avisos: Mensaje[] = [];
   if (conjuntos.length > 1) {
-    avisos.push(`El archivo trae ${conjuntos.length} shapefiles. Se leyeron todos.`);
+    avisos.push({ clave: 'leeLim.varios', vars: { n: conjuntos.length } });
   }
 
   const ignorados = { ...SIN_IGNORADOS };
@@ -163,8 +158,8 @@ async function leerLimiteShapefile(
 
   for (const conjunto of conjuntos) {
     const shp = conjunto.partes.shp as Uint8Array;
-    if (!conjunto.partes.shx) avisos.push('El límite no trae .shx. Se puede leer igual.');
-    if (!conjunto.partes.dbf) avisos.push('El límite no trae .dbf, así que no hay nombres de lote.');
+    if (!conjunto.partes.shx) avisos.push({ clave: 'leeLim.sinShx' });
+    if (!conjunto.partes.dbf) avisos.push({ clave: 'leeLim.sinDbf' });
 
     const lectura = leerShp(
       bufferDe(shp),
@@ -220,19 +215,16 @@ async function leerLimiteShapefile(
     // L01: exterior y huecos por contención, no por orientación
     const c = clasificarPorContencion(anillos);
     if (c.orientacionInvertida && !c.ambiguo) {
-      avisos.push('Algún anillo tenía la orientación al revés. Se normalizó.');
+      avisos.push({ clave: 'leeLim.orientacion' });
     }
     if (c.ambiguo) {
-      avisos.push(
-        'Según cómo se lea la orientación, la superficie del límite cambia. Hay que resolverlo antes de usarlo.',
-      );
+      avisos.push({ clave: 'leeLim.ambiguo' });
     }
     for (const p of c.problemas) {
-      avisos.push(
-        p.problema === 'hueco-suelto'
-          ? `El anillo ${p.anillo} queda fuera de todo exterior.`
-          : `Los anillos del límite se cruzan (anillo ${p.anillo}).`,
-      );
+      avisos.push({
+        clave: p.problema === 'hueco-suelto' ? 'leeLim.anilloSuelto' : 'leeLim.anillosCruzados',
+        vars: { a: String(p.anillo) },
+      });
     }
 
     /* El nombre viaja con el anillo exterior: `clasificarPorContencion` devuelve
@@ -249,10 +241,16 @@ async function leerLimiteShapefile(
     crs: crs ?? op.crsDeclarado ?? { clase: 'sin-prj' },
     huella: h,
     ignorados,
-    avisos: [...new Set(avisos)],
+    avisos: sinRepetir(avisos),
     lineasConvertibles: convertibles(lineas),
   };
 }
+
+/** Con un shapefile por lote, el mismo aviso sale una vez por archivo. Se comparan por
+    lo que dicen: dos mensajes iguales son dos objetos distintos. */
+const sinRepetir = (avisos: readonly Mensaje[]): Mensaje[] => [
+  ...new Map(avisos.map((a) => [JSON.stringify(a), a])).values(),
+];
 
 /** Las líneas cerradas, o casi, se pueden convertir en polígono con confirmación. */
 function convertibles(
@@ -278,14 +276,11 @@ function terminar(l: LimiteLeido): LimiteLeido {
   const avisos = [...l.avisos];
 
   if (poligonos.length === 0 && l.lineasConvertibles.length === 0) {
-    throw new ErrorDeLimite(
-      'El archivo no tiene polígonos.',
-      'Un límite del lote necesita al menos uno.',
-    );
+    throw new ErrorDeLimite({ clave: 'leeLim.sinPoligonos' }, { clave: 'leeLim.sinPoligonosD' });
   }
-  if (l.ignorados.puntos > 0) avisos.push(`Se ignoraron ${l.ignorados.puntos} puntos.`);
-  if (l.ignorados.lineas > 0) avisos.push(`Se ignoraron ${l.ignorados.lineas} líneas.`);
-  if (l.ignorados.conAltura > 0) avisos.push('Se ignoró la altura de las coordenadas.');
+  if (l.ignorados.puntos > 0) avisos.push({ clave: 'leeLim.puntos', vars: { n: l.ignorados.puntos } });
+  if (l.ignorados.lineas > 0) avisos.push({ clave: 'leeLim.lineas', vars: { n: l.ignorados.lineas } });
+  if (l.ignorados.conAltura > 0) avisos.push({ clave: 'leeLim.altura' });
 
   return { ...l, poligonos, avisos };
 }

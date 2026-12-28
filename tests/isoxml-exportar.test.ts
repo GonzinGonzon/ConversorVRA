@@ -15,6 +15,7 @@ import { leerEntradas, resumirColumna } from '../src/io/leer';
 import { loteDeEjemplo } from '../src/io/ejemplo';
 import { mapaDe } from '../src/engine/mapa';
 import { CONFIG } from '../src/config/app';
+import { decirDato } from '../src/i18n/formato';
 import type { Mapa } from '../src/engine/mapa';
 
 /* Pocos polígonos a propósito: el formato admite hasta 254 zonas y el lote de
@@ -69,13 +70,13 @@ describe('el ISO-XML sale por la exportacion', () => {
   it('sin unidad no sale, y el informe dice por que', async () => {
     const e = await correr({ unidad: undefined });
     expect(taskdata(e)).toBeUndefined();
-    expect(e.ajustes.join(' ')).toContain('unidad');
+    expect(e.ajustes.map(decirDato).join(' ')).toContain('unidad');
   });
 
   it('con dos productos no sale a medias: lo dice y el shapefile lleva los dos', async () => {
     const e = await correr({ columnas: ['dosis', 'ferti'] });
     expect(taskdata(e)).toBeUndefined();
-    expect(e.ajustes.join(' ')).toContain('dos productos');
+    expect(e.ajustes.map(decirDato).join(' ')).toContain('dos productos');
     expect(e.archivos.some((a) => a.ruta.endsWith('.shp'))).toBe(true);
   });
 });

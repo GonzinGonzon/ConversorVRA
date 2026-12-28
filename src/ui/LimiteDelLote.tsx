@@ -13,9 +13,10 @@
 
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { Banda } from './Banda';
-import { entero, hectareas } from '../i18n/formato';
-import { aHectareas, areaDelAnillo } from '../io/geometria';
-import { ErrorDeLimite, type PoligonoLimite } from '../io/limite/modelo';
+import { decir, entero, hectareas } from '../i18n/formato';
+import { dichoDe, type ErrorDicho } from '../i18n/error';
+import { enMetros, hectareasDe } from '../io/a-wgs84';
+import type { PoligonoLimite } from '../io/limite/modelo';
 import {
   esSimple,
   estadoDe,
@@ -27,19 +28,24 @@ import {
 } from '../app/limite-app';
 import { registrarDecision } from '../app/bitacora-app';
 import { reproyectarLimite, sePuedeReproyectar } from '../io/limite/reproyectar';
-import { compatibles, describir } from '../io/prj';
+import { compatibles, describir, type Crs } from '../io/prj';
 import { mapaDeTrabajo } from '../app/auditoria';
 import type { RespuestaL02 } from '../engine/contexto';
 import type { Props } from '../app/pantallas/tipos';
 
-/** Hectáreas de un polígono del límite: exterior menos huecos. */
-export const haDe = (p: PoligonoLimite): number =>
-  aHectareas(Math.abs(areaDelAnillo(p.exterior))) -
-  p.huecos.reduce((a, h) => a + aHectareas(Math.abs(areaDelAnillo(h))), 0);
+/** Hectáreas de un polígono del límite: exterior menos huecos. Con el sistema del
+    límite, porque puede venir en metros aunque la prescripción esté en grados. */
+export const haDe = (p: PoligonoLimite, crs?: Crs): number => {
+  const [exterior = 0, ...huecos] = hectareasDe(
+    [p.exterior, ...p.huecos].map((a) => ({ numero: p.n, tipo: 5, anillos: [a] })),
+    crs,
+  );
+  return Math.abs(exterior) - huecos.reduce((a, h) => a + Math.abs(h), 0);
+};
 
 export function RecuadroLimite({ e, set, t, idioma }: Props) {
   const [arrastrando, setArrastrando] = useState(false);
-  const [error, setError] = useState<{ mensaje: string; detalle: string } | null>(null);
+  const [error, setError] = useState<ErrorDicho | null>(null);
   const [leyendo, setLeyendo] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
 
@@ -60,10 +66,7 @@ export function RecuadroLimite({ e, set, t, idioma }: Props) {
         detalle: `${t(reemplaza ? 'log.limiteReemplazado' : 'log.limiteCargado')} · ${t('limFormatDet', { fmt: leido.formato })}`,
       });
     } catch (err) {
-      setError({
-        mensaje: err instanceof Error ? err.message : String(err),
-        detalle: err instanceof ErrorDeLimite ? err.detalle : '',
-      });
+      setError(dichoDe(err));
     } finally {
       setLeyendo(false);
     }
@@ -79,22 +82,28 @@ export function RecuadroLimite({ e, set, t, idioma }: Props) {
   };
 
   const cargado = e.limite.clase === 'cargado' ? e.limite : null;
+  /* El sistema en el que está AHORA la prescripción, que cambia al reproyectarla. */
+  const sistema = mapaDeTrabajo(e)?.crs ?? e.lectura?.crs ?? null;
 
   /* Poner el límite en el sistema de la prescripción. No corre solo: mueve
      geometría, así que lo aprieta la persona y queda en el registro (D-213). Se
      ofrece solo cuando hace falta Y se puede: un botón que no va a funcionar es
-     peor que no tenerlo. */
+     peor que no tenerlo.
+
+     Con la prescripción en metros tampoco: primero se pasa ella a WGS84, y recién ahí
+     se sabe adónde tiene que ir el límite (D-257). */
   const hayQueReproyectar =
     cargado !== null &&
-    e.lectura !== null &&
-    compatibles(e.lectura.crs, cargado.leido.crs) === 'distintos' &&
-    sePuedeReproyectar(cargado.leido.crs, e.lectura.crs);
+    sistema !== null &&
+    !enMetros(sistema) &&
+    compatibles(sistema, cargado.leido.crs) === 'distintos' &&
+    sePuedeReproyectar(cargado.leido.crs, sistema);
 
   const reproyectar = () => {
-    if (!cargado || !e.lectura) return;
-    const nuevo = reproyectarLimite(cargado.leido, e.lectura.crs);
+    if (!cargado || !sistema) return;
+    const nuevo = reproyectarLimite(cargado.leido, sistema);
     if (!nuevo) {
-      setError({ mensaje: t('limReproyNo'), detalle: '' });
+      setError({ mensaje: { clave: 'limReproyNo' }, detalle: null });
       return;
     }
     const respuesta: RespuestaL02 | null = esSimple(nuevo) ? respuestaInicial(nuevo) : null;
@@ -102,7 +111,7 @@ export function RecuadroLimite({ e, set, t, idioma }: Props) {
     void registrarDecision(e, set, {
       tipo: 'valor-declarado',
       sobre: 'limite',
-      detalle: t('limReproyOk', { c: e.lectura.crsTexto }),
+      detalle: t('limReproyOk', { c: describir(sistema) }),
     });
   };
 
@@ -115,8 +124,8 @@ export function RecuadroLimite({ e, set, t, idioma }: Props) {
 
       {error ? (
         <Banda sev="bloquea" rotulo={t('arcErrorT')}>
-          {error.mensaje}
-          {error.detalle ? <div>{error.detalle}</div> : null}
+          {decir(error.mensaje, t, idioma)}
+          {error.detalle ? <div>{decir(error.detalle, t, idioma)}</div> : null}
         </Banda>
       ) : null}
 
@@ -132,7 +141,7 @@ export function RecuadroLimite({ e, set, t, idioma }: Props) {
                 <th scope="row">{t('limLoaded', { n: '', ha: '' }).split(':')[0] ?? ''}</th>
                 <td class="cifra">
                   {entero(cargado.leido.poligonos.length, idioma)} ·{' '}
-                  {hectareas(cargado.leido.poligonos.reduce((a, p) => a + haDe(p), 0), idioma)} ha
+                  {hectareas(cargado.leido.poligonos.reduce((a, p) => a + haDe(p, cargado.leido.crs), 0), idioma)} ha
                 </td>
               </tr>
               {/* Lo que se usa para revisar no es todo lo que trae el archivo: con
@@ -147,7 +156,7 @@ export function RecuadroLimite({ e, set, t, idioma }: Props) {
                       tot: entero(cargado.leido.poligonos.length, idioma),
                       ha: hectareas(
                         cargado.medida?.haLote ??
-                          cargado.lotes.reduce((a, p) => a + haDe(p), 0),
+                          cargado.lotes.reduce((a, p) => a + haDe(p, cargado.leido.crs), 0),
                         idioma,
                       ),
                     })}
@@ -162,15 +171,15 @@ export function RecuadroLimite({ e, set, t, idioma }: Props) {
 
           {cargado.leido.avisos.length > 0 ? (
             <ul class="avisos">
-              {cargado.leido.avisos.map((a) => (
-                <li key={a}>{a}</li>
+              {cargado.leido.avisos.map((a, i) => (
+                <li key={i}>{decir(a, t, idioma)}</li>
               ))}
             </ul>
           ) : null}
 
-          {hayQueReproyectar ? (
+          {hayQueReproyectar && sistema ? (
             <Banda sev="bloquea" rotulo={t('fL09T')}>
-              {t('fL09D', { p: e.lectura?.crsTexto ?? '', l: describir(cargado.leido.crs) })}
+              {t('fL09D', { p: describir(sistema), l: describir(cargado.leido.crs) })}
               <div class="fila">
                 <button type="button" data-primario onClick={reproyectar}>
                   {t('limReproy')}
@@ -221,7 +230,10 @@ export function RecuadroLimite({ e, set, t, idioma }: Props) {
         multiple
         accept=".shp,.shx,.dbf,.prj,.cpg,.zip,.kml,.kmz,.geojson,.json"
         class="solo-lectores"
-        onChange={(ev) => void cargar(ev.currentTarget.files)}
+        onChange={(ev) => {
+          void cargar(ev.currentTarget.files);
+          ev.currentTarget.value = ''; // si no, volver a elegir el mismo no avisa
+        }}
       />
     </section>
   );
@@ -332,7 +344,7 @@ export function PreguntaL02({ e, set, t, idioma }: Props) {
             <li key={p.n}>
               <Miniatura p={p} />
               <div class="l02-datos">
-                <strong>{t('limQItem', { n: p.n, ha: hectareas(haDe(p), idioma) })}</strong>
+                <strong>{t('limQItem', { n: p.n, ha: hectareas(haDe(p, cargado.leido.crs), idioma) })}</strong>
                 {sugeridos?.has(p.n) ? <span class="etiqueta">{t('limQTocan')}</span> : null}
                 {p.nombre ? <div class="apoyo">{p.nombre}</div> : null}
                 <div class="fila">

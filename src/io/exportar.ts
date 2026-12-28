@@ -16,12 +16,17 @@ import { escribirIsoXml } from './isoxml/escribir';
 import { medir } from '../engine/mapa';
 import { VERSION } from '../config/app';
 import { escribirMapaDePrueba, opcionesSegunPerfil } from './mapa-de-prueba';
+import { decimalesPara, LARGO_DOSIS } from './decimales';
 import { huella } from './huella';
 import type { Campo } from './dbf';
 import type { Figura } from './mapa-de-prueba';
 import type { Mapa } from '../engine/mapa';
 import type { Perfil } from '../profiles/esquema';
+import { normalizarOrientacion } from './limite/contencion';
 import type { PoligonoLimite } from './limite/modelo';
+import { partesDe } from './partes';
+import type { Anillo } from './shp';
+import type { Mensaje } from '../i18n/index';
 
 export type ArchivoDeSalida = {
   /** Ruta completa dentro del destino, con la carpeta del perfil si la declara. */
@@ -36,8 +41,10 @@ export type Exportacion = {
   base: string;
   /** La carpeta del perfil, o null si no la declara. */
   carpeta: string | null;
+  /** Cómo quedó escrita cada columna de dosis, en el orden de los productos. */
+  columnas: string[];
   /** Qué se cambió del nombre o de la columna para que el equipo lo acepte. */
-  ajustes: string[];
+  ajustes: Mensaje[];
   /** Las figuras del mapa de prueba, para la hoja imprimible. Falta si no se
       escribió el mapa de prueba. */
   figuras?: Figura[];
@@ -92,8 +99,8 @@ export function nombreDeSalida(op: {
   fecha: Date;
   perfil: Perfil | null;
   respaldo: string;
-}): { nombre: string; partes: PartesDelNombre; ajustes: string[] } {
-  const ajustes: string[] = [];
+}): { nombre: string; partes: PartesDelNombre; ajustes: Mensaje[] } {
+  const ajustes: Mensaje[] = [];
   const partes: PartesDelNombre = {
     lote: op.lote ? limpiarNombre(op.lote) : '',
     fecha: fechaCorta(op.fecha),
@@ -101,7 +108,7 @@ export function nombreDeSalida(op: {
   };
 
   if (op.perfil && !op.perfil.salida.etiqueta?.trim()) {
-    ajustes.push(`El perfil no declara etiqueta corta: en el nombre va «${partes.equipo}».`);
+    ajustes.push({ clave: 'aj.sinEtiqueta', vars: { e: partes.equipo } });
   }
 
   const nombre = [partes.lote, partes.fecha, partes.equipo].filter((x) => x.length > 0).join('-');
@@ -176,10 +183,26 @@ export type OpcionesExportar = {
       (D-244). El shapefile no las usa: ahí el número va tal cual. */
   unidad?: string;
   tarea?: string;
+  /** Lo que declaró la persona para fuera de las zonas, del primer producto. Lo usa
+      el ISO-XML, que sí tiene dónde escribirlo. */
+  fueraDeZona?: number | null;
 };
 
+/** Los anillos con el sentido que pide el formato: exteriores para un lado, agujeros
+    para el otro. No mueve ningún vértice. */
+function alDerecho(anillos: Anillo[]): { anillos: Anillo[]; dadosVuelta: number } {
+  const antes = new Set(anillos);
+  const orden = partesDe(anillos)
+    .map(normalizarOrientacion)
+    .flatMap((p) => [p.exterior, ...p.huecos]);
+  const dadosVuelta = orden.filter((a) => !antes.has(a)).length;
+  // si algún anillo quedó sin dueño, el registro va como vino: G04 ya lo marcó
+  if (dadosVuelta === 0 || orden.length !== anillos.length) return { anillos, dadosVuelta: 0 };
+  return { anillos: orden, dadosVuelta };
+}
+
 export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
-  const ajustes: string[] = [];
+  const ajustes: Mensaje[] = [];
   const perfil = op.perfil;
 
   // --- nombre ---
@@ -199,7 +222,7 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
        un archivo del otro, y cortarlos devuelve el problema que este nombre vino a
        resolver (D-163). Si ni siquiera eso entra, se corta todo y se avisa. */
     base = acortarElLote(armado, largoMaximo);
-    ajustes.push(`El nombre se acortó de ${antes.length} a ${base.length} caracteres.`);
+    ajustes.push({ clave: 'aj.nombreCorto', vars: { a: antes.length, b: base.length } });
   }
 
   // --- columnas de dosis ---
@@ -210,58 +233,81 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
      fertilizante porque es el que espera la sembradora sería inventar un dato de
      monitor (regla 6, P-43). La segunda conserva su nombre y el informe lo dice. */
   const esperada = perfil?.atributos.columnaDosis;
+  const usados = new Set<string>();
   const columnas = op.columnas.map((original, i) => {
     let columna = original;
     if (i === 0 && esperada && esperada !== columna) {
       columna = esperada;
-      ajustes.push(`La columna de dosis se renombró a «${esperada}», que es la que espera el equipo.`);
+      ajustes.push({ clave: 'aj.columnaNombre', vars: { c: esperada } });
     }
     if (columna.length > 10) {
       const antes = columna;
       columna = columna.slice(0, 10);
-      ajustes.push(`La columna «${antes}» se acortó a «${columna}»: el .dbf admite 10 caracteres.`);
+      ajustes.push({ clave: 'aj.columnaCorta', vars: { a: antes, b: columna } });
     }
+    /* Dos columnas con el mismo nombre son una sola para el que lee: la segunda
+       pisaba a la primera. Pasa al renombrar la dosis como la pide el equipo y al
+       cortar dos nombres largos que empiezan igual (D-264). */
+    if (usados.has(columna.toUpperCase())) {
+      const antes = columna;
+      for (let n = 2; usados.has(columna.toUpperCase()); n++) {
+        columna = `${antes.slice(0, 9 - String(n).length)}_${n}`;
+      }
+      ajustes.push({ clave: 'aj.columnaRepetida', vars: { a: antes, b: columna } });
+    }
+    usados.add(columna.toUpperCase());
     return columna;
   });
   if (columnas.length > 1) {
-    ajustes.push(`El archivo lleva ${columnas.length} columnas de dosis: ${columnas.join(', ')}.`);
+    ajustes.push({ clave: 'aj.columnas', vars: { n: columnas.length, l: columnas.join(', ') } });
   }
 
   // --- factor de escala ---
   const factor = perfil?.atributos.factorEscala ?? 1;
-  if (factor !== 1) ajustes.push(`Las dosis se multiplicaron por ${factor}, como pide el equipo.`);
-
-  const campos: Campo[] = [
-    { nombre: 'ID', tipo: 'N', largo: 6, decimales: 0 },
-    ...columnas.map((nombre) => ({ nombre, tipo: 'N' as const, largo: 11, decimales: 2 })),
-  ];
+  if (factor !== 1) ajustes.push({ clave: 'aj.factor', vars: { n: { n: factor, cifras: 4 } } });
 
   /* El factor de escala también es de un canal: se le aplica a la primera. */
+  const valores = columnas.map((_, p) =>
+    op.mapa.registros.map((_r, i) => (op.mapa.dosis[i]?.[p] ?? 0) * (p === 0 ? factor : 1)),
+  );
+
+  // el número de polígono cede su nombre si la dosis ya se llama así
+  const numero = usados.has('ID') ? 'NUM_POL' : 'ID';
+  const campos: Campo[] = [
+    { nombre: numero, tipo: 'N', largo: 6, decimales: 0 },
+    ...columnas.map((nombre, p) => ({
+      nombre,
+      tipo: 'N' as const,
+      largo: LARGO_DOSIS,
+      decimales: decimalesPara(valores[p] as number[]),
+    })),
+  ];
+
+  let dadosVuelta = 0;
   const escrito = escribirShapefile(
     op.mapa.registros.map((r, i) => {
-      const tupla = op.mapa.dosis[i] ?? [];
-      const atributos: Record<string, number | string> = { ID: i + 1 };
+      const atributos: Record<string, number | string> = { [numero]: i + 1 };
       columnas.forEach((nombre, p) => {
-        atributos[nombre] = (tupla[p] ?? 0) * (p === 0 ? factor : 1);
+        atributos[nombre] = valores[p]?.[i] ?? 0;
       });
-      return { anillos: r.anillos, atributos };
+      const o = alDerecho(r.anillos);
+      dadosVuelta += o.dadosVuelta;
+      return { anillos: o.anillos, atributos };
     }),
     campos,
     { prj: WKT_WGS84 },
   );
+  if (dadosVuelta > 0) ajustes.push({ clave: 'aj.contornos', vars: { n: dadosVuelta } });
 
   /* Si algo del texto no entró en latin1, el .dbf salió en UTF-8 y hay que
      decirlo: el .cpg lo declara, pero un monitor que no lea el .cpg va a suponer
      latin1 y mostrar los acentos mal. Que la persona lo sepa antes de ir al lote
      y no después (P-71, D-190). */
-  const avisoUtf8 = (que: string) =>
-    `El texto ${que} lleva caracteres que no entran en latin1, así que el .dbf salió en UTF-8 y el .cpg lo declara. Si el monitor no lee el .cpg, revisá cómo se ven los acentos.`;
-
-  if (escrito.codificacion === 'utf8') ajustes.push(avisoUtf8('de la prescripción'));
+  if (escrito.codificacion === 'utf8') ajustes.push({ clave: 'aj.utf8Rx' });
 
   const carpeta = perfil?.salida.carpeta ?? null;
   if (!carpeta) {
-    ajustes.push('Este equipo no declara en qué carpeta va el archivo: queda en la raíz.');
+    ajustes.push({ clave: 'aj.sinCarpeta' });
   }
 
   /* El límite NO va en la carpeta de la prescripción.
@@ -307,7 +353,6 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
     const iso = armarIsoXml(op, base);
     if (iso.clase === 'ok') {
       await agregar('TASKDATA.XML', new TextEncoder().encode(iso.xml), 'TASKDATA');
-      ajustes.push(...iso.avisos);
     } else {
       ajustes.push(iso.motivo);
     }
@@ -347,7 +392,11 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
   let nombreDelLimite: string | undefined;
   if (op.limite && (op.limite.lotes.length > 0 || op.limite.exclusiones.length > 0)) {
     const l = escribirLimite(op.limite);
-    const baseLimite = acortar(`${base}_limite`, largoMaximo ?? 60);
+    /* Con un nombre muy corto el sufijo se cortaba entero y el límite salía llamándose
+       igual que la prescripción. Mismo caso que el mapa de prueba. */
+    const conSufijo = acortar(`${base}_limite`, largoMaximo ?? 60);
+    const baseLimite =
+      conSufijo === base ? `${acortar(base, base.length - 4)}_LIM` : conSufijo;
     const d = carpetaDelLimite;
     await agregar(`${baseLimite}.shp`, l.shp, d);
     await agregar(`${baseLimite}.shx`, l.shx, d);
@@ -355,21 +404,21 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
     await agregar(`${baseLimite}.cpg`, l.cpg, d);
     if (l.prj) await agregar(`${baseLimite}.prj`, l.prj, d);
     nombreDelLimite = baseLimite;
+    const cuantos = { l: op.limite.lotes.length, e: op.limite.exclusiones.length };
     ajustes.push(
-      d
-        ? `El límite del lote va aparte, en ${d}: ${op.limite.lotes.length} lotes y ${op.limite.exclusiones.length} exclusiones. No va junto a la receta.`
-        : `El límite del lote va aparte, en la raíz: ${op.limite.lotes.length} lotes y ${op.limite.exclusiones.length} exclusiones. Este equipo no declara en qué carpeta lo espera, así que no se lo mete junto a la receta.`,
+      d ? { clave: 'aj.limCarpeta', vars: { d, ...cuantos } } : { clave: 'aj.limRaiz', vars: cuantos },
     );
     /* El del límite se avisa aparte porque es otro archivo con su propio .cpg, y
        es el que más fácil lo necesita: lleva el nombre del lote, que lo escribe
        una persona. El de la prescripción son números y el nombre de la columna. */
-    if (l.codificacion === 'utf8') ajustes.push(avisoUtf8('del límite'));
+    if (l.codificacion === 'utf8') ajustes.push({ clave: 'aj.utf8Lim' });
   }
 
   return {
     archivos,
     base,
     carpeta,
+    columnas,
     ajustes,
     ...(nombreDelLimite ? { baseLimite: nombreDelLimite } : {}),
     ...(figuras ? { figuras } : {}),
@@ -393,11 +442,11 @@ function escribirLimite(limite: {
   exclusiones: readonly PoligonoLimite[];
 }) {
   const poligonos = [
-    ...limite.lotes.map((p) => ({
+    ...limite.lotes.map(normalizarOrientacion).map((p) => ({
       anillos: [p.exterior, ...p.huecos],
       atributos: { tipo: 'lote', nombre: p.nombre ?? '' },
     })),
-    ...limite.exclusiones.map((p) => ({
+    ...limite.exclusiones.map(normalizarOrientacion).map((p) => ({
       anillos: [p.exterior],
       atributos: { tipo: 'exclusion', nombre: p.nombre ?? '' },
     })),
@@ -425,7 +474,7 @@ function centroDe(m: Mapa): { lon: number; lat: number } | null {
 
 /* ---------- ISO-XML ---------- */
 
-type IsoArmado = { clase: 'ok'; xml: string; avisos: string[] } | { clase: 'no'; motivo: string };
+type IsoArmado = { clase: 'ok'; xml: string } | { clase: 'no'; motivo: Mensaje };
 
 /** Arma el TASKDATA.XML, o dice por qué no se pudo.
 
@@ -434,17 +483,13 @@ type IsoArmado = { clase: 'ok'; xml: string; avisos: string[] } | { clase: 'no';
     porque el monitor lo abre igual y aplica lo que encuentra. */
 function armarIsoXml(op: OpcionesExportar, base: string): IsoArmado {
   if (!op.unidad) {
-    return { clase: 'no', motivo: 'No se escribió el ISO-XML: falta saber en qué unidad está la dosis.' };
+    return { clase: 'no', motivo: { clave: 'aj.isoUnidad' } };
   }
   /* Dos productos necesitan dos PDV por zona, con su DDI y su producto cada uno.
      Todavía no está hecho, y escribir solo el primero sería perder el otro
      callado, que es justo lo que el shapefile se cuida de no hacer. */
   if (op.columnas.length > 1) {
-    return {
-      clase: 'no',
-      motivo:
-        'No se escribió el ISO-XML: el archivo lleva dos productos y por ahora ese formato sale con uno solo. El shapefile lleva los dos.',
-    };
+    return { clase: 'no', motivo: { clave: 'aj.isoDos' } };
   }
 
   const zonas = op.mapa.registros
@@ -458,23 +503,20 @@ function armarIsoXml(op: OpcionesExportar, base: string): IsoArmado {
     lote: op.nombreDelLote ?? base,
     areaM2: medir(op.mapa).hectareas * 10_000,
     tarea: op.tarea ?? base,
+    fueraDeZona: op.fueraDeZona ?? null,
     version: VERSION,
   });
 
   switch (r.clase) {
     case 'ok':
-      return { clase: 'ok', xml: r.xml, avisos: r.avisos };
+      return { clase: 'ok', xml: r.xml };
+    case 'dosis-que-no-entra':
+      return { clase: 'no', motivo: r.motivo };
     case 'no-entra-en-zonas':
-      return {
-        clase: 'no',
-        motivo: `No se escribió el ISO-XML: ese formato admite hasta ${r.tope} zonas y la prescripción tiene ${r.cuantas} polígonos. Las reparaciones que juntan o agrandan zonas lo bajan. El shapefile sale igual.`,
-      };
+      return { clase: 'no', motivo: { clave: 'aj.isoZonas', vars: { t: r.tope, n: r.cuantas } } };
     case 'unidad-sin-traduccion':
-      return {
-        clase: 'no',
-        motivo: `No se escribió el ISO-XML: la dosis está en ${r.unidad} y ese formato no tiene cómo expresarla sin cambiar lo que significa. El shapefile sale igual.`,
-      };
+      return { clase: 'no', motivo: { clave: 'aj.isoSinUnidad', vars: { u: r.unidad } } };
     case 'sin-zonas':
-      return { clase: 'no', motivo: 'No se escribió el ISO-XML: no quedó ninguna zona con dosis.' };
+      return { clase: 'no', motivo: { clave: 'aj.isoSinZonas' } };
   }
 }

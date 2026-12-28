@@ -33,6 +33,7 @@ import {
   rect,
 } from './fixtures/limites';
 import type { PoligonoLimite } from '../src/io/limite/modelo';
+import { decirDato } from '../src/i18n/formato';
 
 const crearDocumento = (xml: string): Document =>
   new DOMParser().parseFromString(xml, 'application/xml');
@@ -126,7 +127,7 @@ describe('KML', () => {
     const l = await leerLimite([entrada('b.kml', texto)], op);
     expect(l.poligonos).toHaveLength(1);
     expect(l.ignorados.puntos).toBe(1);
-    expect(l.avisos.join(' ')).toMatch(/1 puntos?/);
+    expect(l.avisos.map(decirDato).join(' ')).toMatch(/1 puntos?/);
   });
 
   it('F-B31: carpetas anidadas y varios Placemark', async () => {
@@ -147,7 +148,7 @@ describe('KML', () => {
 
   it('un KML con entidades XML propias se rechaza sin interpretarlo', async () => {
     const malicioso = `<?xml version="1.0"?><!DOCTYPE kml [<!ENTITY x SYSTEM "file:///etc/passwd">]><kml><Document></Document></kml>`;
-    await expect(leerLimite([entrada('b.kml', malicioso)], op)).rejects.toThrow(/entidades XML/i);
+    await expect(leerLimite([entrada('b.kml', malicioso)], op)).rejects.toThrow('leeLim.entidades');
   });
 
   it('leerCoordenadas entiende el orden lon,lat,alt y marca la altura', () => {
@@ -185,7 +186,7 @@ describe('F-B20: nunca se pide un recurso remoto', () => {
     expect(l.poligonos).toHaveLength(1);
     // se cuentan y se informan, no se siguen
     expect(l.ignorados.remotos).toBeGreaterThanOrEqual(2);
-    expect(l.avisos.join(' ')).toMatch(/apuntan a otros archivos/);
+    expect(l.avisos.map(decirDato).join(' ')).toMatch(/apuntan a otros archivos/);
   });
 
   it('un KMZ con íconos tampoco', async () => {
@@ -207,7 +208,7 @@ describe('GeoJSON', () => {
     const texto = geoJsonPoligono([{ exterior: B0() }], { crs: 'urn:ogc:def:crs:EPSG::22175' });
     const l = await leerLimite([entrada('b.geojson', texto)], op);
     expect(l.crs.clase).toBe('no-reconocido');
-    expect(l.avisos.join(' ')).toContain('22175');
+    expect(l.avisos.map(decirDato).join(' ')).toContain('22175');
   });
 
   it('F-B25: [lat, lon] invertido queda fuera del área y se detecta', async () => {
@@ -264,7 +265,7 @@ describe('GeoJSON', () => {
   });
 
   it('un JSON mal formado también', async () => {
-    await expect(leerLimite([entrada('b.geojson', '{ roto')], op)).rejects.toThrow(/JSON/i);
+    await expect(leerLimite([entrada('b.geojson', '{ roto')], op)).rejects.toThrow('leeLim.noJson');
   });
 });
 
@@ -285,13 +286,13 @@ describe('límite en shapefile', () => {
   it('F-B02: sin .shx ni .dbf se lee igual y solo informa', async () => {
     const l = await leerLimite(limiteShapefile([{ anillos: [B0()] }], { sinShx: true, sinDbf: true }), op);
     expect(l.poligonos).toHaveLength(1);
-    expect(l.avisos.join(' ')).toMatch(/\.shx/);
-    expect(l.avisos.join(' ')).toMatch(/\.dbf/);
+    expect(l.avisos.map(decirDato).join(' ')).toMatch(/\.shx/);
+    expect(l.avisos.map(decirDato).join(' ')).toMatch(/\.dbf/);
   });
 
   it('sin .shp no se puede leer, y lo dice', async () => {
     const partes = limiteShapefile([{ anillos: [B0()] }]).filter((p) => !p.nombre.endsWith('.shp'));
-    await expect(leerLimite(partes, op)).rejects.toThrow(/\.shp/);
+    await expect(leerLimite(partes, op)).rejects.toThrow('leeLim.sinShp');
   });
 
   it('F-B16: un archivo sin polígonos lo dice', async () => {

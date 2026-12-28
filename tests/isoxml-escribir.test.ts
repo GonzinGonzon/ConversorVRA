@@ -12,6 +12,7 @@ import {
   type ZonaParaEscribir,
 } from '../src/io/isoxml/escribir';
 import { traducir } from '../src/io/isoxml/ddi';
+import { decirDato } from '../src/i18n/formato';
 
 /* San Luis: longitud negativa (oeste) y latitud negativa (sur). Elegido así a
    propósito: si alguien da vuelta C y D, con signos distintos salta. */
@@ -38,6 +39,7 @@ function opciones(zonas: ZonaParaEscribir[], unidad = 'kg/ha'): OpcionesIsoXml {
     areaM2: 213_400,
     tarea: 'Fertilizacion variable',
     version: '0.10.0',
+    fueraDeZona: null,
   };
 }
 
@@ -73,7 +75,6 @@ describe('el archivo que sale', () => {
     const tzn = [...d.querySelectorAll('TZN')];
     expect(tzn).toHaveLength(3);
     expect(tzn.map((z) => z.getAttribute('A'))).toEqual(['1', '2', '3']);
-    expect(d.querySelector('TSK')?.getAttribute('H')).toBe('0');
   });
 
   it('la latitud va en C y la longitud en D, no al reves', () => {
@@ -95,6 +96,41 @@ describe('el archivo que sale', () => {
     const lsg = [...d.querySelectorAll('LSG')];
     expect(lsg.map((l) => l.getAttribute('A'))).toEqual(['1', '2']);
     expect(d.querySelector('PLN')?.getAttribute('A')).toBe('2'); // 2 = TreatmentZone
+  });
+});
+
+describe('un registro con varias partes', () => {
+  it('sale con una zona por parte, y ninguna queda como agujero de otra', () => {
+    const z: ZonaParaEscribir = { anillos: [cuadro(0), cuadro(0.01), cuadro(0.02)], dosis: 150 };
+    const d = doc(ok(opciones([z])).xml);
+    expect([...d.querySelectorAll('TZN')].map((t) => t.getAttribute('A'))).toEqual(['1', '2', '3']);
+    expect([...d.querySelectorAll('LSG')].map((l) => l.getAttribute('A'))).toEqual(['1', '1', '1']);
+  });
+
+  it('las partes cuentan para el tope de zonas', () => {
+    const anillos = Array.from({ length: TOPE_ZONAS + 1 }, (_, i) => cuadro(i * 0.002));
+    const r = escribirIsoXml(opciones([{ anillos, dosis: 100 }]));
+    expect(r).toMatchObject({ clase: 'no-entra-en-zonas', cuantas: TOPE_ZONAS + 1 });
+  });
+});
+
+describe('lo que va afuera de las zonas', () => {
+  const una = [{ anillos: [cuadro()], dosis: 150 }];
+
+  it('declarada, sale como zona 0 con su dosis y la tarea la nombra', () => {
+    for (const [fueraDeZona, valor] of [[0, '0'], [60, '6000']] as const) {
+      const d = doc(ok({ ...opciones(una), fueraDeZona }).xml);
+      const cero = d.querySelector('TZN[A="0"]');
+      expect(cero?.querySelector('PDV')?.getAttribute('B')).toBe(valor);
+      expect(cero?.querySelector('PLN')).toBeNull();
+      expect(d.querySelector('TSK')?.getAttribute('H')).toBe('0');
+    }
+  });
+
+  it('sin declarar, la tarea no nombra una zona que no está en el archivo', () => {
+    const d = doc(ok(opciones(una)).xml);
+    expect(d.querySelector('TZN[A="0"]')).toBeNull();
+    expect(d.querySelector('TSK')?.hasAttribute('H')).toBe(false);
   });
 });
 
@@ -152,11 +188,15 @@ describe('lo que no entra se dice', () => {
     expect(escribirIsoXml(opciones([])).clase).toBe('sin-zonas');
   });
 
-  it('una dosis que quedaria en cero se avisa y esa zona no se escribe', () => {
-    const r = ok(opciones([{ anillos: [cuadro()], dosis: 150 }, { anillos: [cuadro(0.01)], dosis: 2 }], 'g/ha'));
-    expect(r.avisos).toHaveLength(1);
-    expect(r.avisos[0]).toContain('cero');
-    expect(doc(r.xml).querySelectorAll('TZN')).toHaveLength(1);
+  /* Antes esa zona se salteaba y el archivo salía con un agujero: el equipo no
+     aplicaba nada ahí y en la pantalla del monitor no había cómo notarlo (D-264). */
+  it('una dosis que quedaria en cero, o que no entra, frena el archivo entero', () => {
+    const buena = { anillos: [cuadro()], dosis: 150 };
+    for (const [dosis, dice] of [[2, 'cero'], [1e12, 'rango']] as const) {
+      const r = escribirIsoXml(opciones([buena, { anillos: [cuadro(0.01)], dosis }], 'g/ha'));
+      expect(r.clase).toBe('dosis-que-no-entra');
+      if (r.clase === 'dosis-que-no-entra') expect(decirDato(r.motivo)).toContain(dice);
+    }
   });
 });
 

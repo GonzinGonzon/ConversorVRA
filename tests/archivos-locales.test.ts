@@ -44,6 +44,7 @@ import { abrirZip, armarTodos, type Conjunto } from '../src/io/conjunto';
 import { leerConjunto } from '../src/io/leer';
 import { ErrorDeFormato } from '../src/io/shp';
 import { CONFIG } from '../src/config/app';
+import { decirDato } from '../src/i18n/formato';
 
 const CARPETA = new URL('../archivos-locales/', import.meta.url);
 
@@ -107,7 +108,7 @@ describe.skipIf(entradas.length === 0)('mis archivos (archivos-locales/)', () =>
              es la app haciendo su trabajo. Lo que no vale es una excepción
              cualquiera, que es un agujero del código. */
           if (e instanceof ErrorDeFormato) {
-            imprimir(`\n  «${c.base}» no se puede leer, y lo dice: ${e.message}`);
+            imprimir(`\n  «${c.base}» no se puede leer, y lo dice: ${decirDato(e.mensaje)}`);
             return;
           }
           throw e;
@@ -123,7 +124,7 @@ describe.skipIf(entradas.length === 0)('mis archivos (archivos-locales/)', () =>
             '',
             `  «${c.base}»`,
             `    archivos          ${Object.keys(c.partes).map((e) => `.${e}`).join(' ')}`,
-            `    coordenadas       ${l.crsTexto}`,
+            `    coordenadas       ${decirDato(l.crsTexto)}`,
             `    texto del .dbf    ${l.dbf.codificacion.nombre} (según ${
               { cpg: 'el .cpg', contenido: 'el contenido, sin .cpg', 'solo-ascii': 'nada: es todo ASCII' }[
                 l.dbf.codificacion.segun
@@ -134,7 +135,7 @@ describe.skipIf(entradas.length === 0)('mis archivos (archivos-locales/)', () =>
             `    columnas          ${l.dbf.campos.map((x) => x.nombre).join(', ')}`,
             `    de dosis          ${l.columnasNumericas.map((x) => x.nombre).join(', ') || '(ninguna numérica)'}`,
             ...(l.avisos.length > 0 ? ['    avisos'] : []),
-            ...l.avisos.map((a) => `      · ${a}`),
+            ...l.avisos.map((a) => `      · ${decirDato(a)}`),
           ].join('\n'),
         );
       });

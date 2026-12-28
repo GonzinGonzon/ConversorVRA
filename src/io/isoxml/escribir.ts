@@ -20,10 +20,12 @@
 
    **El tope de 255 zonas no es nuestro, es del formato**: TZN.A va de 0 a 254.
    Y como una TZN lleva UN polígono, eso limita la prescripción a 254 polígonos
-   más la zona de afuera. Un mapa de manchones de los que vimos (956 polígonos)
+   más la zona de afuera: un registro de varias partes son varias zonas (D-264). Un mapa de manchones de los que vimos (956 polígonos)
    no entra, y acá NO se recorta ni se junta por las nuestras: se dice que no
    entra y la persona decide con cuál reparación bajarlo, que para eso están. */
 import type { Anillo } from '../shp';
+import { partesDe } from '../partes';
+import type { Mensaje } from '../../i18n/index';
 import { aEnteroIsobus, traducir } from './ddi';
 
 /** El código de zona es de un byte: 0 a 254. El 0 se reserva para la zona de
@@ -32,7 +34,7 @@ export const ZONA_AFUERA = 0;
 export const TOPE_ZONAS = 254;
 
 export type ZonaParaEscribir = {
-  /** El exterior primero; las islas después. Mismo orden que el shapefile. */
+  /** Todos los anillos del registro: puede traer varias partes, y cada una sus islas. */
   anillos: readonly Anillo[];
   /** En la unidad que declaró la persona, sin convertir. */
   dosis: number;
@@ -49,12 +51,17 @@ export type OpcionesIsoXml = {
   areaM2: number;
   /** Nombre de la tarea, lo que la terminal muestra en la lista. */
   tarea: string;
+  /** Qué aplicar donde no hay zona, en la misma unidad. `null` = no se declaró. */
+  fueraDeZona: number | null;
   /** Versión de la app, para que el archivo diga quién lo escribió. */
   version: string;
 };
 
 export type ResultadoIsoXml =
-  | { clase: 'ok'; xml: string; avisos: string[] }
+  | { clase: 'ok'; xml: string }
+  /** Una dosis no se puede escribir en este formato. No sale el archivo: salteando
+      esa zona, el equipo pasaba por ahí sin aplicar y nada lo decía (D-264). */
+  | { clase: 'dosis-que-no-entra'; motivo: Mensaje }
   | { clase: 'no-entra-en-zonas'; cuantas: number; tope: number }
   | { clase: 'unidad-sin-traduccion'; unidad: string }
   | { clase: 'sin-zonas' };
@@ -100,44 +107,53 @@ export function escribirIsoXml(op: OpcionesIsoXml): ResultadoIsoXml {
   const t = traducir(op.unidad);
   if (!t) return { clase: 'unidad-sin-traduccion', unidad: op.unidad };
 
-  if (op.zonas.length > TOPE_ZONAS) {
-    return { clase: 'no-entra-en-zonas', cuantas: op.zonas.length, tope: TOPE_ZONAS };
+  const partes = op.zonas.flatMap((z) =>
+    partesDe(z.anillos).map((p) => ({ contorno: p.exterior, islas: p.huecos, dosis: z.dosis })),
+  );
+  if (partes.length === 0) return { clase: 'sin-zonas' };
+  if (partes.length > TOPE_ZONAS) {
+    return { clase: 'no-entra-en-zonas', cuantas: partes.length, tope: TOPE_ZONAS };
   }
 
-  const avisos: string[] = [];
   const zonas: string[] = [];
+  /** El valor de una zona, o por qué no se puede escribir. */
+  const pdv = (dosis: number): { fila: string } | { motivo: Mensaje } => {
+    const c = aEnteroIsobus(dosis, op.unidad);
+    if (c.clase === 'ok')
+      return { fila: `      <PDV A="${hexDdi(t.ddi)}" B="${c.valor}" C="PDT1" E="VPN1"/>\n` };
+    /* Con cifras significativas: esta frase habla justo de una dosis que en otra
+       unidad queda en cero, y con dos decimales se leería «0». */
+    const d = { n: dosis, u: op.unidad, cifras: 8 };
+    return {
+      motivo: { clave: c.clase === 'se-redondea-a-cero' ? 'aj.isoCero' : 'aj.isoFuera', vars: { d } },
+    };
+  };
+  const nombreDeZona = (dosis: number): string => esc(corto(`${dosis} ${op.unidad}`));
 
-  op.zonas.forEach((z, i) => {
-    const codigo = i + 1; // el 0 queda para la zona de afuera
-    const convertido = aEnteroIsobus(z.dosis, op.unidad);
-    if (convertido.clase === 'no-entra') {
-      avisos.push(`La dosis ${z.dosis} ${op.unidad} no entra en el rango del formato.`);
-      return;
-    }
-    if (convertido.clase === 'se-redondea-a-cero') {
-      avisos.push(
-        `La dosis ${z.dosis} ${op.unidad} es tan chica que en las unidades del formato queda en cero: el equipo no aplicaría nada en esa zona.`,
-      );
-      return;
-    }
-    if (convertido.clase !== 'ok') return;
-
-    const [exterior, ...islas] = z.anillos;
-    if (!exterior) return;
-    const lineas = [
-      lsg(exterior, 1, '        '),
-      ...islas.map((isla) => lsg(isla, 2, '        ')),
-    ].join('\n');
-
+  /* La zona 0 es lo que el equipo aplica donde no hay ninguna otra. Se escribe solo
+     si la persona lo declaró: antes la tarea la nombraba siempre y no estaba. */
+  if (op.fueraDeZona !== null) {
+    const p = pdv(op.fueraDeZona);
+    if ('motivo' in p) return { clase: 'dosis-que-no-entra', motivo: p.motivo };
     zonas.push(
-      `    <TZN A="${codigo}" B="${esc(corto(`${z.dosis} ${op.unidad}`))}">\n` +
+      `    <TZN A="${ZONA_AFUERA}" B="${nombreDeZona(op.fueraDeZona)}">\n${p.fila}    </TZN>`,
+    );
+  }
+
+  for (const [i, z] of partes.entries()) {
+    const p = pdv(z.dosis);
+    if ('motivo' in p) return { clase: 'dosis-que-no-entra', motivo: p.motivo };
+    const lineas = [
+      lsg(z.contorno, 1, '        '),
+      ...z.islas.map((isla) => lsg(isla, 2, '        ')),
+    ].join('\n');
+    zonas.push(
+      `    <TZN A="${i + 1}" B="${nombreDeZona(z.dosis)}">\n` +
         `      <PLN A="2">\n${lineas}\n      </PLN>\n` +
-        `      <PDV A="${hexDdi(t.ddi)}" B="${convertido.valor}" C="PDT1" E="VPN1"/>\n` +
+        p.fila +
         `    </TZN>`,
     );
-  });
-
-  if (zonas.length === 0) return { clase: 'sin-zonas' };
+  }
 
   /* El VPN es lo que hace que en la pantalla del equipo se lea «150.00 kg/ha» y
      no «15000». La escala es exactamente el inverso del factor con que se
@@ -154,10 +170,10 @@ export function escribirIsoXml(op: OpcionesIsoXml): ResultadoIsoXml {
     `  <PDT A="PDT1" B="${esc(corto(op.producto || op.unidad))}"/>\n` +
     `  <VPN A="VPN1" B="0" C="${escala}" D="2" E="${esc(corto(op.unidad))}"/>\n` +
     `  <PFD A="PFD1" C="${esc(corto(op.lote))}" D="${Math.max(0, Math.round(op.areaM2))}"/>\n` +
-    `  <TSK A="TSK1" B="${esc(corto(op.tarea))}" E="PFD1" G="1" H="${ZONA_AFUERA}">\n` +
+    `  <TSK A="TSK1" B="${esc(corto(op.tarea))}" E="PFD1" G="1"${op.fueraDeZona === null ? '' : ` H="${ZONA_AFUERA}"`}>\n` +
     zonas.join('\n') +
     `\n  </TSK>\n` +
     `</ISO11783_TaskData>\n`;
 
-  return { clase: 'ok', xml, avisos };
+  return { clase: 'ok', xml };
 }

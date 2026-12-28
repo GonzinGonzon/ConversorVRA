@@ -9,17 +9,48 @@
 
 import { registrar, type Borrador, type Entrada } from '../engine/bitacora';
 import { perfilDe } from './auditoria';
+import type { Cambiar } from './cambios';
 import type { Estado } from './flujo';
 
-type Parche = (p: Partial<Estado>) => void;
 
 /** Lo que cada pantalla pasa: el resto lo completa esta función. */
 export type Decision = Omit<Borrador, 'modo' | 'perfil' | 'huellasEntrada'> &
   Partial<Pick<Borrador, 'responsable'>>;
 
-export async function registrarDecision(e: Estado, set: Parche, d: Decision): Promise<void> {
+/* Cada entrada lleva la huella de la anterior, y calcularla tarda. Dos decisiones
+   seguidas arrancaban las dos desde la misma bitácora y la segunda borraba a la
+   primera. Ahora esperan en fila: la que llega sigue desde donde terminó la otra
+   (D-265). La fila se guarda contra las bitácoras que fue dejando, y se olvida cuando
+   no queda nadie esperando. */
+type Fila = { ultima: Promise<readonly Entrada[]>; esperando: number; suyas: (readonly Entrada[])[] };
+const filas = new WeakMap<readonly Entrada[], Fila>();
+
+export async function registrarDecision(e: Estado, set: Cambiar, d: Decision): Promise<void> {
+  const fila = filas.get(e.bitacora) ?? {
+    ultima: Promise.resolve(e.bitacora),
+    esperando: 0,
+    suyas: [e.bitacora],
+  };
+  filas.set(e.bitacora, fila);
+  fila.esperando++;
+  const mia = fila.ultima.then((b) => registrar(b, completa(e, d)));
+  // si una falla, la que sigue arranca desde la última que sí se pudo escribir
+  fila.ultima = mia.catch(() => fila.suyas.at(-1) ?? e.bitacora);
+  try {
+    const bitacora = await mia;
+    fila.suyas.push(bitacora);
+    filas.set(bitacora, fila);
+    /* Si mientras tanto se empezó otro trabajo, la bitácora de ahora es otra y esta
+       entrada no es suya. */
+    set((v) => (fila.suyas.includes(v.bitacora) ? { bitacora } : {}));
+  } finally {
+    if (--fila.esperando === 0) for (const b of fila.suyas) filas.delete(b);
+  }
+}
+
+function completa(e: Estado, d: Decision): Borrador {
   const perfil = perfilDe(e);
-  const bitacora = await registrar(e.bitacora, {
+  return {
     ...d,
     modo: e.modoExperto ? 'experto' : 'normal',
     ...(perfil
@@ -33,8 +64,7 @@ export async function registrarDecision(e: Estado, set: Parche, d: Decision): Pr
       : {}),
     ...(e.lectura ? { huellasEntrada: e.lectura.huellas as Record<string, string> } : {}),
     ...(e.responsable && !d.responsable ? { responsable: e.responsable } : {}),
-  });
-  set({ bitacora });
+  };
 }
 
 /** Texto de cada tipo de entrada, para la bitácora visible y el informe. */

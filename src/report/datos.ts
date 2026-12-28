@@ -30,6 +30,8 @@ import type { Contexto, Hallazgo, Motivo, NoVerificable } from '../engine/contex
 import type { Exportacion } from '../io/exportar';
 import type { CampoDePerfil, Perfil } from '../profiles/esquema';
 import { selloVisible } from '../profiles/verificacion';
+import { decirDato } from '../i18n/formato';
+import type { Mensaje } from '../i18n/index';
 
 export type Informe = {
   version: 1;
@@ -64,7 +66,7 @@ export type Informe = {
   entrada: {
     nombre: string;
     formato: string;
-    crs: string;
+    crs: Mensaje;
     crsDeclaradoAMano: boolean;
     /* Con qué codificación se leyó el texto del .dbf y de dónde salió esa
        decisión. Va en el informe por el mismo motivo que el CRS declarado a
@@ -123,7 +125,10 @@ export type Informe = {
     /** Una línea por producto. Con uno solo repite lo de arriba (D-130). */
     porProducto: {
       columna: string;
+      /** Cómo se llama la columna en el archivo que se exportó. */
+      columnaEnElArchivo: string;
       unidad: string;
+      dosisFueraDeZona: number | null;
       producto: number;
       dosisMedia: number;
       total: number | null;
@@ -140,6 +145,9 @@ export type Informe = {
     poligonos?: number;
     exclusiones?: number;
     lotesElegidos?: number;
+    /** ¿Se escribió junto a la prescripción? No va si la persona no lo quiso, o si
+        quedó con un problema sin resolver (D-266). */
+    enLaSalida?: boolean;
     hectareasDelLote?: number;
     /** Se sacaron los huecos del contorno porque el equipo no los admite (L08,
         P-53). Va en el informe porque sin esto las hectáreas del lote de acá no se
@@ -171,7 +179,7 @@ export type Informe = {
   salida: {
     base: string;
     carpeta: string | null;
-    ajustes: string[];
+    ajustes: Mensaje[];
     archivos: { ruta: string; huella: string }[];
   } | null;
 };
@@ -263,7 +271,9 @@ export function armarInforme(op: OpcionesInforme): Informe {
         const cp = { ...c, ...p, indiceProducto: i };
         return {
           columna: p.columna,
+          columnaEnElArchivo: op.exportacion?.columnas[i] ?? p.columna,
           unidad: p.unidad,
+          dosisFueraDeZona: p.fueraDeZona,
           producto: delProducto(c.cifras, i).producto,
           dosisMedia: delProducto(c.cifras, i).dosisMedia,
           total: totalDeProducto(cp),
@@ -271,7 +281,7 @@ export function armarInforme(op: OpcionesInforme): Informe {
         };
       }),
     },
-    limite: datosDelLimite(c),
+    limite: datosDelLimite(c, op.exportacion),
     hallazgos: a.hallazgos
       .filter((h) => !h.id.startsWith('no-verificable'))
       .map((h: Hallazgo) => ({
@@ -333,7 +343,7 @@ function datosDelEquipo(p: Perfil | null, op: OpcionesInforme): Informe['equipo'
   };
 }
 
-function datosDelLimite(c: Contexto): Informe['limite'] {
+function datosDelLimite(c: Contexto, x: Exportacion | null): Informe['limite'] {
   if (c.limite.clase === 'no-cargado') return { estado: 'no-cargado' };
   if (c.limite.clase === 'descartado') {
     return { estado: 'descartado', porque: c.limite.porque };
@@ -347,6 +357,7 @@ function datosDelLimite(c: Contexto): Informe['limite'] {
     poligonos: l.leido.poligonos.length,
     exclusiones: l.exclusiones.length,
     lotesElegidos: l.lotes.length,
+    ...(x ? { enLaSalida: x.baseLimite !== undefined } : {}),
     ...(l.medida ? { hectareasDelLote: redondear(l.medida.haLote) } : {}),
     ...(l.sinHuecos ? { sinHuecos: true } : {}),
     ignorados: { ...l.leido.ignorados },
@@ -357,5 +368,17 @@ function datosDelLimite(c: Contexto): Informe['limite'] {
 const redondear = (n: number): number => Math.round(n * 100) / 100;
 
 /** JSON del informe. Las claves salen en orden fijo, así que dos corridas con la
-    misma entrada dan el mismo texto y la misma huella. */
-export const informeComoJson = (i: Informe): string => JSON.stringify(i, null, 2);
+    misma entrada dan el mismo texto y la misma huella.
+
+    Lo lee un programa, y no cambia con el idioma de la pantalla (D-79): los
+    mensajes que el PDF traduce acá van en castellano, con la forma de siempre. */
+export const informeComoJson = (i: Informe): string =>
+  JSON.stringify(
+    {
+      ...i,
+      entrada: { ...i.entrada, crs: decirDato(i.entrada.crs) },
+      salida: i.salida && { ...i.salida, ajustes: i.salida.ajustes.map(decirDato) },
+    },
+    null,
+    2,
+  );

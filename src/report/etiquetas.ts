@@ -11,6 +11,7 @@
 import type { Clave, Variables } from '../i18n/index';
 import type { Motivo, Severidad } from '../engine/contexto';
 import type { CampoDePerfil } from '../profiles/esquema';
+import { esReparacion, OPCION } from '../engine/reparaciones';
 
 export type T = (clave: Clave, vars?: Variables) => string;
 
@@ -36,10 +37,13 @@ export const CLAVE_MOTIVO: Record<Motivo, Clave> = {
   'falta-L02': 'noEvalL02',
   'sin-superficie': 'noEvalSinSup',
   'solapes-calculandose': 'noEvalCalc',
+  'solapes-sin-comparar': 'noEvalSolapes',
   'limite-midiendose': 'noEvalMide',
+  'limite-sin-medir': 'noEvalNoMide',
   'falta-ancho': 'noEvalAncho',
   'falta-fecha': 'noEvalFecha',
   'falta-incremento': 'noEvalPaso',
+  'falta-wgs84': 'noEvalMetros',
   'limite-descartado': 'noEvalDesc',
 };
 
@@ -62,6 +66,21 @@ export const CLAVE_CAMPO: Record<CampoDePerfil, Clave> = {
 };
 
 export const CLAVE_CLASE = { mezcla: 'kMix', producto: 'kProd' } as const;
+
+/** De qué habla una entrada de la bitácora, con el nombre que se ve en pantalla (D-255).
+
+    La entrada guarda un identificador —`agrupar-multiparte`— y así tiene que seguir:
+    es lo que lee un programa y entra en la huella. Lo que cambia es cómo se muestra,
+    en la pantalla y en el PDF. El código de una regla («P12») queda como está, porque
+    es el mismo que se ve en Revisión; y lo que no se reconoce, también. */
+export const sobreLegible = (sobre: string, t: T): string =>
+  esReparacion(sobre)
+    ? t(OPCION(sobre).titulo)
+    : sobre === 'verificacion'
+      ? t('fEqT')
+      : sobre === 'limite'
+        ? t('log.sobreLimite')
+        : sobre;
 
 /** Qué prueba cada figura del mapa de prueba, en orden. */
 export const CLAVE_FIGURA: readonly Clave[] = ['hoja.f1', 'hoja.f2', 'hoja.f3', 'hoja.f4', 'hoja.f5'];

@@ -9,6 +9,9 @@
    registrado en el informe. Si el .prj está pero no se reconoce, se muestra el
    texto tal cual: no se infiere nada a partir de los números del .shp. */
 
+import type { Mensaje } from '../i18n/index';
+
+/** `nombre` vacío: el archivo declara el sistema y no dice cómo se llama. */
 export type Crs =
   | { clase: 'wgs84'; nombre: string; wkt: string }
   | { clase: 'geografico'; nombre: string; wkt: string }
@@ -31,8 +34,24 @@ function autoridadFinal(wkt: string): { nombre: string; codigo: string } | null 
   return u ? { nombre: u[1] as string, codigo: (u[2] as string).trim() } : null;
 }
 
-const ES_WGS84 = (nombre: string): boolean =>
-  /^(GCS_WGS_1984|WGS[ _]?84|WGS[ _]?1984|World Geodetic System 1984)$/i.test(nombre.trim());
+/** El nombre exacto y no uno parecido: «WGS_1984_Major_Auxiliary_Sphere» es una esfera. */
+export const ES_WGS84 = (nombre: string): boolean =>
+  /^(GCS_|D_)?(WGS[ _]?84|WGS[ _]?1984|World[ _]Geodetic[ _]System[ _]1984)$/i.test(nombre.trim());
+
+/** El WKT sin el sistema geográfico de adentro: lo que queda es del proyectado. */
+function sinElGeografico(wkt: string): string {
+  const desde = wkt.search(/GEOGCS\s*\[/i);
+  if (desde < 0) return wkt;
+  let abiertos = 0;
+  for (let i = wkt.indexOf('[', desde); i < wkt.length; i++) {
+    if (wkt[i] === '[') abiertos++;
+    if (wkt[i] === ']' && --abiertos === 0) return wkt.slice(0, desde) + wkt.slice(i + 1);
+  }
+  return wkt.slice(0, desde);
+}
+
+/** Grados WGS84, que es como queda un mapa después de reproyectarlo. */
+export const CRS_WGS84: Crs = { clase: 'wgs84', nombre: 'WGS 84', wkt: '' };
 
 export function leerPrj(texto: string): Crs {
   const wkt = texto.trim();
@@ -40,16 +59,19 @@ export function leerPrj(texto: string): Crs {
 
   // Un sistema proyectado mide en metros: las coordenadas no son grados.
   if (/^\s*PROJCS/i.test(wkt)) {
-    const nombre = nombreDe(wkt, 'PROJCS') ?? 'sin nombre';
-    const unidad = nombreDe(wkt, 'UNIT');
+    const nombre = nombreDe(wkt, 'PROJCS') ?? '';
+    const unidad = nombreDe(sinElGeografico(wkt), 'UNIT');
     return { clase: 'proyectado', nombre, unidad, wkt };
   }
 
   if (/^\s*GEOGCS/i.test(wkt)) {
-    const nombre = nombreDe(wkt, 'GEOGCS') ?? 'sin nombre';
+    const nombre = nombreDe(wkt, 'GEOGCS') ?? '';
     const aut = autoridadFinal(wkt);
     const esEpsg4326 = aut?.nombre.toUpperCase() === 'EPSG' && aut.codigo === '4326';
-    if (esEpsg4326 || ES_WGS84(nombre)) return { clase: 'wgs84', nombre, wkt };
+    /* Grados sobre el datum WGS84 es WGS84, se llame como se llame el sistema. */
+    const datumWgs84 =
+      ES_WGS84(nombreDe(wkt, 'DATUM') ?? '') && /^deg/i.test(nombreDe(wkt, 'UNIT') ?? '');
+    if (esEpsg4326 || ES_WGS84(nombre) || datumWgs84) return { clase: 'wgs84', nombre, wkt };
     return { clase: 'geografico', nombre, wkt };
   }
 
@@ -74,21 +96,30 @@ export function epsgDe(crs: Crs): number | null {
   return null;
 }
 
-/** Texto corto para la interfaz y el informe. Nunca inventa un código EPSG. */
-export function describir(crs: Crs): string {
+/** Cómo se nombra, para la interfaz y el informe. Nunca inventa un código EPSG. */
+export function describir(crs: Crs): Mensaje {
+  const n = 'nombre' in crs && crs.nombre ? crs.nombre : ({ clave: 'crs.sinNombre' } as const);
   switch (crs.clase) {
     case 'wgs84':
-      return `${crs.nombre} (EPSG:4326)`;
+      return { clave: 'crs.wgs84', vars: { n } };
     case 'geografico':
-      return `${crs.nombre} — geográfico, no es WGS84`;
+      return { clave: 'crs.geografico', vars: { n } };
     case 'proyectado':
-      return `${crs.nombre} — proyectado${crs.unidad ? `, en ${crs.unidad}` : ''}`;
+      return crs.unidad
+        ? {
+            clave: 'crs.proyectadoEn',
+            vars: { n, u: /^met(er|re)s?$/i.test(crs.unidad) ? { clave: 'crs.metros' } : crs.unidad },
+          }
+        : { clave: 'crs.proyectado', vars: { n } };
     case 'no-reconocido':
-      return 'declarado en el .prj, sin reconocer';
+      return { clave: 'crs.noReconocido' };
     case 'declarado':
-      return `${crs.nombre}${crs.epsg ? ` (EPSG:${crs.epsg})` : ''} — declarado a mano`;
+      // el código va como texto: 22185 no es una cantidad y no lleva separador
+      return crs.epsg
+        ? { clave: 'crs.aManoEpsg', vars: { n, e: String(crs.epsg) } }
+        : { clave: 'crs.aMano', vars: { n } };
     case 'sin-prj':
-      return 'sin declarar';
+      return { clave: 'crs.sinDeclarar' };
   }
 }
 

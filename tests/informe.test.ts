@@ -252,7 +252,8 @@ describe('misma entrada, mismas huellas', () => {
 
   it('el PDF cambia si cambia el informe', async () => {
     const i = await informeDeEjemplo();
-    const otro: Informe = { ...i, datos: { ...i.datos, columna: 'OTRA' } };
+    const p = { ...i.totales.porProducto[0]!, columna: 'OTRA' };
+    const otro: Informe = { ...i, totales: { ...i.totales, porProducto: [p] } };
     const a = await informeComoPdf(i, t, 'es-AR');
     const b = await informeComoPdf(otro, t, 'es-AR');
     expect(await huella(a)).not.toBe(await huella(b));
@@ -325,9 +326,7 @@ describe('la salida: prescripción, mapa de prueba e informe', () => {
     /* Sin mapa de prueba no hay figuras que tildar; el resto de la hoja (columna,
        unidad, fuera de zona, huella) sigue siendo lo que la persona lleva al lote. */
     expect(s.hoja.figuras).toHaveLength(0);
-    expect(s.hoja.columna).toBe('dosis');
-    expect(s.hoja.unidad).toBe('L/ha');
-    expect(s.hoja.fueraDeZona).toBe(0);
+    expect(s.hoja.productos).toEqual([{ columna: 'dosis', unidad: 'L/ha', fueraDeZona: 0 }]);
     expect(s.hoja.huella).toMatch(/^[0-9a-f]{64}$/);
   });
 

@@ -12,6 +12,7 @@
    prueba parado con evidencia. */
 
 import type { EstadoSello } from '../ui/Sello';
+import type { Clave, Mensaje, Variables } from '../i18n/index';
 
 export type TipoEquipo = 'monitor' | 'dron' | 'avion';
 export type Operacion = 'pulverizacion' | 'siembra' | 'fertilizacion';
@@ -189,24 +190,24 @@ export type Perfil = {
 
 /* --- validación --- */
 
-export type ProblemaDePerfil = { campo: string; problema: string };
+export type ProblemaDePerfil = { campo: string; problema: Mensaje };
 
 const ESTADOS_INICIALES: EstadoSello[] = ['documentado', 'discrepante', 'desactualizado'];
 
 /** Revisa que un perfil cumpla lo que el proyecto exige. No completa nada. */
 export function validarPerfil(p: Perfil): ProblemaDePerfil[] {
   const malos: ProblemaDePerfil[] = [];
-  const pedir = (campo: string, ok: boolean, problema: string) => {
-    if (!ok) malos.push({ campo, problema });
+  const pedir = (campo: string, ok: boolean, clave: Clave, vars?: Variables) => {
+    if (!ok) malos.push({ campo, problema: vars ? { clave, vars } : { clave } });
   };
 
-  pedir('id', /^[a-z0-9-]+$/.test(p.id), 'el id va en minúsculas, números y guiones');
-  pedir('version', /^\d+\.\d+\.\d+$/.test(p.version), 'la versión va como 0.0.1');
-  pedir('marca', p.marca.trim().length > 0, 'falta la marca');
-  pedir('modelos', p.modelos.length > 0, 'falta al menos un modelo');
+  pedir('id', /^[a-z0-9-]+$/.test(p.id), 'perf.id');
+  pedir('version', /^\d+\.\d+\.\d+$/.test(p.version), 'perf.version');
+  pedir('marca', p.marca.trim().length > 0, 'perf.marca');
+  pedir('modelos', p.modelos.length > 0, 'perf.modelos');
 
   // regla 6: todo dato lleva fuente
-  pedir('fuentes', p.fuentes.length > 0, 'un perfil sin fuente no se publica');
+  pedir('fuentes', p.fuentes.length > 0, 'perf.fuentes');
 
   // un perfil nunca arranca verificado: eso exige la prueba parado con evidencia
   const v = p.verificacion;
@@ -214,34 +215,36 @@ export function validarPerfil(p: Perfil): ProblemaDePerfil[] {
     pedir(
       'verificacion.evidencia',
       Boolean(v.evidencia && v.fecha && v.versionProbada),
-      `«${v.estado}» necesita evidencia, fecha y versión probada`,
+      'perf.evidencia',
+      { e: v.estado },
     );
     pedir(
       'verificacion.pruebas',
       Boolean(v.pruebas && v.pruebas.length > 0),
-      `«${v.estado}» necesita decir cuáles de las cinco pruebas se hicieron`,
+      'perf.pruebas',
+      { e: v.estado },
     );
   }
   if (v.estado === 'discrepante') {
-    pedir('verificacion.discrepancia', Boolean(v.discrepancia), 'falta decir en qué se contradicen las fuentes');
+    pedir('verificacion.discrepancia', Boolean(v.discrepancia), 'perf.discrepancia');
   }
 
   if (p.geometria.limite) {
     pedir(
       'geometria.limite.valor',
       p.geometria.limite.valor > 0,
-      'un límite de cero o menos no tiene sentido',
+      'perf.limite',
     );
   }
   if (p.atributos.columnaDosis) {
     pedir(
       'atributos.columnaDosis',
       p.atributos.columnaDosis.length <= 10,
-      'el formato .dbf admite hasta 10 caracteres',
+      'perf.columna',
     );
   }
   if (p.atributos.minimo !== undefined && p.atributos.maximo !== undefined) {
-    pedir('atributos', p.atributos.minimo <= p.atributos.maximo, 'el mínimo supera al máximo');
+    pedir('atributos', p.atributos.minimo <= p.atributos.maximo, 'perf.rango');
   }
 
   return malos;

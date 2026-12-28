@@ -48,8 +48,18 @@ export async function cargar(idioma: Idioma): Promise<Diccionario> {
     `u` es la unidad que se pega a la derecha («L/ha», «m», «%»). `d` fuerza esa
     cantidad de decimales; sin `d` salen hasta dos, sin ceros de relleno. `n`
     tambien puede ser una lista -las dosis que se salen del escalon, por ejemplo-,
-    y entonces `mas` le agrega los puntos suspensivos de «y algunas mas». */
-export type Medida = { n: number | readonly number[]; u?: string; d?: number; mas?: boolean };
+    y entonces `mas` le agrega los puntos suspensivos de «y algunas mas».
+
+    `cifras` pide cifras significativas en vez de decimales. Es para lo que puede
+    ser muy chico -un factor, una dosis que queda en cero en otra unidad-: con dos
+    decimales 0,00123 se leeria «0» (D-256). */
+export type Medida = {
+  n: number | readonly number[];
+  u?: string;
+  d?: number;
+  cifras?: number;
+  mas?: boolean;
+};
 
 /** Un dia del calendario, SIN formatear, en `aaaa-mm-dd`.
 
@@ -59,21 +69,61 @@ export type Medida = { n: number | readonly number[]; u?: string; d?: number; ma
     lo que cambia entre idiomas es el orden de los campos, no el separador. */
 export type Fecha = { iso: string };
 
-export type Variables = Record<string, string | number | Medida | Fecha>;
+/** Nombres que salen del diccionario, para meter adentro de una oracion.
+
+    El mismo criterio otra vez (D-255): la regla P12 sabe que tarea se declaro pero
+    no como se dice en cada idioma. Mandaba el identificador, y en ingles se leia
+    «You declared pulverizacion». Aca viajan las claves, y las resuelve el
+    traductor, que es el unico que tiene el diccionario. Van en minuscula porque
+    caen en medio de una frase, y separados por comas si son varios. */
+export type Nombres = { claves: readonly Clave[] };
+
+/** Una frase sin decir: la clave y lo que va en sus marcadores (D-256).
+
+    Es lo que emiten los lectores y los que escriben la salida. Armaban la frase
+    ellos, en castellano, y la pantalla la mostraba como venia. */
+export type Mensaje = { clave: Clave; vars?: Variables };
+
+/** Lo que se le muestra a una persona: una frase nuestra, o el texto de otro
+    —una libreria, el navegador— que no tiene traduccion y va como vino. */
+export type Dicho = Mensaje | { crudo: string };
+
+/** Lo que puede ocupar el lugar de un marcador. Un mensaje adentro de otro -como se
+    llama un sistema de coordenadas, los tipos de geometria que sobran- se dice en el
+    idioma del de afuera; si son varios, separados por comas. */
+export type Valor = string | number | Medida | Fecha | Nombres | Mensaje | readonly Mensaje[];
+
+export type Variables = { readonly [marcador: string]: Valor };
+
+/** Si son varios mensajes. `Array.isArray` solo no le alcanza a una lista de lectura. */
+export const esLista = (v: Valor): v is readonly Mensaje[] => Array.isArray(v);
+
+/** Si es un mensaje por decir. */
+export const esMensaje = (v: Valor): v is Mensaje =>
+  typeof v === 'object' && v !== null && typeof (v as Mensaje).clave === 'string';
 
 /** Si es una medida sin formatear. Lo necesitan `interpolar` y la pantalla. */
-export const esMedida = (v: string | number | Medida | Fecha): v is Medida => {
-  if (typeof v !== 'object' || v === null) return false;
+export const esMedida = (v: Valor): v is Medida => {
+  if (typeof v !== 'object' || v === null || esLista(v)) return false;
   const n = (v as Medida).n;
   return typeof n === 'number' || Array.isArray(n);
 };
 
 /** Si es una fecha sin formatear. */
-export const esFecha = (v: string | number | Medida | Fecha): v is Fecha =>
+export const esFecha = (v: Valor): v is Fecha =>
   typeof v === 'object' && v !== null && typeof (v as Fecha).iso === 'string';
 
-/** Reemplaza los marcadores {n}, {ha}, {pct}, etc. Un marcador sin valor queda como esta. */
-export function interpolar(texto: string, vars?: Variables): string {
+/** Si son nombres por buscar en el diccionario. */
+export const esNombres = (v: Valor): v is Nombres =>
+  typeof v === 'object' && v !== null && Array.isArray((v as Nombres).claves);
+
+/** Reemplaza los marcadores {n}, {ha}, {pct}, etc. Un marcador sin valor queda como esta.
+    `nombrar` dice como se llama una clave; sin el, queda la clave. */
+export function interpolar(
+  texto: string,
+  vars?: Variables,
+  nombrar: (clave: Clave) => string = (c) => c,
+): string {
   if (!vars) return texto;
   return texto.replace(/\{(\w+)\}/g, (entero, nombre: string) => {
     const v = vars[nombre];
@@ -82,6 +132,10 @@ export function interpolar(texto: string, vars?: Variables): string {
        -la pantalla la formatea antes-, pero «[object Object]» en una advertencia
        es peor que un numero con el separador de otro idioma. */
     if (esMedida(v)) return `${[v.n].flat().join(', ')}${v.u ? ` ${v.u}` : ''}`;
+    if (esNombres(v)) return v.claves.map(nombrar).join(', ');
+    /* Un mensaje que llego sin traductor: queda la clave. `traductor` los dice antes. */
+    if (esLista(v)) return v.map((m) => m.clave).join(', ');
+    if (esMensaje(v)) return v.clave;
     /* Lo mismo para una fecha: la cadena ISO es fea pero se lee. */
     return esFecha(v) ? v.iso : String(v);
   });
@@ -89,8 +143,28 @@ export function interpolar(texto: string, vars?: Variables): string {
 
 /** Traductor para un diccionario ya cargado, con respaldo en es-AR. */
 export function traductor(dic: Diccionario): (clave: Clave, vars?: Variables) => string {
-  return (clave, vars) => interpolar(dic[clave] ?? (esAR as Diccionario)[clave], vars);
+  const texto = (clave: Clave) => dic[clave] ?? (esAR as Diccionario)[clave];
+  const t = (clave: Clave, vars?: Variables): string =>
+    interpolar(texto(clave), dichos(vars), (c) => texto(c).toLowerCase());
+  /** Las variables con los mensajes de adentro ya dichos. */
+  const dichos = (vars?: Variables): Variables | undefined =>
+    vars &&
+    Object.fromEntries(
+      Object.entries(vars).map(([k, v]) => [
+        k,
+        esLista(v)
+          ? v.map((m) => t(m.clave, m.vars)).join(', ')
+          : esMensaje(v)
+            ? t(v.clave, v.vars)
+            : v,
+      ]),
+    );
+  return t;
 }
+
+/** El castellano, para lo que es un dato y no una pantalla: el JSON del informe
+    (D-79) y la nota que queda escrita adentro de un perfil. */
+export const tDato = traductor(esAR as Diccionario);
 
 /** Preseleccion por el navegador. Propuesta sin confirmar: TODO(P-18). */
 export function idiomaSugerido(idiomasDelNavegador: readonly string[]): Idioma {

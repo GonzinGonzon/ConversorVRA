@@ -25,6 +25,7 @@ import { perfilPorId } from '../src/profiles/cargar';
 import type { Mapa } from '../src/engine/mapa';
 import type { Perfil } from '../src/profiles/esquema';
 import { rect } from './fixtures/limites';
+import { decirDato } from '../src/i18n/formato';
 
 const AREA = CONFIG.areaDeTrabajo;
 
@@ -208,7 +209,7 @@ describe('la salida sigue lo que declara el perfil', () => {
       conMapaDePrueba: false,
     });
     expect(e.carpeta).toBeNull();
-    expect(e.ajustes.join(' ')).toMatch(/no declara en qué carpeta/);
+    expect(e.ajustes.map(decirDato).join(' ')).toMatch(/no declara en qué carpeta/);
   });
 
   it('renombra la columna de dosis a la que espera el equipo', async () => {
@@ -223,7 +224,7 @@ describe('la salida sigue lo que declara el perfil', () => {
     });
     const leido = await volverALeer(e.archivos, e.base);
     expect(leido.dbf.campos.map((c) => c.nombre)).toContain('RATE');
-    expect(e.ajustes.join(' ')).toMatch(/RATE/);
+    expect(e.ajustes.map(decirDato).join(' ')).toMatch(/RATE/);
   });
 
   it('acorta el nombre al largo que acepta el equipo', async () => {
@@ -237,7 +238,7 @@ describe('la salida sigue lo que declara el perfil', () => {
       conMapaDePrueba: false,
     });
     expect(e.base.length).toBeLessThanOrEqual(8);
-    expect(e.ajustes.join(' ')).toMatch(/se acortó/);
+    expect(e.ajustes.map(decirDato).join(' ')).toMatch(/se acortó/);
   });
 
   it('aplica el factor de escala del perfil a las dosis', async () => {
@@ -258,7 +259,7 @@ describe('la salida sigue lo que declara el perfil', () => {
     const r = resumirColumna(leido, 'RATE');
     const crudas = [...new Set(m.dosis.map((d) => d[0] ?? 0))].sort((a, b) => a - b);
     expect(r.distintos).toEqual(crudas.map((d) => d * 10));
-    expect(e.ajustes.join(' ')).toMatch(/multiplicaron por 10/);
+    expect(e.ajustes.map(decirDato).join(' ')).toMatch(/multiplicaron por 10/);
   });
 });
 
@@ -383,12 +384,12 @@ describe('el aviso cuando el .dbf sale en UTF-8', () => {
 
   it('no dice nada cuando el nombre entra en latin1', async () => {
     const e = await exportarConLote('Cañada Niña');
-    expect(e.ajustes.join(' ')).not.toMatch(/UTF-8/);
+    expect(e.ajustes.map(decirDato).join(' ')).not.toMatch(/UTF-8/);
   });
 
   it('avisa en los ajustes cuando el nombre del lote no entra en latin1', async () => {
     const e = await exportarConLote('Māori');
-    const dicho = e.ajustes.join(' ');
+    const dicho = e.ajustes.map(decirDato).join(' ');
     expect(dicho).toMatch(/no entran en latin1/);
     expect(dicho).toMatch(/UTF-8/);
     /* Dice cuál de los dos archivos, porque cada uno tiene su propio .cpg. */
@@ -443,7 +444,7 @@ describe('el limite y el mapa de prueba no entran a la carpeta de la receta', ()
     for (const a of e.archivos.filter((x) => x.ruta.includes('_limite'))) {
       expect(a.ruta).not.toContain('/');
     }
-    expect(e.ajustes.join(' ')).toContain('en la raíz');
+    expect(e.ajustes.map(decirDato).join(' ')).toContain('en la raíz');
   });
 
   it('el mapa de prueba no sale salvo que lo pidan, y nunca con la receta', async () => {

@@ -52,6 +52,8 @@ function instalar(opciones: { fallaAlEscribir?: boolean } = {}) {
 beforeEach(() => instalar());
 afterEach(() => Reflect.deleteProperty(globalThis as object, 'localStorage'));
 
+const guardarCrudo = (o: unknown) => falso.datos.set(CLAVE, JSON.stringify(o));
+
 /** Un estado como el de alguien que ya declaro todo en el paso 3. */
 const enMarcha = (extra: Partial<Estado> = {}): Estado => ({
   ...ESTADO_INICIAL,
@@ -108,6 +110,63 @@ describe('lo que se guarda y lo que vuelve', () => {
     const e = estadoAlArrancar();
     expect(e.fueraDeZona).toBe(0);
     expect(e.totalEsperado).toBe(0);
+  });
+});
+
+/* Un campo nuevo que se declara a mano y no se anota se pierde sin que nadie se
+   entere: la tarea volvia siempre a pulverizacion y dejaba los fertilizantes en otra
+   lista de unidades. Todos los campos del estado estan en una de las dos listas. */
+describe('ningun campo del estado queda sin decidir', () => {
+  const VUELVE = {
+    tipo: 'maquina',
+    equipo: 'trimble-fmx-tmx2050',
+    firmware: '8.3',
+    anchoDeTrabajo: 24,
+    fechaDelDato: '2026-08-15',
+    tarea: 'fertilizacion',
+    columna: 'TGT_RATE',
+    unidad: 'kg/ha',
+    distanciaSurco: 0.52,
+    incremento: 0.5,
+    clase: 'producto',
+    fueraDeZona: 3,
+    totalEsperado: 1234.5,
+    marbeteMinimo: 2,
+    marbeteMaximo: 8,
+    producto2: {
+      columna: 'Ferti', unidad: 'kg/ha', distanciaSurco: null, incremento: null, clase: 'producto',
+      fueraDeZona: null, totalEsperado: 900, marbeteMinimo: null, marbeteMaximo: null,
+    },
+    destino: 'sd',
+    conMapaDePrueba: true,
+    limiteEnLaSalida: false,
+  } as const satisfies Partial<Estado>;
+  /* El archivo y lo que sale de el, lo que es de la pantalla, y el modo experto. */
+  const NO_VUELVE: (keyof Estado)[] = [
+    'pantalla', 'volverA', 'alcanzado', 'retomada', 'perfilPropio', 'lectura', 'esEjemplo', 'errorArchivo',
+    'leyendo', 'crsDeclarado', 'limite', 'conversion', 'mapa', 'confirmadas', 'aplicadas', 'seCayeron', 'caidas',
+    'justificacion', 'salteados', 'bitacora', 'modoExperto', 'responsable', 'exportado', 'salida', 'entrega',
+    'salidaVencida',
+  ];
+
+  it('cada campo esta en una lista', () => {
+    expect([...Object.keys(VUELVE), ...NO_VUELVE].sort()).toEqual(Object.keys(ESTADO_INICIAL).sort());
+  });
+
+  it('y los que tienen que volver, vuelven', () => {
+    guardarSesion({ ...ESTADO_INICIAL, alcanzado: 3, volverA: 'datos', ...VUELVE });
+    expect(estadoAlArrancar()).toMatchObject(VUELVE);
+  });
+
+  it('una tarea o una fecha rotas no entran', () => {
+    guardarCrudo({ v: 2, alcanzado: 3, equipo: 'trimble-fmx-tmx2050', tarea: 'cosecha', fechaDelDato: 'ayer' });
+    const e = estadoAlArrancar();
+    expect([e.tarea, e.fechaDelDato]).toEqual([ESTADO_INICIAL.tarea, null]);
+  });
+
+  it('lo anotado con el formato anterior se descarta', () => {
+    guardarCrudo({ v: 1, alcanzado: 3, equipo: 'trimble-fmx-tmx2050' });
+    expect(estadoAlArrancar()).toEqual(ESTADO_INICIAL);
   });
 });
 
@@ -217,7 +276,6 @@ describe('sin almacenamiento la app arranca igual', () => {
 
 describe('lo que vuelve del almacenamiento es una entrada, no un dato nuestro', () => {
   /** Escribe a mano lo que un navegador tendria guardado. */
-  const guardarCrudo = (o: unknown) => falso.datos.set(CLAVE, JSON.stringify(o));
 
   it('sin el archivo no se vuelve mas alla del paso 2, aunque hubiera llegado al 6', () => {
     guardarSesion(enMarcha({ alcanzado: 6, volverA: 'exportar' }));
@@ -233,7 +291,7 @@ describe('lo que vuelve del almacenamiento es una entrada, no un dato nuestro', 
   });
 
   it('un equipo que no esta en el catalogo no vuelve', () => {
-    guardarCrudo({ v: 1, alcanzado: 3, equipo: 'monitor-inventado' });
+    guardarCrudo({ v: 2, alcanzado: 3, equipo: 'monitor-inventado' });
     expect(estadoAlArrancar().equipo).toBeNull();
   });
 
@@ -244,7 +302,7 @@ describe('lo que vuelve del almacenamiento es una entrada, no un dato nuestro', 
 
   it('los numeros que no son numeros quedan sin declarar', () => {
     guardarCrudo({
-      v: 1,
+      v: 2,
       alcanzado: 3,
       equipo: 'trimble-fmx-tmx2050',
       totalEsperado: 'mucho',
@@ -257,12 +315,12 @@ describe('lo que vuelve del almacenamiento es una entrada, no un dato nuestro', 
   });
 
   it('un segundo producto a medias no entra', () => {
-    guardarCrudo({ v: 1, alcanzado: 3, equipo: 'trimble-fmx-tmx2050', producto2: { unidad: 'kg/ha' } });
+    guardarCrudo({ v: 2, alcanzado: 3, equipo: 'trimble-fmx-tmx2050', producto2: { unidad: 'kg/ha' } });
     expect(estadoAlArrancar().producto2).toBeNull();
   });
 
   it('un destino que no existe cae en usb', () => {
-    guardarCrudo({ v: 1, alcanzado: 3, equipo: 'trimble-fmx-tmx2050', destino: 'por-paloma' });
+    guardarCrudo({ v: 2, alcanzado: 3, equipo: 'trimble-fmx-tmx2050', destino: 'por-paloma' });
     expect(estadoAlArrancar().destino).toBe('usb');
   });
 

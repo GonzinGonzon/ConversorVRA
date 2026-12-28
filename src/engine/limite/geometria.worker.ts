@@ -23,7 +23,7 @@ import {
   prepararMedicion,
   solapesGeometricos,
   type MedidaDeRelacion,
-  type SolapeGeometrico,
+  type BusquedaDeSolapes,
 } from './medir';
 import type { PoligonoLimite } from '../../io/limite/modelo';
 import type { Registro } from '../../io/shp';
@@ -40,7 +40,7 @@ export type Pedido =
     };
 
 export type Respuesta =
-  | { id: number; clase: 'solapes'; pares: SolapeGeometrico[] }
+  | ({ id: number; clase: 'solapes' } & BusquedaDeSolapes)
   | { id: number; clase: 'relacion'; medida: MedidaDeRelacion }
   | { id: number; clase: 'avance'; parte: number }
   | { id: number; clase: 'falla' };
@@ -52,8 +52,8 @@ self.addEventListener('message', (e: MessageEvent<Pedido>) => {
   try {
     if (p.tarea === 'solapes') {
       const avisar = (parte: number) => responder({ id: p.id, clase: 'avance', parte });
-      const pares = solapesGeometricos(prepararMedicion(p.registros, [], []), avisar);
-      responder({ id: p.id, clase: 'solapes', pares });
+      const busqueda = solapesGeometricos(prepararMedicion(p.registros, [], []), avisar);
+      responder({ id: p.id, clase: 'solapes', ...busqueda });
       return;
     }
     const medida = medirRelacion(

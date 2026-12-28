@@ -54,13 +54,15 @@ Hay varias formas. Usá la que te quede más a mano.
 
 **Si falta algo.** Sin .shp, .shx o .dbf no se puede leer el mapa. Sin .prj no adivinamos el sistema de coordenadas: pedile el archivo a quien armó el mapa o indicá cuál es. Lo que indiques queda registrado en el informe.
 
+**Si la tabla y el mapa no tienen la misma cantidad.** No se puede saber qué dosis es de cada polígono, así que la app lo bloquea: exportá el shapefile otra vez desde tu SIG. Y si hay polígonos marcados como borrados que siguen en el archivo, te los muestra en el mapa y pide que lo confirmes, porque se cuentan y se exportan con su dosis.
+
 Por ahora aceptamos shapefile. Los archivos no salen de tu dispositivo.
 
 **Si te aparece «Seguís donde estabas».** Es que el teléfono cerró la app mientras estabas en otra cosa. El equipo y los datos que habías cargado vuelven puestos; el archivo no, porque no se guarda nunca. Elegilo de nuevo y seguís desde donde ibas.
 
 ## Límite del lote (opcional) {#limite-del-lote}
 
-**El límite tiene que estar en el mismo sistema de coordenadas que la prescripción.** Es el error que más caro sale y el más difícil de ver: si la prescripción viene en grados y el límite en UTM (metros), los metros se leen como grados, el lote cae en otro lugar del planeta y todo da «fuera del lote». Pasó con archivos reales: 0 ha adentro, 21 ha afuera y un lote de 36 mil millones de hectáreas, sin ningún cartel de error. Ahora lo revisamos y, si no coinciden, no te dejamos seguir. Te ofrecemos un botón para poner el límite en el sistema de la prescripción; mueve el límite, nunca la prescripción, y queda anotado en el registro. También bloqueamos si el lote da una superficie imposible, por si el .prj miente o falta.
+**El límite tiene que estar en el mismo sistema de coordenadas que la prescripción.** Es el error que más caro sale y el más difícil de ver: si la prescripción viene en grados y el límite en UTM (metros), los metros se leen como grados, el lote cae en otro lugar del planeta y todo da «fuera del lote». Pasó con archivos reales: 0 ha adentro, 21 ha afuera y un lote de 36 mil millones de hectáreas, sin ningún cartel de error. Ahora lo revisamos y, si no coinciden, ese límite no se usa ni se exporta. Te ofrecemos un botón para poner el límite en el sistema de la prescripción; mueve el límite, nunca la prescripción, y queda anotado en el registro. Lo mismo si el lote da una superficie imposible, por si el .prj miente o falta.
 
 El límite del lote es el contorno del campo donde vas a aplicar. Cargarlo es opcional. Sin él, el resto de la revisión funciona igual.
 
@@ -91,7 +93,7 @@ La prescripción, por ahora, solo se acepta en shapefile.
 
 **Polígonos dentro de otros.** Si el archivo trae un polígono dentro de otro, te preguntamos si es una exclusión (por ejemplo, una laguna) o un lote aparte. Si trae varios lotes, elegís los que corresponden a este trabajo. Lo que respondas queda registrado.
 
-**Si el límite tiene problemas.** Un límite con errores no frena la prescripción. Podés arreglarlo y volver a cargarlo, o seguir sin límite. Si seguís sin él, queda anotado en la bitácora y arriba de todo en el informe.
+**Si el límite tiene problemas.** Un límite con errores no frena la prescripción: sale igual, sin el límite, y Exportar y el informe te lo dicen. Podés arreglarlo y volver a cargarlo, o seguir así. Si lo que molesta son los huecos, los sacás en Reparaciones y quedan como exclusiones.
 
 **Si la prescripción sale del lote.** Te mostramos cuántas hectáreas y cuánto producto quedan afuera. Recortar al límite o quitar la dosis sobre una exclusión cambia hectáreas y dosis: ves el antes y el después con su costo y lo confirmás vos. Nada se aplica solo.
 
@@ -105,7 +107,7 @@ En el paso 1, entre el tipo de equipo y el modelo, declarás la tarea: pulveriza
 
 La tarea decide tres cosas:
 
-- **Qué unidades se ofrecen** en el paso 3. Solo las de esa tarea, no las nueve juntas.
+- **Qué unidades se ofrecen** en el paso 3. Solo las de esa tarea, no todas juntas.
 - **Si te preguntamos por el caldo.** Sembrando o fertilizando no hay mezcla que preparar, así que la columna es el producto y la pregunta no se hace.
 - **Si el equipo tiene prescripción documentada para esa tarea.** Si no, te lo marcamos en la tarjeta del modelo al elegirlo, y queda como advertencia a confirmar en Revisión.
 
@@ -118,10 +120,10 @@ Por eso el aviso avisa y no bloquea. Si lo probaste y anduvo, escribinos y lo su
 ## Los datos de la prescripción {#datos}
 
 - **Columna de dosis.** La que tiene la cantidad por hectárea. Tiene que ser numérica, sin vacíos ni negativos.
-- **Unidad.** L/ha, mL/ha o kg/ha. Un error acá cambia todos los totales.
+- **Unidad.** La de la columna: L/ha, mL/ha o g/ha al pulverizar, kg/ha al fertilizar, semillas por hectárea o por metro al sembrar. Un error acá cambia todos los totales.
 - **Mezcla o producto.** Si la dosis son litros de caldo (como en muchos drones) o de producto. El total depende de eso.
-- **Dosis fuera de zona.** Lo que aplica el equipo donde el mapa no tiene dato.
-- **Total esperado.** Es opcional. Si lo cargás, avisamos cuando el cálculo difiere en más de 10%. El umbral se puede cambiar.
+- **Dosis fuera de zona.** Lo que aplica el equipo donde el mapa no tiene dato: cero, o la mínima de tu mapa. Si la dejás sin definir, hay que ponerla en el monitor.
+- **Total esperado.** Es opcional. Si lo cargás, avisamos cuando el cálculo difiere en más de 10%.
 
 Ejemplo con números inventados, lote de 500 ha: zona A, 80 ha a 3 L/ha son 240 L. Zona B, 120 ha a 1,5 L/ha son 180 L. Total: 200 ha tratadas y 420 L.
 
@@ -130,13 +132,13 @@ Ejemplo con números inventados, lote de 500 ha: zona A, 80 ha a 3 L/ha son 240 
 **Bandas de estado.** Cada hallazgo lleva una banda, un ícono y un texto. El color nunca va solo.
 
 - Rojo, Bloquea: no se puede seguir hasta resolverlo.
-- Amarillo, Advierte: se puede seguir, pero hay que confirmarlo con «Entendido».
+- Amarillo, Advierte: se puede seguir, pero hay que confirmarlo antes de exportar.
 - Azul, Informa: solo para que lo sepas.
 - Verde, Listo: está en orden.
 
 Los colores se parecen a los de las etiquetas de agroquímicos porque son los que ya conocés. Acá no hablan de toxicidad.
 
-**Cuándo la app está pensando.** Con archivos grandes, buscar los polígonos que se pisan entre sí lleva unos segundos. Mientras dura, aparece arriba una banda amarilla que dice «Estamos calculando» y el botón de seguir queda apagado: todavía falta una verificación, así que el archivo no está revisado del todo y no te dejamos avanzar como si lo estuviera. Mientras calcula, la banda muestra por dónde va, en porcentaje. Queda pegada arriba de todo, así que no se te pierde aunque bajes en la página. Cuando termina, la banda se pone verde y se va sola. Podés seguir cargando datos mientras tanto; la cuenta corre aparte y no traba la pantalla.
+**Cuándo la app está pensando.** Con archivos grandes, buscar los polígonos que se pisan entre sí lleva unos segundos. Mientras dura, aparece arriba una banda amarilla que dice «Estamos calculando» y los botones de seguir y de exportar quedan apagados: todavía falta una verificación, así que el archivo no está revisado del todo y no te dejamos avanzar como si lo estuviera. Mientras calcula, la banda muestra por dónde va, en porcentaje. Queda pegada arriba de todo, así que no se te pierde aunque bajes en la página. Cuando termina, la banda se pone verde y se va sola. Podés seguir cargando datos mientras tanto; la cuenta corre aparte y no traba la pantalla. Si con algunos polígonos la cuenta no se puede hacer, Revisión lo pone como advertencia y hay que confirmarla para exportar. No quiere decir que estén mal, quiere decir que no se pudo mirar. Con «Ver en el mapa» sabés cuáles son: revisalos en tu SIG.
 
 **Sellos de verificación.** Van junto al nombre del equipo y tienen forma de sello, para no confundirlos con las bandas.
 
@@ -148,26 +150,30 @@ Los colores se parecen a los de las etiquetas de agroquímicos porque son los qu
 
 ## Reparaciones {#reparaciones}
 
-- **Técnicas.** Cambian el archivo, pero no la superficie ni la dosis: reproyectar, renombrar, acortar nombres. Se aplican solas y quedan en el informe.
-- **Con costo.** Cambian hectáreas, producto o dosis: simplificar el contorno, reducir las clases de dosis, remuestrear al ancho de trabajo, recortar al límite del lote. Nunca se aplican solas. Ves el antes y el después, y confirmás.
+- **Técnicas.** Cambian el archivo, pero no la superficie ni la dosis: reproyectar a WGS84, agrupar las zonas de igual dosis, unir los superpuestos con la misma dosis. También llevan tu botón, y quedan en el informe. Lo único que la app hace sola es acortar o renombrar la columna y el archivo al exportar, si tu equipo lo pide, y te lo avisa.
+- **Con costo.** Cambian hectáreas, producto o dosis: simplificar el contorno, reducir a tres dosis, remuestrear o agrandar al ancho de trabajo, recortar al límite del lote. Nunca se aplican solas. Ves el antes y el después, y confirmás.
 
 El remuestreo es el que resuelve el cambio de plataforma. Si una prescripción dibujada con celdas de 4 m para un dron la va a aplicar un equipo de 24 m de botalón, el barral no puede dar una dosis distinta dentro de su propio ancho: la promedia solo, y lo aplicado deja de ser lo que dice el mapa. Al remuestrear, el mapa se rehace sobre una grilla de tu ancho de trabajo: cada celda queda con una sola dosis y las vecinas de igual dosis se unen, así que salen zonas limpias y no una grilla a la vista. Los pedacitos sueltos desaparecen porque dejan de existir, no porque se borren. La superficie crece un poco, porque una celda cubre también lo que adentro de ella no tenía prescripción, y eso lo ves en el cuadro de costos antes de confirmar. Si tenés el límite del lote cargado, el resultado se recorta contra él y el borde del trabajo sigue siendo el del lote.
 
-Qué dosis queda en cada celda lo elegís vos, y hay cuatro tarjetas, cada una con su costo a la vista:
+Qué dosis queda en cada celda lo elegís vos, y hay tres tarjetas, cada una con su costo a la vista:
 
 - **La mayor.** Sube el producto total. Para un herbicida, donde quedarse corto cuesta más que pasarse.
 - **La menor.** Lo baja. Para un insumo caro, o un producto que no querés que llegue a donde no corresponde.
 - **La que más cubre.** La dosis que ocupa más superficie dentro de la celda. Es la que conserva mejor la forma del mapa y la que conviene casi siempre.
 
-Ninguno de los tres inventa una dosis: el valor que sale ya estaba en tu mapa. Si traía tres clases, sigue trayendo tres.
+Ninguna de las tres inventa una dosis: el valor que sale ya estaba en tu mapa. Si traía tres clases, sigue trayendo tres.
 
-Cualquier reparación se puede deshacer antes de exportar.
+Reducir a tres dosis funciona igual: junta las parecidas en tres grupos y elegís si cada grupo queda con su dosis mayor, con la menor o con la que más cubre. Nunca con un promedio.
+
+Cualquier reparación se puede deshacer. Y si después de reparar cambiás un dato con el que se calculó —la columna, el equipo, el archivo, el ancho, el límite—, la reparación se saca sola, el mapa vuelve a ser el del archivo y la app te avisa: si la necesitás, aplicala de nuevo. Lo mismo con un aviso que ya habías confirmado: si cambia lo que dice, te lo vuelve a preguntar.
+
+Si cambiás algo después de exportar, volvé a exportar: los archivos que ya sacaste no tienen ese cambio, y la app te lo avisa.
 
 ### Mapas de manchones {#manchones}
 
 **Mirá la fila «Dosis distintas» en el cuadro de costos.** Te dice cuántos valores de dosis quedan después de reparar. Muchos monitores tienen un tope de clases, así que es la cifra que decide si el archivo le va a entrar al equipo.
 
-Para eso está **agrandar los manchones al ancho de trabajo**. Cada zona más angosta que tu ancho crece hasta alcanzarlo, centrada en el mismo lugar, y las que quedan pisándose con la misma dosis se funden en una. Las que ya eran más anchas no se tocan.
+Para eso está **agrandar los manchones al ancho de trabajo**. Cada zona más angosta que tu ancho crece hasta alcanzarlo, centrada en el mismo lugar, y las que quedan pisándose con la misma dosis se funden en una. Las que ya eran más anchas no se tocan. Si quedan pisándose dos de dosis distinta, la app te lo marca antes de aplicarla: ahí no hay una dosis definida.
 
 El motivo es simple: un equipo no coloca menos que su franja. Pasar con 7 m de ancho por encima de un manchón de 4 m trata 7 m, no 4. Antes de agrandar, el archivo decía una cosa y la máquina iba a hacer otra; después dice lo que de verdad va a pasar. Suma superficie y suma producto, y las dos cifras están a la vista antes de aplicar.
 
@@ -182,10 +188,10 @@ Después de aplicar una reparación aparece el mapa con el resultado. Las cifras
 Es para quien sabe lo que hace y necesita salirse del camino normal. Se activa desde el menú y se desactiva cuando quieras. Al recargar la página vuelve a estar apagado.
 
 **Qué te deja hacer.**
-- Seguir pese a un bloqueo.
-- Cambiar umbrales, como el 10% del balance de producto.
+- Seguir pese a un bloqueo. La excepción es un mapa en metros: hay que pasarlo a WGS84 sí o sí.
+- Exportar el límite del lote aunque tenga un problema.
 
-**Qué cambia.** Aparece un marco negro y el aviso «Registrando decisiones». Cada decisión pide una justificación escrita, y ponés un responsable (se guarda solo en el informe).
+**Qué cambia.** Aparece un marco negro y el aviso «Registrando decisiones». Cada decisión queda en la bitácora y en el informe, con el motivo si lo escribís.
 
 **Qué nunca cambia.** La bitácora no se apaga. Las huellas de los archivos se calculan siempre. El recuadro «Probá parado» sigue en la exportación.
 
@@ -206,13 +212,14 @@ Si tu equipo acepta ISO-XML, además del shapefile sale una carpeta **TASKDATA**
 
 Lo bueno del ISO-XML es que es norma, no formato de una marca: lo leen las computadoras de implemento de cualquier fabricante.
 
-Tres casos en los que **no** sale, y el informe te dice cuál fue:
+Cuatro casos en los que **no** sale, y el informe te dice cuál fue:
 
 - **La prescripción tiene más de 254 zonas.** No es un límite nuestro: el formato numera las zonas con un solo byte. Las reparaciones que juntan o agrandan zonas lo bajan.
 - **La dosis está en semillas por metro.** Para ese formato habría que convertirla a milímetros entre semillas, y eso cambia lo que el mapa significa. Esa decisión es tuya, no nuestra.
 - **El archivo lleva dos productos.** Por ahora el ISO-XML sale con uno solo. El shapefile lleva los dos.
+- **Una dosis no entra en el formato.** Es muy grande, o tan chica que ahí quedaría en cero.
 
-En los tres casos el shapefile sale igual.
+En los cuatro casos el shapefile sale igual.
 
 ## Probá parado {#proba-parado}
 
@@ -234,12 +241,14 @@ Esta lista se puede imprimir.
 ## Errores frecuentes {#errores-frecuentes}
 
 - **El monitor no ve el archivo.** Revisá la carpeta, el nombre y que estén los cuatro archivos juntos.
+- **La columna sale con otro nombre.** Si el equipo espera uno, la app la escribe con ese al exportar, con las mismas dosis. El informe y la hoja de prueba dicen cómo quedó.
 - **El total da miles de litros.** Casi siempre es la unidad: la columna estaba en mL/ha y se leyó como L/ha.
 - **El mapa tiene más polígonos de los que acepta el monitor.** Por ejemplo, el Cuffia AG9500 acepta 50. En Reparaciones ves qué cuesta cada opción.
 - **El monitor aplica donde no debería.** Falta definir la dosis fuera de zona.
 - **Algunos monitores no cortan la sección donde esperás.** Es otro motivo para probar parado.
 
 - **El límite y la prescripción no coinciden.** Casi siempre es un sistema de coordenadas mal declarado, ejes invertidos o un límite de otro lote.
+- **El mapa está en UTM o en Gauss-Krüger.** Esos sistemas están en metros y los monitores leen grados, así que la app lo bloquea. En Reparaciones, «Reproyectar a WGS84» lo pasa a grados sin cambiar la superficie ni la dosis. Mientras esté en metros, lo que mide en el terreno queda sin revisar; se revisa apenas lo pasás. Si la app no puede convertir ese sistema, te lo dice: exportalo en WGS84 desde el programa donde lo armaste.
 - **El mapa queda corrido unos 100 m.** Puede ser el datum: un archivo en Campo Inchauspe leído como WGS84. Pedí el archivo en WGS84 o POSGAR 2007.
 - **Hay dosis sobre una laguna o una casa.** Cargá el límite con las exclusiones y revisá el hallazgo antes de aplicar.
 - **El KML o el GeoJSON no carga.** Revisá que tenga polígonos (no solo puntos o líneas) y que las coordenadas estén en grados.

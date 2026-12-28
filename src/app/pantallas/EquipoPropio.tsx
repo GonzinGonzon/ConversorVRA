@@ -25,7 +25,9 @@
 import { useRef, useState } from 'preact/hooks';
 import { Banda } from '../../ui/Banda';
 import { PedirEquipo } from '../../ui/PedirEquipo';
-import { entero } from '../../i18n/formato';
+import { decir, entero } from '../../i18n/formato';
+import { dichoDe } from '../../i18n/error';
+import type { Dicho } from '../../i18n/index';
 import { leerArchivos } from '../../io/leer';
 import { bajar } from '../destinos';
 import {
@@ -60,7 +62,8 @@ export function EquipoPropio({ e, set, t, idioma }: Props) {
   const [lectura, setLectura] = useState<Lectura | null>(null);
   const [columna, setColumna] = useState('');
   const [datos, setDatos] = useState<DatosDeclarados>(DECLARADOS_VACIOS);
-  const [error, setError] = useState<string | null>(null);
+  /* Uno solo, salvo un perfil mal armado, que trae un renglón por campo. */
+  const [error, setError] = useState<{ campo?: string; dicho: Dicho }[]>([]);
   const entradaShp = useRef<HTMLInputElement>(null);
   const entradaJson = useRef<HTMLInputElement>(null);
 
@@ -71,27 +74,27 @@ export function EquipoPropio({ e, set, t, idioma }: Props) {
   const yaGuardado = propio !== null && guardados.some((p) => p.id === propio.id);
 
   const usarPerfil = (p: Perfil) =>
-    set({ perfilPropio: p, equipo: p.id, firmware: '', mapa: null, aplicadas: [], conversion: null });
+    set({ perfilPropio: p, equipo: p.id, firmware: '' });
 
   const guardarEnElDispositivo = () => {
     if (!propio) return;
     const r = guardarPerfil(propio);
     setGuardados(r.perfiles);
-    if (r.problema === 'lleno') setError(t('propioGuardarLleno', { max: TOPE }));
-    else if (r.problema) setError(t('propioGuardarNoD'));
-    else setError(null);
+    if (r.problema === 'lleno') setError([{ dicho: { clave: 'propioGuardarLleno', vars: { max: TOPE } } }]);
+    else if (r.problema) setError([{ dicho: { clave: 'propioGuardarNoD' } }]);
+    else setError([]);
   };
 
   const leerElArchivo = async (archivos: FileList | null) => {
     if (!archivos || archivos.length === 0) return;
-    setError(null);
+    setError([]);
     try {
       const l = await leerArchivos([...archivos], { area: CONFIG.areaDeTrabajo });
       setLectura(l);
       setColumna(columnaSugerida(l) ?? '');
     } catch (err) {
       setLectura(null);
-      setError(err instanceof Error ? err.message : String(err));
+      setError([{ dicho: dichoDe(err).mensaje }]);
     }
   };
 
@@ -101,18 +104,18 @@ export function EquipoPropio({ e, set, t, idioma }: Props) {
   const cargarPerfil = async (archivos: FileList | null) => {
     const archivo = archivos?.[0];
     if (!archivo) return;
-    setError(null);
+    setError([]);
     try {
       const crudo: unknown = JSON.parse(await archivo.text());
       const p = crudo as Perfil;
       const problemas = validarPerfil(p);
       if (problemas.length > 0) {
-        setError(problemas.map((x) => `${x.campo}: ${x.problema}`).join(' · '));
+        setError(problemas.map((x) => ({ campo: x.campo, dicho: x.problema })));
         return;
       }
       usarPerfil(p);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError([{ dicho: dichoDe(err).mensaje }]);
     }
   };
 
@@ -152,9 +155,11 @@ export function EquipoPropio({ e, set, t, idioma }: Props) {
 
       <p>{t('propioD')}</p>
 
-      {error ? (
+      {error.length > 0 ? (
         <Banda sev="bloquea" rotulo={t('propioErrorT')}>
-          {error}
+          {error
+            .map(({ campo, dicho }) => (campo ? `${campo}: ` : '') + decir(dicho, t, idioma))
+            .join(' · ')}
         </Banda>
       ) : null}
 
@@ -235,14 +240,20 @@ export function EquipoPropio({ e, set, t, idioma }: Props) {
         multiple
         accept=".shp,.shx,.dbf,.prj,.cpg,.zip"
         class="solo-lectores"
-        onChange={(ev) => void leerElArchivo(ev.currentTarget.files)}
+        onChange={(ev) => {
+          void leerElArchivo(ev.currentTarget.files);
+          ev.currentTarget.value = '';
+        }}
       />
       <input
         ref={entradaJson}
         type="file"
         accept=".json"
         class="solo-lectores"
-        onChange={(ev) => void cargarPerfil(ev.currentTarget.files)}
+        onChange={(ev) => {
+          void cargarPerfil(ev.currentTarget.files);
+          ev.currentTarget.value = '';
+        }}
       />
 
       {observado && lectura ? (
@@ -264,7 +275,7 @@ export function EquipoPropio({ e, set, t, idioma }: Props) {
               <Fila k={t('cObj')} v={entero(observado.objetos, idioma)} />
               <Fila k={t('cPartes')} v={entero(observado.partes, idioma)} />
               <Fila k={t('cVert')} v={entero(observado.vertices, idioma)} />
-              <Fila k={t('campo.crs')} v={observado.crsTexto} />
+              <Fila k={t('campo.crs')} v={decir(observado.crsTexto, t, idioma)} />
               <Fila k={t('propioObsMulti')} v={t(observado.traeMultiparte ? 'bSi' : 'bNo')} />
               <Fila k={t('propioObsHuecos')} v={t(observado.traeHuecos ? 'bSi' : 'bNo')} />
               <Fila k={t('propioObsCero')} v={t(observado.traeCero ? 'bSi' : 'bNo')} />

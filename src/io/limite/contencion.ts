@@ -76,6 +76,28 @@ function anilloDentroDe(a: Anillo, b: Anillo): boolean {
   return false;
 }
 
+type CajaPlana = readonly [x0: number, y0: number, x1: number, y1: number];
+
+function cajaDelAnillo(a: Anillo): CajaPlana {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const [x, y] of a) {
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  return [x0, y0, x1, y1];
+}
+
+const cabeEn = (a: CajaPlana, b: CajaPlana): boolean =>
+  a[0] >= b[0] - EN_EL_BORDE &&
+  a[1] >= b[1] - EN_EL_BORDE &&
+  a[2] <= b[2] + EN_EL_BORDE &&
+  a[3] <= b[3] + EN_EL_BORDE;
+
 export type Clasificacion = {
   poligonos: PoligonoLimite[];
   /** Anillos que quedaron adentro de dos exteriores distintos o cruzados. */
@@ -93,11 +115,17 @@ export function clasificarPorContencion(anillos: readonly Anillo[]): Clasificaci
     return { poligonos: [], problemas, orientacionInvertida: false, ambiguo: false };
   }
 
+  /* Primero las cajas: un anillo no puede estar adentro de otro si su caja se sale.
+     Un registro de cientos de partes las compara todas contra todas, y sin esto se
+     recorrían los vértices de cada par. */
+  const cajas = anillos.map(cajaDelAnillo);
+
   // cuántos anillos rodean a cada uno
   const rodeanA = anillos.map((a, i) => {
     const dentroDe: number[] = [];
     for (let j = 0; j < anillos.length; j++) {
       if (i === j) continue;
+      if (!cabeEn(cajas[i] as CajaPlana, cajas[j] as CajaPlana)) continue;
       if (anilloDentroDe(a, anillos[j] as Anillo)) dentroDe.push(j);
     }
     return dentroDe;

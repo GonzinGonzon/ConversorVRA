@@ -13,13 +13,15 @@ import { escribirShapefile, WKT_WGS84 } from '../src/io/escribir';
 import { ErrorDeFormato, leerShp, ES_POLIGONO, TIPO } from '../src/io/shp';
 import { leerDbf } from '../src/io/dbf';
 import { describir, esWgs84, leerPrj } from '../src/io/prj';
-import { aHectareas, areaDelAnillo, areaDelRegistro, revisarGeometria } from '../src/io/geometria';
+import { aHectareas, areaDelAnillo, revisarGeometria } from '../src/io/geometria';
+import { areaDelRegistro } from '../src/io/partes';
 import { abrirZip, armar, queFalta } from '../src/io/conjunto';
 import { hectareasPorDosis, leerEntradas, resumirColumna } from '../src/io/leer';
 import { buscarSolapes, prepararMedicion } from '../src/engine/limite/medir';
 import { huella } from '../src/io/huella';
 import { loteDeEjemplo } from '../src/io/ejemplo';
 import { CONFIG } from '../src/config/app';
+import { decirDato } from '../src/i18n/formato';
 import type { Campo } from '../src/io/dbf';
 import type { Anillo } from '../src/io/shp';
 
@@ -69,7 +71,7 @@ describe('caso 1: archivo válido', () => {
   it('reconoce WGS84 desde el .prj', async () => {
     const l = await leerEntradas(conjuntoSimple(), { area: AREA });
     expect(l.esWgs84).toBe(true);
-    expect(l.crsTexto).toContain('EPSG:4326');
+    expect(decirDato(l.crsTexto)).toContain('EPSG:4326');
   });
 
   it('conserva los nombres y tipos crudos de las columnas (regla P03)', async () => {
@@ -115,7 +117,7 @@ describe('caso 2: falta el .prj', () => {
     // aunque las coordenadas parezcan grados, no se concluye que sea WGS84
     expect(l.pareceGeografica).toBe(true);
     expect(l.esWgs84).toBe(false);
-    expect(l.crsTexto).toBe('sin declarar');
+    expect(decirDato(l.crsTexto)).toBe('sin declarar');
   });
 
   it('si la persona lo declara, queda marcado como declarado a mano', async () => {
@@ -124,14 +126,14 @@ describe('caso 2: falta el .prj', () => {
       crsDeclarado: { clase: 'declarado', nombre: 'WGS 84', epsg: 4326 },
     });
     expect(l.esWgs84).toBe(true);
-    expect(l.crsTexto).toContain('declarado a mano');
+    expect(decirDato(l.crsTexto)).toContain('declarado a mano');
   });
 
   it('un .prj proyectado no pasa por WGS84', () => {
     const crs = leerPrj('PROJCS["WGS_1984_UTM_Zone_20S",UNIT["Metre",1.0]]');
     expect(crs.clase).toBe('proyectado');
     expect(esWgs84(crs)).toBe(false);
-    expect(describir(crs)).toContain('proyectado');
+    expect(decirDato(describir(crs))).toContain('proyectado');
   });
 
   it('un geográfico que no es WGS84 tampoco', () => {
@@ -223,13 +225,13 @@ describe('caso 4: geometrías inválidas', () => {
       CAMPOS,
     );
     const cortado = e.shp.slice(0, e.shp.byteLength - 40);
-    expect(() => leerShp(cortado.buffer as ArrayBuffer)).toThrowError(/cortado/i);
+    expect(() => leerShp(cortado.buffer as ArrayBuffer)).toThrowError('lee.shpCortado');
   });
 
   it('un archivo que no es un .shp se rechaza sin interpretarlo', () => {
     const basura = new Uint8Array(200);
     basura.fill(65);
-    expect(() => leerShp(basura.buffer)).toThrowError(/no es un \.shp/i);
+    expect(() => leerShp(basura.buffer)).toThrowError('lee.noEsShp');
   });
 });
 
@@ -244,8 +246,9 @@ describe('conjunto de archivos', () => {
       { nombre: 'lote.prj', datos: e.prj as Uint8Array },
     ]);
     expect(c.faltan).toEqual(['shx', 'dbf']);
-    expect(queFalta(c)).toContain('.shx');
-    expect(queFalta(c)).toContain('.dbf');
+    const dicho = decirDato(queFalta(c)!);
+    expect(dicho).toContain('.shx');
+    expect(dicho).toContain('.dbf');
   });
 
   it('un conjunto completo no reporta faltantes', () => {
@@ -289,7 +292,7 @@ describe('conjunto de archivos', () => {
 
   it('un .zip sin ningún shapefile lo dice claro', () => {
     const zip = zipSync({ 'notas.txt': new Uint8Array([65, 66]) });
-    expect(() => armar(abrirZip(zip))).toThrowError(/ningún shapefile/i);
+    expect(() => armar(abrirZip(zip))).toThrowError('lee.sinShapefile');
   });
 });
 
@@ -450,8 +453,9 @@ describe('dbf', () => {
       error = e;
     }
     expect(error).toBeInstanceOf(ErrorDeFormato);
-    expect((error as ErrorDeFormato).message).toContain('dosis_aplicada');
+    const { mensaje, detalle } = error as ErrorDeFormato;
+    expect(decirDato(mensaje)).toContain('dosis_aplicada');
     // el límite concreto va en el detalle, que es lo que se le muestra a la persona
-    expect((error as ErrorDeFormato).detalle).toContain('10 caracteres');
+    expect(decirDato(detalle!)).toContain('10 caracteres');
   });
 });

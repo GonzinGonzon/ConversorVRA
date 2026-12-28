@@ -12,13 +12,17 @@
    escrita. Al apagar el modo, el bloqueo vuelve y queda registrado. */
 
 import { Banda } from '../../ui/Banda';
-import { dosis as fDosis, entero, factor as fFactor, hectareas, porcentaje } from '../../i18n/formato';
+import { dichoDe } from '../../i18n/error';
+import type { Dicho } from '../../i18n/index';
+import { decir, dosis as fDosis, entero, factor as fFactor, hectareas, porcentaje } from '../../i18n/formato';
 import {
   aplicar,
   fragmentosQueDeja,
+  OPCION,
   opcionesPara,
   perdidaAlRedondear,
   type CambioDelLimite,
+  type Entorno,
   type IdReparacion,
 } from '../../engine/reparaciones';
 import { contarFragmentos } from '../../engine/limite/recortar';
@@ -31,9 +35,8 @@ import {
   entornoDe,
   mapaDeTrabajo,
   productosDe,
-  resumenDosis,
+  repartoDe,
 } from '../auditoria';
-import { hectareasPorDosis } from '../../io/leer';
 import { clasificar, cortesDe, VistaPrevia } from '../../ui/VistaPrevia';
 import type { Producto } from '../../engine/contexto';
 import { registrarDecision } from '../bitacora-app';
@@ -54,32 +57,39 @@ import type { Props } from './tipos';
    Guardado a nivel módulo, sobrevive a la navegación. Es el mismo patrón de D-211
    y D-212: la cuenta se hace una vez y queda hecha.
 
-   La clave es el mapa, y las demás dependencias se comparan igual que las miraba
-   el `useMemo`: si cambia cualquiera, la cuenta vale de nuevo. */
+   La clave es el mapa, y además se compara TODO con lo que se calculó. Antes se
+   comparaban solo el equipo y el límite: cambiar el ancho de trabajo seguía mostrando,
+   y aplicando, la cuenta hecha con el ancho anterior (D-265). */
 type ResultadoDeOpcion =
   | { ok: true; r: ReturnType<typeof aplicar> }
-  | { ok: false; id: IdReparacion; error: string };
+  | { ok: false; id: IdReparacion; error: Dicho };
 
 const costoGuardado = new WeakMap<
   object,
-  { pendientes: string; equipo: unknown; limite: unknown; resultados: ResultadoDeOpcion[] }
+  { pendientes: string; entorno: Entorno; resultados: ResultadoDeOpcion[] }
 >();
+
+/** ¿Se calcularía lo mismo? Se miran todos los campos, los de hoy y los que se sumen.
+    Los que son grandes —el perfil, los lotes— no se rearman, así que alcanza con que
+    sean el mismo; la conversión se arma en cada pintado y se compara por lo que dice. */
+function mismoEntorno(a: Entorno, b: Entorno): boolean {
+  const claves = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof Entorno>;
+  return [...claves].every(
+    (k) =>
+      Object.is(a[k], b[k]) ||
+      (k === 'conversion' && JSON.stringify(a[k]) === JSON.stringify(b[k])),
+  );
+}
 
 function costoDeCadaOpcion(
   mapa: NonNullable<ReturnType<typeof mapaDeTrabajo>>,
   pendientes: string[],
-  entorno: ReturnType<typeof entornoDe>,
-  e: Props['e'],
+  entorno: Entorno,
 ): ResultadoDeOpcion[] {
   const clave = mapa as unknown as object;
   const firma = pendientes.join(',');
   const guardado = costoGuardado.get(clave);
-  if (
-    guardado &&
-    guardado.pendientes === firma &&
-    guardado.equipo === e.equipo &&
-    guardado.limite === e.limite
-  ) {
+  if (guardado && guardado.pendientes === firma && mismoEntorno(guardado.entorno, entorno)) {
     return guardado.resultados;
   }
 
@@ -88,7 +98,7 @@ function costoDeCadaOpcion(
       try {
         return { ok: true, r: aplicar(o.id, mapa, entorno) };
       } catch (err) {
-        return { ok: false, id: o.id, error: err instanceof Error ? err.message : '' };
+        return { ok: false, id: o.id, error: dichoDe(err).mensaje };
       }
     })
     // una opción que no cambia nada en ESTE mapa no se ofrece: simplificar no
@@ -97,23 +107,27 @@ function costoDeCadaOpcion(
     /* Las del límite devuelven el mapa igual que entró —el cambio está en los
        lotes—, así que este filtro las descartaría todas. Que haya algo que
        reparar en el límite lo decide `opcionesPara`. */
-    .filter((x) => !x.ok || cambiaAlgo(x.r.presupuesto) || Boolean(x.r.cambiaLimite));
+    .filter(
+      (x) =>
+        !x.ok || cambiaAlgo(x.r.presupuesto) || Boolean(x.r.cambiaLimite) || Boolean(x.r.cambiaSistema),
+    )
+    /* Y la que se lleva el mapa entero tampoco. Pasaba al recortar contra un límite de
+       otro lote: se ofrecía quedarse sin ningún polígono (D-266). */
+    .filter((x) => !x.ok || x.r.mapa.registros.length > 0);
 
-  costoGuardado.set(clave, {
-    pendientes: firma,
-    equipo: e.equipo,
-    limite: e.limite,
-    resultados,
-  });
+  costoGuardado.set(clave, { pendientes: firma, entorno, resultados });
   return resultados;
 }
+
+/** Las que cortan polígonos, que son las que dejan astillas. */
+const CORTAN: ReadonlySet<string> = new Set(['recortar-al-limite', 'quitar-sobre-exclusiones']);
 
 /** Solo para las pruebas: que puedan contar cuántas veces se hace la cuenta, sin
     depender de cuánto tarda una máquina cargada. */
 export const costoDeCadaOpcionParaPruebas = costoDeCadaOpcion;
 
 export function Reparaciones(props: Props) {
-  const { e, t } = props;
+  const { e, t, idioma } = props;
   const mapa = mapaDeTrabajo(e);
   const auditoria = auditoriaDe(e);
   /* Se ofrecen reparaciones para TODO lo que tiene una, no solo para los bloqueos.
@@ -128,11 +142,27 @@ export function Reparaciones(props: Props) {
     ),
   ];
 
+  /* Lo que el modo experto no puede saltear no va en la tarjeta de seguir sin
+     resolver: sería un botón que no destraba (D-257). */
+  const noSeSaltean = new Set(auditoria.hallazgos.filter((h) => h.noSeSaltea).map((h) => h.id));
+  const salteables = pendientes.filter((id) => !noSeSaltean.has(id));
+
   const entorno = entornoDe(e);
+
+  /* Qué ofrecer, que no es lo mismo que qué está pendiente (D-267):
+     - «M02#2» es M02 dicho del segundo producto, y se resuelve con lo de M02;
+     - después de cortar, L05 queda en orden, y con él se iba la opción de fundir las
+       astillas justo cuando aparecían. */
+  const conQue = [
+    ...new Set([
+      ...pendientes.map((id) => id.replace(/#\d+$/, '')),
+      ...(e.aplicadas.some((id) => CORTAN.has(id)) ? ['astillas'] : []),
+    ]),
+  ];
 
   // cada opción se calcula sobre una copia: así se puede mostrar el costo real
   // sin haber tocado nada
-  const resultados = mapa ? costoDeCadaOpcion(mapa, pendientes, entorno, e) : [];
+  const resultados = mapa ? costoDeCadaOpcion(mapa, conQue, entorno) : [];
 
   if (!mapa) return null;
 
@@ -159,7 +189,7 @@ export function Reparaciones(props: Props) {
           ) : (
             <li key={x.id} class="tarjeta">
               <Banda sev="informa" rotulo={t('arcErrorT')}>
-                {x.error}
+                {decir(x.error, t, idioma)}
               </Banda>
             </li>
           ),
@@ -168,7 +198,7 @@ export function Reparaciones(props: Props) {
 
       {e.aplicadas.length > 0 ? <ComoQuedo {...props} /> : null}
 
-      {pendientes.length > 0 ? <SeguirSinResolver {...props} pendientes={pendientes} /> : null}
+      {salteables.length > 0 ? <SeguirSinResolver {...props} pendientes={salteables} /> : null}
     </>
   );
 }
@@ -187,8 +217,8 @@ function ComoQuedo({ e, t, idioma }: Props) {
   const l = e.lectura;
   if (!mapa || !l) return null;
 
-  const resumen = resumenDosis(e);
-  const { cortes, metodo } = cortesDe(resumen?.distintos ?? []);
+  const porDosis = repartoDe(e);
+  const { cortes, metodo } = cortesDe(porDosis.map((d) => d.dosis));
   const clases = clasificar(
     mapa.dosis.map((d) => d[0] ?? null),
     cortes,
@@ -205,19 +235,31 @@ function ComoQuedo({ e, t, idioma }: Props) {
       <VistaPrevia
         lectura={l}
         registros={mapa.registros}
+        crs={mapa.crs}
         clases={clases}
-        porDosis={resumen ? hectareasPorDosis(l, resumen) : []}
-        unidad={e.unidad}
+        porDosis={porDosis}
+        unidad={productosDe(e)[0].unidad}
         metodo={metodo}
         t={t}
         idioma={idioma}
         {...(e.limite.clase === 'cargado' && e.limite.respuesta
-          ? { limite: { lotes: e.limite.lotes, exclusiones: e.limite.exclusiones } }
+          ? {
+              limite: {
+                lotes: e.limite.lotes,
+                exclusiones: e.limite.exclusiones,
+                crs: e.limite.leido.crs,
+              },
+            }
           : {})}
       />
     </section>
   );
 }
+
+/* Las que pueden terminar ocupando más que antes: agrandar un manchón lo puede encimar
+   con el de al lado, y sacar vértices corre los bordes. Las que remuestrean arman una
+   grilla nueva, que no se pisa, y las demás recortan o juntan. */
+const OCUPAN_MAS: ReadonlySet<IdReparacion> = new Set(['agrandar-al-ancho', 'simplificar']);
 
 function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnType<typeof aplicar> }) {
   const { opcion, presupuesto: p, familia, mapa } = resultado;
@@ -238,7 +280,7 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
     ...(limiteDespues ? { limite: limiteDespues } : {}),
   };
   const antes = contextoCon(e, mapaDeTrabajo(e) ?? mapa);
-  const despues = contextoCon(estadoDespues, mapa);
+  const despues = contextoCon(estadoDespues, mapa, OCUPAN_MAS.has(opcion.id));
   const empeoran = antes && despues ? reglasQueEmpeoran(antes, despues) : [];
 
   // cuántas astillas deja: después se van a poder fundir, con su propia confirmación
@@ -325,6 +367,7 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
        quedan en otra unidad y el estado tiene que decirlo. La del límite es toda
        en el estado: el mapa vuelve igual que entró. */
     set({
+      seCayeron: false,
       mapa,
       aplicadas: [...e.aplicadas, opcion.id],
       ...(u ? { conversion: u } : {}),
@@ -394,7 +437,7 @@ function Opcion({ e, set, t, idioma, resultado }: Props & { resultado: ReturnTyp
         </Banda>
       ) : null}
 
-      {fragmentos.cuantos > 0 && opcion.id !== 'absorber-fragmentos' ? (
+      {fragmentos.cuantos > 0 && CORTAN.has(opcion.id) ? (
         <p class="apoyo">
           {t('repDejaFrag', {
             n: fragmentos.cuantos,
@@ -591,7 +634,8 @@ function Aplicadas({ e, set, t, idioma }: Props) {
     /* Si la que se deshizo era la conversión, el estado tiene que volver a la
        unidad declarada: el mapa que se acaba de rehacer está en esa. */
     set({
-      mapa: m,
+      // sin ninguna aplicada se vuelve al del archivo, y no a una copia
+      mapa: quedan.length > 0 ? m : null,
       aplicadas: quedan,
       conversion: quedan.includes('convertir-unidad') ? e.conversion : null,
       limite,
@@ -607,7 +651,7 @@ function Aplicadas({ e, set, t, idioma }: Props) {
           región viva, un lector de pantalla no lo anuncia. */}
       <ol class="avisos" aria-live="polite">
         {e.aplicadas.map((id, i) => (
-          <li key={`${id}-${i}`}>{id}</li>
+          <li key={`${id}-${i}`}>{t(OPCION(id).titulo)}</li>
         ))}
       </ol>
       <table class="datos">
@@ -660,8 +704,6 @@ function SeguirSinResolver({ e, set, t, pendientes }: Props & { pendientes: stri
   }
 
   const saltear = () => {
-    const salteados = new Set(e.salteados);
-    for (const id of pendientes) salteados.add(id);
     void registrarDecision(e, set, {
       tipo: 'bloqueo-salteado',
       sobre: pendientes.join(', '),
@@ -669,7 +711,7 @@ function SeguirSinResolver({ e, set, t, pendientes }: Props & { pendientes: stri
       justificacion: e.justificacion.trim(),
       ...(e.responsable ? { responsable: e.responsable } : {}),
     });
-    set({ salteados });
+    set((v) => ({ salteados: new Set([...v.salteados, ...pendientes]) }));
   };
 
   return (

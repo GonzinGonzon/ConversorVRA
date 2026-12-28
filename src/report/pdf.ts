@@ -20,13 +20,21 @@
    Reproducible: las fechas del documento se fijan con la del informe, no con el
    reloj. Dos corridas con la misma entrada dan el mismo PDF. */
 
-import { dosis as fDosis, entero, factor as fFactor, fechaHora, hectareas } from '../i18n/formato';
+import {
+  decir,
+  dosis as fDosis,
+  entero,
+  factor as fFactor,
+  fechaHora,
+  hectareas,
+} from '../i18n/formato';
 import {
   CLAVE_CAMPO,
   CLAVE_CLASE,
   CLAVE_MOTIVO,
   CLAVE_SEVERIDAD,
   CLAVE_VERIFICACION,
+  sobreLegible,
   type T,
 } from './etiquetas';
 import { CLAVE_TIPO } from '../app/bitacora-app';
@@ -54,7 +62,6 @@ const r = (texto: string, estilo: Estilo = 'normal', sangria = 0): Renglon => ({
     generar un PDF: lo que se prueba es que el texto diga lo que tiene que decir. */
 export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[] {
   const l: Renglon[] = [];
-  const u = i.datos.unidad;
 
   l.push(r(t('rep.title'), 'titulo'));
   l.push(r(t('rep.sub', { app: i.app.nombre, fecha: fechaHora(i.generadoEl, idioma) }), 'apoyo'));
@@ -128,7 +135,7 @@ export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[]
   l.push(
     r(
       t('rep.crs', {
-        crs: i.entrada.crs + (i.entrada.crsDeclaradoAMano ? ` (${t('rep.crsMano')})` : ''),
+        crs: decir(i.entrada.crs, t, idioma) + (i.entrada.crsDeclaradoAMano ? ` (${t('rep.crsMano')})` : ''),
       }),
       'normal',
       12,
@@ -154,8 +161,28 @@ export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[]
   l.push(r(''));
 
   l.push(r(t('rep.datos'), 'negrita'));
-  l.push(r(t('rep.columna', { c: i.datos.columna }), 'normal', 12));
-  l.push(r(t('rep.unidad', { u }), 'normal', 12));
+  /* Con dos productos, cada uno con su título: iba solo el primero, y del segundo el
+     PDF no decía ni que existía (D-266). */
+  const productos = i.totales.porProducto;
+  const varios = productos.length > 1;
+  const titulo = (n: number) => r(t('dProdN', { n: n + 1 }), 'normal', 12);
+  const sangria = varios ? 24 : 12;
+  const deQueColumna = (p: (typeof productos)[number]) => {
+    l.push(r(t('rep.columna', { c: p.columna }), 'normal', sangria));
+    if (p.columnaEnElArchivo !== p.columna)
+      l.push(r(t('rep.columnaEscrita', { c: p.columnaEnElArchivo }), 'normal', sangria));
+    l.push(r(t('rep.unidad', { u: p.unidad }), 'normal', sangria));
+  };
+  const fueraDeZona = (v: number | null) =>
+    l.push(
+      r(
+        t('rep.fdz', { v: v === null ? t('rep.sinDefinir') : fDosis(v, idioma) }),
+        'normal',
+        sangria,
+      ),
+    );
+  if (varios) l.push(titulo(0));
+  if (productos[0]) deQueColumna(productos[0]);
   /* Si se convirtió la unidad, el informe dice de cuál a cuál, con qué factor y
      con qué distanciamiento: es lo que deja rehacer la cuenta desde el archivo de
      entrada y comprobar que el total no se movió. */
@@ -165,29 +192,18 @@ export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[]
       r(
         t('rep.conversion', { de: cv.de, a: cv.a, f: fFactor(cv.factor, idioma) }),
         'normal',
-        12,
+        sangria,
       ),
     );
     if (cv.distanciaSurcoCm !== null) {
-      l.push(r(t('rep.conversionSurco', { n: entero(cv.distanciaSurcoCm, idioma) }), 'normal', 12));
+      l.push(r(t('rep.conversionSurco', { n: entero(cv.distanciaSurcoCm, idioma) }), 'normal', sangria));
     }
   }
   // mezcla o producto solo se declara cuando la pregunta se hizo (P-38)
   if (i.datos.tarea === 'pulverizacion') {
-    l.push(r(t('rep.indica', { clase: t(CLAVE_CLASE[i.datos.clase]) }), 'normal', 12));
+    l.push(r(t('rep.indica', { clase: t(CLAVE_CLASE[i.datos.clase]) }), 'normal', sangria));
   }
-  l.push(
-    r(
-      t('rep.fdz', {
-        v:
-          i.datos.dosisFueraDeZona === null
-            ? t('rep.sinDefinir')
-            : fDosis(i.datos.dosisFueraDeZona, idioma),
-      }),
-      'normal',
-      12,
-    ),
-  );
+  fueraDeZona(i.datos.dosisFueraDeZona);
   /* El rango del marbete solo se declara si lo cargaron: escribir «no definido»
      acá sugeriría que falta un dato que la app necesita, y no lo necesita. */
   if (i.datos.marbeteMinimo !== null || i.datos.marbeteMaximo !== null) {
@@ -208,6 +224,11 @@ export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[]
       ),
     );
   }
+  productos.slice(1).forEach((p, n) => {
+    l.push(titulo(n + 1));
+    deQueColumna(p);
+    fueraDeZona(p.dosisFueraDeZona);
+  });
   l.push(r(''));
 
   l.push(r(t('rep.totales'), 'negrita'));
@@ -225,24 +246,29 @@ export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[]
   l.push(r(t('rep.sup', { ha: hectareas(i.totales.hectareas, idioma) }), 'normal', 12));
   /* El total va con SU unidad, que no es la de la dosis: una dosis en sem/m da un
      total en semillas. Y si no se puede calcular, se dice, no se pone un número. */
-  l.push(
-    r(
-      i.totales.total === null
-        ? t('rep.prodSinSurco', { d: fDosis(i.totales.dosisMedia, idioma), u })
-        : t('rep.prod', {
-            p: entero(Math.round(i.totales.total), idioma),
-            ub: i.totales.unidadDelTotal,
-            d: fDosis(i.totales.dosisMedia, idioma),
-            u,
-          }),
-      'normal',
-      12,
-    ),
-  );
+  for (const p of productos) {
+    if (varios) l.push(r(p.columnaEnElArchivo, 'normal', 12));
+    const d = fDosis(p.dosisMedia, idioma);
+    l.push(
+      r(
+        p.total === null
+          ? t('rep.prodSinSurco', { d, u: p.unidad })
+          : t('rep.prod', {
+              p: entero(Math.round(p.total), idioma),
+              ub: p.unidadDelTotal,
+              d,
+              u: p.unidad,
+            }),
+        'normal',
+        sangria,
+      ),
+    );
+  }
   if (i.datos.distanciaSurcoCm !== null) {
     l.push(r(t('rep.surco', { n: entero(i.datos.distanciaSurcoCm, idioma) }), 'normal', 12));
   }
-  l.push(r(t('repAreaMethod', { metodo: i.totales.metodoDeSuperficie }), 'apoyo', 12));
+  // el JSON lleva el método como dato; acá se lee, así que va en el idioma del informe
+  l.push(r(t('repAreaMethod'), 'apoyo', 12));
   l.push(r(''));
 
   l.push(r(t('repLimT'), 'negrita'));
@@ -313,8 +339,10 @@ export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[]
     for (const e of i.bitacora) {
       const modo = t(e.modo === 'experto' ? 'logModoExperto' : 'logModoNormal');
       const equipo = varios && e.perfil ? ` · ${e.perfil.id}` : '';
-      l.push(r(`${e.n}. ${t(CLAVE_TIPO[e.tipo])} · ${e.sobre}${equipo} · ${modo}`, 'normal', 12));
-      l.push(r(e.detalle, 'apoyo', 20));
+      const sobre = sobreLegible(e.sobre, t);
+      l.push(r(`${e.n}. ${t(CLAVE_TIPO[e.tipo])} · ${sobre}${equipo} · ${modo}`, 'normal', 12));
+      // el detalle de una reparación suele ser su nombre, que ya está en el renglón de arriba
+      if (e.detalle !== sobre) l.push(r(e.detalle, 'apoyo', 20));
       if (e.justificacion) l.push(r(t('rep.justif', { j: e.justificacion }), 'apoyo', 20));
       l.push(
         r(
@@ -330,7 +358,7 @@ export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[]
   if (i.salida) {
     l.push(r(t('rep.salida'), 'negrita'));
     if (i.salida.carpeta) l.push(r(t('rep.carpetaSalida', { c: i.salida.carpeta }), 'normal', 12));
-    for (const aj of i.salida.ajustes) l.push(r(aj, 'apoyo', 12));
+    for (const aj of i.salida.ajustes) l.push(r(decir(aj, t, idioma), 'apoyo', 12));
     for (const a of i.salida.archivos) {
       l.push(r(a.ruta, 'normal', 12));
       l.push(r(a.huella, 'apoyo', 20));
@@ -339,20 +367,24 @@ export function renglonesDelInforme(i: Informe, t: T, idioma: Idioma): Renglon[]
   }
 
   l.push(r(t('rep.tocar'), 'negrita'));
-  l.push(r(t('rep.columna', { c: i.datos.columna }), 'normal', 12));
-  l.push(r(t('rep.unidad', { u }), 'normal', 12));
-  l.push(
-    r(
-      t('rep.fdz', {
-        v:
-          i.datos.dosisFueraDeZona === null
-            ? t('rep.enMonitor')
-            : fDosis(i.datos.dosisFueraDeZona, idioma),
-      }),
-      'normal',
-      12,
-    ),
-  );
+  // con el nombre que quedó en el archivo, que es el que muestra el monitor
+  productos.forEach((p, n) => {
+    if (varios) l.push(titulo(n));
+    l.push(r(t('rep.columna', { c: p.columnaEnElArchivo }), 'normal', sangria));
+    l.push(r(t('rep.unidad', { u: p.unidad }), 'normal', sangria));
+    l.push(
+      r(
+        t('rep.fdz', {
+          v:
+            p.dosisFueraDeZona === null
+              ? t('rep.enMonitor')
+              : fDosis(p.dosisFueraDeZona, idioma),
+        }),
+        'normal',
+        sangria,
+      ),
+    );
+  });
   l.push(r(''));
   l.push(r(`${t('testT')}.`, 'negrita'));
   l.push(r(t('testD')));
@@ -407,6 +439,7 @@ function limite(i: Informe, t: T, idioma: Idioma): Renglon[] {
   /* Si se sacaron los huecos, hay que decirlo donde están las hectáreas del lote:
      sin esta línea, el número no cuadra con el archivo que trajo la persona. */
   if (l.sinHuecos) out.push(r(t('rep.limSinHuecos'), 'normal', 12));
+  if (l.enLaSalida === false) out.push(r(t('rep.limNoSale'), 'normal', 12));
   const ignorados = Object.values(l.ignorados ?? {}).reduce((a, b) => a + b, 0);
   if (ignorados > 0) out.push(r(t('limIgnored', { n: entero(ignorados, idioma) }), 'apoyo', 12));
   return out;

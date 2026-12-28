@@ -16,6 +16,7 @@ import {
   opcionesPara,
   simplificarAnillo,
   type Entorno,
+  type IdReparacion,
 } from '../src/engine/reparaciones';
 import {
   cambiaAlgo,
@@ -161,12 +162,20 @@ describe('simplificar', () => {
   });
 });
 
+/* Tres tarjetas y ninguna es el promedio: la dosis que queda ya estaba en el mapa, y
+   cual de las tres la elige la persona viendo cuanto mueve el total (D-248). */
 describe('reducir clases', () => {
-  it('deja tres valores de dosis', async () => {
+  const casos: [IdReparacion, number[], -1 | 0 | 1][] = [
+    ['reducir-clases-mayor', [6, 9, 12], 1],
+    ['reducir-clases-menor', [4, 7, 10], -1],
+    ['reducir-clases-dominante', [5, 8, 11], 0],
+  ];
+  for (const [id, quedan, mueve] of casos) it(`${id} deja tres dosis que ya estaban`, async () => {
     const campos: Campo[] = [{ nombre: 'dosis', tipo: 'N', largo: 8, decimales: 2 }];
     const valores = [4, 5, 6, 7, 8, 9, 10, 11, 12];
     const e = escribirShapefile(
-      valores.map((d, i) => ({ anillos: [cuadrado(-66 + i * 0.02, -33.5, 0.01)], atributos: { dosis: d } })),
+      // la del medio de cada grupo ocupa mas
+      valores.map((d, i) => ({ anillos: [cuadrado(-66 + i * 0.02, -33.5, i % 3 === 1 ? 0.012 : 0.01)], atributos: { dosis: d } })),
       campos,
     );
     const l = await leerEntradas(
@@ -179,9 +188,11 @@ describe('reducir clases', () => {
       { area: AREA },
     );
     const m = mapaDe(l, [resumirColumna(l, 'dosis')]);
-    const r = aplicar('reducir-clases', m, ENTORNO);
-    const distintas = new Set(r.mapa.dosis.map((d) => d[0]).filter((d) => d !== null));
-    expect(distintas.size).toBe(3);
+    const r = aplicar(id, m, ENTORNO);
+    const distintas = [...new Set(r.mapa.dosis.map((d) => d[0]))].sort((a, b) => a! - b!);
+    expect(distintas).toEqual(quedan);
+    const producto = delProducto(r.presupuesto.delta).producto;
+    if (mueve !== 0) expect(Math.sign(producto)).toBe(mueve);
     expect(r.presupuesto.delta.hectareas).toBeCloseTo(0, 6);
     // la geometría no se toca, pero la dosis sí: cuesta
     expect(r.familia).toBe('con-costo');
@@ -230,7 +241,7 @@ describe('nada con costo se aplica sin confirmación', () => {
     const objetosAntes = m.registros.length;
     const copiaDosis = [...m.dosis];
     aplicar('simplificar', m, ENTORNO);
-    aplicar('reducir-clases', m, ENTORNO);
+    aplicar('reducir-clases-mayor', m, ENTORNO);
     aplicar('intercambiar-ejes', m, ENTORNO);
     expect(m.registros.length, 'el mapa original se modificó').toBe(objetosAntes);
     expect(m.dosis).toEqual(copiaDosis);
@@ -238,7 +249,7 @@ describe('nada con costo se aplica sin confirmación', () => {
 
   it('toda reparación que mueve las cifras queda marcada como con costo', async () => {
     const m = await mapaDeEjemplo(60);
-    for (const id of ['simplificar', 'reducir-clases'] as const) {
+    for (const id of ['simplificar', 'reducir-clases-mayor', 'reducir-clases-menor', 'reducir-clases-dominante'] as const) {
       const r = aplicar(id, m, ENTORNO);
       const mueve =
         Math.abs(r.presupuesto.delta.hectareas) > 0 ||
@@ -434,7 +445,7 @@ describe('una reparación que no cambia nada no se ofrece', () => {
     // el lote de ejemplo son rectángulos de 4 vértices: no hay nada que simplificar
     expect(cambiaAlgo(aplicar('simplificar', m, ENTORNO).presupuesto)).toBe(false);
     // y ya tiene exactamente tres dosis: reducir a tres no hace nada
-    expect(cambiaAlgo(aplicar('reducir-clases', m, ENTORNO).presupuesto)).toBe(false);
+    expect(cambiaAlgo(aplicar('reducir-clases-dominante', m, ENTORNO).presupuesto)).toBe(false);
     // agrupar sí cambia: 30 objetos pasan a 3
     expect(cambiaAlgo(aplicar('agrupar-multiparte', m, ENTORNO).presupuesto)).toBe(true);
   });
@@ -459,7 +470,9 @@ describe('qué reparaciones se ofrecen', () => {
     expect(o.map((x) => x.id)).toEqual([
       'agrupar-multiparte',
       'simplificar',
-      'reducir-clases',
+      'reducir-clases-mayor',
+      'reducir-clases-menor',
+      'reducir-clases-dominante',
     ]);
   });
 

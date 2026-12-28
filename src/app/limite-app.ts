@@ -17,6 +17,7 @@ import type { EstadoLimite, RespuestaL02 } from '../engine/contexto';
 import { CONFIG } from '../config/app';
 import type { Mapa } from '../engine/mapa';
 import type { Crs } from '../io/prj';
+import { enGrados, enMetros } from '../io/a-wgs84';
 
 /** El DOMParser del navegador. Se pasa desde acá para que el motor no dependa
     de él y las pruebas puedan correr sin montar la app (D-62). */
@@ -61,8 +62,10 @@ export function respuestaInicial(l: LimiteLeido): RespuestaL02 {
 export function sugerenciaL02(l: LimiteLeido, mapa: Mapa | null): Set<number> | null {
   if (!mapa || mapa.registros.length === 0) return null;
   if (l.poligonos.length < 2) return null;
+  const registros = enGrados(mapa.registros, mapa.crs);
+  if (!registros) return null;
   try {
-    const tocan = queSeSuperponen(mapa.registros, l.poligonos, CONFIG.superposicionParaElegir);
+    const tocan = queSeSuperponen(registros, l.poligonos, CONFIG.superposicionParaElegir);
     const elegidos = new Set<number>();
     l.poligonos.forEach((p, i) => {
       if (tocan[i]) elegidos.add(p.n);
@@ -137,7 +140,7 @@ export function estadoDe(
   const { exclusiones } = resuelto;
 
   let medida = null;
-  if (mapa && mapa.registros.length > 0 && (lotes.length > 0 || exclusiones.length > 0)) {
+  if (mapa && !enMetros(mapa.crs) && mapa.registros.length > 0 && (lotes.length > 0 || exclusiones.length > 0)) {
     try {
       medida = medirRelacion(
         prepararMedicion(mapa.registros, lotes, exclusiones),

@@ -16,11 +16,12 @@
 
 import { cerrar, ErrorDeLimite, SIN_IGNORADOS, type Ignorados, type PoligonoLimite } from './modelo';
 import type { Anillo } from '../shp';
+import type { Mensaje } from '../../i18n/index';
 
 export type LecturaGeoJson = {
   poligonos: PoligonoLimite[];
   ignorados: Ignorados;
-  avisos: string[];
+  avisos: Mensaje[];
   /** CRS que declara el archivo con el miembro heredado, si lo trae. */
   crsDeclarado: string | null;
   lineasCerradas: { nombre: string | null; anillo: Anillo; cerrado: boolean }[];
@@ -51,16 +52,16 @@ export function leerGeoJson(texto: string): LecturaGeoJson {
     raiz = JSON.parse(texto);
   } catch (e) {
     throw new ErrorDeLimite(
-      'El archivo no es un JSON válido.',
-      e instanceof Error ? e.message.slice(0, 160) : '',
+      { clave: 'leeLim.noJson' },
+      e instanceof Error ? { crudo: e.message.slice(0, 160) } : null,
     );
   }
   if (!esObjeto(raiz)) {
-    throw new ErrorDeLimite('El archivo no es un GeoJSON.', 'El contenido no es un objeto.');
+    throw new ErrorDeLimite({ clave: 'leeLim.noGeojson' }, { clave: 'leeLim.noGeojsonD' });
   }
 
   const ignorados: Ignorados = { ...SIN_IGNORADOS };
-  const avisos: string[] = [];
+  const avisos: Mensaje[] = [];
   const poligonos: PoligonoLimite[] = [];
   const lineasCerradas: LecturaGeoJson['lineasCerradas'] = [];
   let n = 1;
@@ -155,13 +156,10 @@ export function leerGeoJson(texto: string): LecturaGeoJson {
   visitar(raiz);
 
   if (poligonos.length === 0 && lineasCerradas.length === 0 && ignorados.puntos === 0) {
-    throw new ErrorDeLimite(
-      'El archivo no trae ninguna geometría que se pueda usar.',
-      'Un GeoJSON de límite necesita al menos un polígono.',
-    );
+    throw new ErrorDeLimite({ clave: 'leeLim.sinGeometria' }, { clave: 'leeLim.sinGeometriaD' });
   }
   if (crsDeclarado) {
-    avisos.push(`El archivo declara el sistema de coordenadas ${crsDeclarado}.`);
+    avisos.push({ clave: 'leeLim.crsDeclara', vars: { c: crsDeclarado } });
   }
 
   return { poligonos, ignorados, avisos, crsDeclarado, lineasCerradas };

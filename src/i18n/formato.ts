@@ -3,13 +3,22 @@
    Conversor de prescripciones. Sin NINGUNA GARANTIA; ver LICENSE. */
 /* Numeros con el separador de cada idioma: coma decimal en es-AR y pt-BR
    (docs/02-ux-diseno-y-voz.md, "Idiomas"). */
+import { decimalesPara } from '../io/decimales';
 import {
+  IDIOMA_RESPALDO,
   LOCALE,
   esFecha,
+  esLista,
   esMedida,
+  esMensaje,
+  tDato,
+  type Clave,
+  type Dicho,
   type Fecha,
   type Idioma,
   type Medida,
+  type Mensaje,
+  type Valor,
   type Variables,
 } from './index';
 
@@ -64,18 +73,21 @@ export const factor = (n: number, idioma: Idioma): string =>
 
 /** Dosis: hasta dos decimales, sin forzar los ceros. */
 export const dosis = (n: number, idioma: Idioma): string =>
-  fmt(idioma, { maximumFractionDigits: 2 }).format(n);
+  fmt(idioma, { maximumFractionDigits: decimalesPara([n]) }).format(n);
 
 /** Una medida con su unidad, en el idioma que se esta leyendo.
 
     Sin `d`, hasta dos decimales y sin ceros de relleno: «3 L/ha», no «3,00 L/ha».
     Con `d`, exactamente esos decimales, que es lo que quiere un numero
-    comparativo como «3,0 veces». */
+    comparativo como «3,0 veces». Con `cifras`, esa cantidad de cifras
+    significativas: lo muy chico no se lee «0». */
 export const medida = (m: Medida, idioma: Idioma): string => {
   const opciones: Intl.NumberFormatOptions =
-    m.d === undefined
-      ? { maximumFractionDigits: 2 }
-      : { minimumFractionDigits: m.d, maximumFractionDigits: m.d };
+    m.cifras !== undefined
+      ? { maximumSignificantDigits: m.cifras }
+      : m.d === undefined
+        ? { maximumFractionDigits: 2 }
+        : { minimumFractionDigits: m.d, maximumFractionDigits: m.d };
   const f = fmt(idioma, opciones);
   const n = (Array.isArray(m.n) ? m.n : [m.n as number]).map((x) => f.format(x)).join(', ');
   const cola = m.mas ? '…' : '';
@@ -149,15 +161,38 @@ export const fechaHora = (iso: string, idioma: Idioma): string => {
     el de miles y el orden de los campos de una fecha. */
 export const medidasLegibles = (vars: Variables | undefined, idioma: Idioma): Variables | undefined => {
   if (!vars) return vars;
-  const salida: Variables = {};
+  const salida: Record<string, Valor> = {};
   for (const [k, v] of Object.entries(vars)) {
     salida[k] = esMedida(v)
       ? medida(v, idioma)
       : esFecha(v)
         ? fecha(v, idioma)
-        : typeof v === 'number' && Math.abs(v) >= 10000
-          ? entero(v, idioma)
-          : v;
+        : esLista(v)
+          ? v.map((m) => mensajeLegible(m, idioma))
+          : esMensaje(v)
+            ? mensajeLegible(v, idioma)
+            : typeof v === 'number' && Math.abs(v) >= 10000
+              ? entero(v, idioma)
+              : v;
   }
   return salida;
 };
+
+/** Un mensaje con sus cifras ya escritas. */
+const mensajeLegible = (m: Mensaje, idioma: Idioma): Mensaje => {
+  const vars = medidasLegibles(m.vars, idioma);
+  return vars ? { clave: m.clave, vars } : { clave: m.clave };
+};
+
+/** Dice lo que mandó el motor, en el idioma que se está leyendo (D-256).
+
+    Es el único camino de un `Dicho` a un texto: elige la frase y escribe las
+    cifras con el separador del mismo idioma. Lo que no es nuestro sale como vino. */
+export const decir = (
+  d: Dicho,
+  t: (clave: Clave, vars?: Variables) => string,
+  idioma: Idioma,
+): string => ('crudo' in d ? d.crudo : t(d.clave, medidasLegibles(d.vars, idioma)));
+
+/** Lo mismo cuando el texto es un dato y no puede cambiar con la pantalla. */
+export const decirDato = (d: Dicho): string => decir(d, tDato, IDIOMA_RESPALDO);

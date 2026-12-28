@@ -54,13 +54,15 @@ There are several ways. Use whichever is closest at hand.
 
 **If something is missing.** Without the .shp, .shx or .dbf the map cannot be read. Without the .prj we do not guess the coordinate system: ask whoever made the map for the file, or state which one it is. What you state is recorded in the report.
 
+**If the table and the map do not have the same count.** There is no way to know which rate belongs to each polygon, so the app blocks it: export the shapefile from your GIS again. And if some polygons are marked as deleted but still in the file, it shows them on the map and asks you to confirm, because they count and are exported with their rate.
+
 For now we accept shapefiles. The files never leave your device.
 
 **If you see "You're back where you left off".** It means the phone closed the app while you were doing something else. The equipment and the data you had entered come back in place; the file does not, because it is never stored. Choose it again and carry on from where you were.
 
 ## Field boundary (optional) {#limite-del-lote}
 
-**The boundary must be in the same coordinate system as the prescription.** This is the costliest mistake and the hardest to see: if the prescription is in degrees and the boundary in UTM (metres), the metres are read as degrees, the field lands somewhere else on the planet and everything reads as "outside the field". It happened with real files: 0 ha inside, 21 ha outside and a field of 36 thousand million hectares, with no error message at all. We now check it and, if they do not match, we do not let you go on. We offer a button to put the boundary in the prescription's system; it moves the boundary, never the prescription, and it is recorded in the log. We also block when the field area is impossible, in case the .prj lies or is missing.
+**The boundary must be in the same coordinate system as the prescription.** This is the costliest mistake and the hardest to see: if the prescription is in degrees and the boundary in UTM (metres), the metres are read as degrees, the field lands somewhere else on the planet and everything reads as "outside the field". It happened with real files: 0 ha inside, 21 ha outside and a field of 36 thousand million hectares, with no error message at all. We now check it and, if they do not match, that boundary is neither used nor exported. We offer a button to put the boundary in the prescription's system; it moves the boundary, never the prescription, and it is recorded in the log. The same when the field area is impossible, in case the .prj lies or is missing.
 
 The field boundary is the outline of the field where you will apply. Loading it is optional. Without it, the rest of the review works the same.
 
@@ -91,7 +93,7 @@ The prescription, for now, is accepted only as a shapefile.
 
 **Polygons inside others.** If the file has a polygon inside another, we ask whether it is an exclusion (for example, a pond) or a separate field. If it has several fields, you choose the ones for this job. Your answers are logged.
 
-**If the boundary has problems.** A boundary with errors does not stop the prescription. You can fix it and load it again, or continue without a boundary. If you continue without it, it is noted in the log and at the very top of the report.
+**If the boundary has problems.** A boundary with errors does not stop the prescription: it is exported anyway, without the boundary, and Export and the report say so. You can fix it and load it again, or carry on like that. If the problem is the holes, you take them out in Repairs and they are kept as exclusions.
 
 **If the prescription leaves the field.** We show how many hectares and how much product fall outside. Clipping to the boundary or removing the rate over an exclusion changes hectares and rates: you see the before and after with its cost and you confirm it. Nothing is applied on its own.
 
@@ -105,7 +107,7 @@ In step 1, between the equipment type and the model, you declare the task: spray
 
 The task decides three things:
 
-- **Which units are offered** in step 3. Only the ones for that task, not all nine at once.
+- **Which units are offered** in step 3. Only the ones for that task, not all of them at once.
 - **Whether we ask about tank mix.** Seeding or fertilizing there is nothing to mix, so the column is the product and the question is not asked.
 - **Whether the equipment has a documented prescription for that task.** If it does not, we flag it on the model card as you pick it, and it becomes a warning to confirm in Review.
 
@@ -118,10 +120,10 @@ That is why it warns instead of blocking. If you have tried it and it worked, wr
 ## The prescription data {#datos}
 
 - **Rate column.** The one with the amount per hectare. It must be numeric, with no blanks or negatives.
-- **Unit.** L/ha, mL/ha or kg/ha. A mistake here changes every total.
+- **Unit.** The one in the column: L/ha, mL/ha or g/ha for spraying, kg/ha for fertilizing, seeds per hectare or per metre for planting. A mistake here changes every total.
 - **Mix or product.** Whether the rate is liters of spray mix (as in many drones) or of product. The total depends on it.
-- **Rate outside the zone.** What the equipment applies where the map has no data.
-- **Expected total.** Optional. If you enter it, we warn you when the calculation differs by more than 10%. The threshold can be changed.
+- **Rate outside the zone.** What the equipment applies where the map has no data: zero, or the lowest rate in your map. If you leave it unset, it has to be set on the monitor.
+- **Expected total.** Optional. If you enter it, we warn you when the calculation differs by more than 10%.
 
 Example with invented numbers, 500 ha field: zone A, 80 ha at 3 L/ha is 240 L. Zone B, 120 ha at 1.5 L/ha is 180 L. Total: 200 ha treated and 420 L.
 
@@ -130,13 +132,13 @@ Example with invented numbers, 500 ha field: zone A, 80 ha at 3 L/ha is 240 L. Z
 **Status bands.** Every finding carries a band, an icon and a text. Color is never alone.
 
 - Red, Blocks: you cannot continue until it is resolved.
-- Yellow, Warns: you can continue, but you must confirm it with "Got it".
+- Yellow, Warns: you can continue, but you must confirm it before exporting.
 - Blue, Informs: just so you know.
 - Green, Ready: all in order.
 
 The colors resemble those of agrochemical labels because those are the ones you already know. Here they say nothing about toxicity.
 
-**When the app is thinking.** With large files, looking for polygons that overlap each other takes a few seconds. While it runs, a yellow band at the top says "We are calculating" and the continue button is off: one check is still missing, so the file is not fully reviewed and we do not let you move on as if it were. While it runs, the band shows how far along it is, as a percentage. It stays pinned at the top, so it does not disappear when you scroll down the page. When it finishes, the band turns green and disappears on its own. You can keep entering data meanwhile; the calculation runs apart and does not freeze the screen.
+**When the app is thinking.** With large files, looking for polygons that overlap each other takes a few seconds. While it runs, a yellow band at the top says "We are calculating" and the continue and export buttons are off: one check is still missing, so the file is not fully reviewed and we do not let you move on as if it were. While it runs, the band shows how far along it is, as a percentage. It stays pinned at the top, so it does not disappear when you scroll down the page. When it finishes, the band turns green and disappears on its own. You can keep entering data meanwhile; the calculation runs apart and does not freeze the screen. If the calculation cannot be done for some polygons, Review shows it as a warning and you have to confirm it to export. It does not mean they are wrong, it means they could not be checked. "Show on the map" shows you which ones: check them in your GIS.
 
 **Verification seals.** They sit next to the equipment name and are shaped like a seal, so they are not mistaken for the bands.
 
@@ -148,12 +150,12 @@ The colors resemble those of agrochemical labels because those are the ones you 
 
 ## Repairs {#reparaciones}
 
-- **Technical.** They change the file, but not the area or the rate: reproject, rename, shorten names. They apply on their own and go into the report.
-- **With a cost.** They change hectares, product or rate: simplify the outline, reduce the rate classes, resample to the working width, clip to the field boundary. They never apply on their own. You see before and after, and you confirm.
+- **Technical.** They change the file, but not the area or the rate: reproject to WGS84, group zones with the same rate, merge overlapping ones with the same rate. You still press the button, and they go into the report. The only thing the app does on its own is shorten or rename the column and the file on export, if your equipment requires it, and it tells you.
+- **With a cost.** They change hectares, product or rate: simplify the outline, reduce to three rates, resample or grow to the working width, clip to the field boundary. They never apply on their own. You see before and after, and you confirm.
 
 Resampling is the one that handles a change of platform. If a prescription drawn with 4 m cells for a drone is going to be applied by a 24 m boom, the boom cannot deliver a different rate inside its own width: it averages the cells itself, and what gets applied stops being what the map says. Resampling rebuilds the map on a grid of your working width: each cell ends up with a single rate and neighbouring cells with the same rate merge, so you get clean zones and not a visible grid. The loose specks disappear because they stop existing, not because they are deleted. The area grows a little, because a cell also covers what had no prescription inside it, and you see that in the cost table before confirming. If you have the field boundary loaded, the result is clipped against it and the edge of the work stays the field's.
 
-Which rate wins in each cell is your call, and there are four cards, each showing what it costs:
+Which rate wins in each cell is your call, and there are three cards, each showing what it costs:
 
 - **The highest.** Total product goes up. For a herbicide, where falling short costs more than overshooting.
 - **The lowest.** It goes down. For a costly input, or a product you do not want reaching where it should not.
@@ -161,13 +163,17 @@ Which rate wins in each cell is your call, and there are four cards, each showin
 
 None of the three invents a rate: the value that comes out was already in your map. If it had three classes, it still has three.
 
-Any repair can be undone before exporting.
+Reducing to three rates works the same way: it joins similar rates into three groups and you choose whether each group takes its highest rate, its lowest, or the one that covers most. Never an average.
+
+Any repair can be undone. And if after repairing you change something it was calculated with —the column, the equipment, the file, the width, the boundary—, the repair is removed, the map is the one in the file again, and the app tells you: if you need it, apply it again. The same goes for a warning you had already confirmed: if what it says changes, it asks you again.
+
+If you change something after exporting, export again: the files you already saved do not include that change, and the app tells you so.
 
 ### Patch maps {#manchones}
 
 **Look at the «Distinct rates» row in the cost table.** It tells you how many rate values are left after repairing. Many monitors have a class limit, so it is the figure that decides whether the file will fit the equipment.
 
-That is what **growing the patches to the working width** is for. Every zone narrower than your width grows until it reaches it, centred on the same spot, and those that end up overlapping with the same rate are merged into one. The ones already wider are left alone.
+That is what **growing the patches to the working width** is for. Every zone narrower than your width grows until it reaches it, centred on the same spot, and those that end up overlapping with the same rate are merged into one. The ones already wider are left alone. If two with different rates end up overlapping, the app flags it before you apply it: there the rate is not defined.
 
 The reason is simple: equipment cannot place less than its swath. Passing with a 7 m width over a 4 m patch treats 7 m, not 4. Before growing, the file said one thing and the machine was going to do another; afterwards it says what will actually happen. It adds area and adds product, and both figures are in plain sight before you apply.
 
@@ -182,10 +188,10 @@ After you apply a repair, the map with the result appears. The table figures can
 It is for people who know what they are doing and need to leave the normal path. You turn it on from the menu and off whenever you want. When you reload the page it is off again.
 
 **What it lets you do.**
-- Continue past a blocker.
-- Change thresholds, such as the 10% product balance.
+- Continue past a blocker. The exception is a map in metres: it always has to be converted to WGS84.
+- Export the field boundary even if it has a problem.
 
-**What changes.** A black frame appears with the notice "Recording decisions". Every decision asks for a written justification, and you name a responsible person (saved only in the report).
+**What changes.** A black frame appears with the notice "Recording decisions". Every decision goes into the log and the report, with the reason if you write one.
 
 **What never changes.** The log is never turned off. File fingerprints are always calculated. The "Test it parked" box stays in the export step.
 
@@ -206,13 +212,14 @@ If your equipment accepts ISO-XML, a **TASKDATA** folder with a `TASKDATA.XML` f
 
 The good thing about ISO-XML is that it is a standard, not one brand's format: implement computers from any manufacturer read it.
 
-Three cases where it does **not** come out, and the report tells you which one it was:
+Four cases where it does **not** come out, and the report tells you which one it was:
 
 - **The prescription has more than 254 zones.** That is not our limit: the format numbers zones with a single byte. The repairs that merge or grow zones bring it down.
 - **The rate is in seeds per metre.** For that format it would have to become millimetres between seeds, and that changes what the map means. That decision is yours, not ours.
 - **The file carries two products.** For now ISO-XML comes out with one. The shapefile carries both.
+- **A rate does not fit the format.** It is too large, or so small that there it would become zero.
 
-In all three cases the shapefile comes out as usual.
+In all four cases the shapefile comes out as usual.
 
 ## Test it parked {#proba-parado}
 
@@ -234,12 +241,14 @@ This list can be printed.
 ## Common mistakes {#errores-frecuentes}
 
 - **The monitor does not see the file.** Check the folder, the name and that all four files are together.
+- **The column comes out with another name.** If the equipment expects one, the app writes it with that name on export, with the same rates. The report and the test sheet say how it was written.
 - **The total comes out in thousands of liters.** Almost always it is the unit: the column was in mL/ha and was read as L/ha.
 - **The map has more polygons than the monitor accepts.** For example, the Cuffia AG9500 accepts 50. In Repairs you see what each option costs.
 - **The monitor applies where it should not.** The rate outside the zone is not defined.
 - **Some monitors do not cut the section where you expect.** Another reason to test it parked.
 
 - **The boundary and the prescription do not match.** It is almost always a wrongly declared coordinate system, swapped axes or a boundary from another field.
+- **The map is in UTM or Gauss-Krüger.** Those systems are in metres and monitors read degrees, so the app blocks it. In Repairs, "Reproject to WGS84" converts it to degrees without changing the area or the rate. While it is in metres, anything measured on the ground is left unchecked; it is checked as soon as you convert it. If the app cannot convert that system, it tells you: export it in WGS84 from the program where you made it.
 - **The map is shifted by about 100 m.** It may be the datum: a file in Campo Inchauspe read as WGS84. Ask for the file in WGS84 or POSGAR 2007.
 - **There is rate over a pond or a house.** Load the boundary with the exclusions and check the finding before applying.
 - **The KML or the GeoJSON does not load.** Check that it has polygons (not only points or lines) and that the coordinates are in degrees.

@@ -18,6 +18,8 @@
    Un datum que no está en esta lista queda como desconocido, y la app lo dice en
    vez de suponer. */
 
+import { ES_WGS84 } from './prj';
+
 /** Un datum medido contra WGS84 en el ADR 0003. */
 export type DatumMedido = {
   /** Cómo aparece en el WKT, normalizado. Alcanza con que esté contenido. */
@@ -49,11 +51,14 @@ export type Clasificacion =
   /** Sin parámetros y sin medir. No se deduce nada. */
   | { clase: 'desconocido' };
 
+const datumDe = (wkt: string): string | null =>
+  /DATUM\s*\[\s*"([^"]*)"/i.exec(wkt)?.[1] ?? null;
+
 /** El nombre del nodo DATUM del WKT, en minúsculas y sin el prefijo de ESRI. */
 function marcaDelDatum(wkt: string): string | null {
-  const m = /DATUM\s*\[\s*"([^"]*)"/i.exec(wkt);
-  if (!m?.[1]) return null;
-  return m[1]
+  const nombre = datumDe(wkt);
+  if (!nombre) return null;
+  return nombre
     .toLowerCase()
     .replace(/^d_/, '')
     .replace(/[^a-z0-9]+/g, '_')
@@ -73,6 +78,9 @@ export function traeParametros(wkt: string): boolean {
 
 export function clasificarDatum(wkt: string): Clasificacion {
   if (traeParametros(wkt)) return { clase: 'con-parametros' };
+  /* WGS84 no está en la lista de medidos porque no hay nada que medir: es el datum
+     de destino. Faltaba, y todo UTM de QGIS o ArcGIS se daba por desconocido (D-257). */
+  if (ES_WGS84(datumDe(wkt) ?? '')) return { clase: 'alineado', nombre: 'WGS84' };
   const marca = marcaDelDatum(wkt);
   if (!marca) return { clase: 'desconocido' };
   const medido = DATUMS_MEDIDOS.find((d) => marca.includes(d.marca));
@@ -81,10 +89,3 @@ export function clasificarDatum(wkt: string): Clasificacion {
     ? { clase: 'alineado', nombre: medido.nombre }
     : { clase: 'corrido', nombre: medido.nombre, metros: medido.metros };
 }
-
-/** ¿Reproyectar con este WKT va a mover algo?
-
-    Es lo que decide si la reparación se ofrece. Ofrecer «reproyectar» sobre un
-    datum sin parámetros es ofrecer algo que no funciona. */
-export const sePuedeReproyectar = (wkt: string): boolean =>
-  clasificarDatum(wkt).clase === 'con-parametros';

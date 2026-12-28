@@ -13,10 +13,13 @@
    el presupuesto medido sobre las cifras reales, y `esTecnica` decide mirando esas
    cifras. Si una reparación que se cree técnica mueve hectáreas, deja de serlo. */
 
-import proj4 from 'proj4';
 import type { Anillo, Registro } from '../io/shp';
-import { aHectareas, areaDelRegistro } from '../io/geometria';
+import { aWgs84 } from '../io/a-wgs84';
+import { CRS_WGS84 } from '../io/prj';
+import { aHectareas } from '../io/geometria';
+import { areaDelRegistro } from '../io/partes';
 import {
+  CLASES_AL_REDUCIR,
   claveDosis,
   cuantosProductos,
   delProducto,
@@ -49,7 +52,9 @@ export type IdReparacion =
   | 'arreglar-geometria'
   | 'agrupar-multiparte'
   | 'simplificar'
-  | 'reducir-clases'
+  | 'reducir-clases-mayor'
+  | 'reducir-clases-menor'
+  | 'reducir-clases-dominante'
   | 'agrandar-al-ancho'
   | 'remuestrear-mayor'
   | 'remuestrear-menor'
@@ -98,6 +103,11 @@ export type Resultado = {
       vuelve igual que entró, así que quien la aplica tiene que guardar esto o no
       pasa nada. */
   cambiaLimite?: CambioDelLimite;
+
+  /** Reproyectar no mueve ni una cifra: la superficie, los polígonos y el producto son
+      los mismos. Sin esto la pantalla la daría por una reparación que no hace nada y
+      no la ofrecería. */
+  cambiaSistema?: boolean;
 };
 
 /** El límite como queda después de repararlo, con lo que costó medido sobre él.
@@ -203,21 +213,22 @@ function simplificar(m: Mapa, toleranciaMetros: number): Mapa {
     solo no baja la cantidad de combinaciones distintas, que es lo que hace falta
     para que agrupar en multiparte sirva de algo, y además agregaría una pregunta
     más a una pantalla donde cada opción cuesta leerla. */
-function reducirClases(m: Mapa, cuantas: number): Mapa {
+function reducirClases(m: Mapa, cuantas: number, criterio: Criterio): Mapa {
   const cuantosP = cuantosProductos(m);
   let salida = m;
-  for (let p = 0; p < cuantosP; p++) salida = reducirUnProducto(salida, cuantas, p);
+  for (let p = 0; p < cuantosP; p++) salida = reducirUnProducto(salida, cuantas, p, criterio);
   return salida === m ? copiar(m) : salida;
 }
 
-function reducirUnProducto(m: Mapa, cuantas: number, p: number): Mapa {
+function reducirUnProducto(m: Mapa, cuantas: number, p: number, criterio: Criterio): Mapa {
   const valores = [...new Set(m.dosis.map((d) => d[p]).filter((d): d is number => d !== null && d !== undefined))].sort(
     (a, b) => a - b,
   );
   if (valores.length <= cuantas) return m;
 
-  // k clases por cuantiles, y cada una toma la dosis media de su grupo ponderada
-  // por superficie: así el producto total se mueve lo menos posible
+  /* k clases por cuantiles, y cada una toma una de las dosis que ya tenía adentro: la
+     mayor, la menor o la que más superficie cubre. Nunca una media: es un valor que
+     nadie prescribió (D-248), y esto era lo último que la usaba. */
   const grupos: number[][] = Array.from({ length: cuantas }, () => []);
   valores.forEach((v, i) => {
     const g = Math.min(cuantas - 1, Math.floor((i * cuantas) / valores.length));
@@ -234,15 +245,8 @@ function reducirUnProducto(m: Mapa, cuantas: number, p: number): Mapa {
   const nuevaDosis = new Map<number, number>();
   for (const g of grupos) {
     if (g.length === 0) continue;
-    let suma = 0;
-    let ha = 0;
-    for (const v of g) {
-      const h = hectareasDe.get(v) ?? 0;
-      suma += v * h;
-      ha += h;
-    }
-    const media = ha > 0 ? suma / ha : (g.reduce((a, b) => a + b, 0) / g.length);
-    for (const v of g) nuevaDosis.set(v, Math.round(media * 100) / 100);
+    const queda = resolverGrupo(new Map(g.map((v) => [v, hectareasDe.get(v) ?? 0])), criterio);
+    for (const v of g) nuevaDosis.set(v, queda);
   }
 
   return {
@@ -299,7 +303,7 @@ function reducirUnProducto(m: Mapa, cuantas: number, p: number): Mapa {
     borde entra en una sola celda, no en las dos; con celdas del ancho de un
     botalón y registros mucho más chicos, el error de borde es despreciable al
     lado del que se está corrigiendo. */
-export type CriterioRemuestreo = 'mayor' | 'menor' | 'dominante';
+export type Criterio = 'mayor' | 'menor' | 'dominante';
 
 /** La dosis que queda en una celda, segun el criterio.
 
@@ -310,9 +314,9 @@ export type CriterioRemuestreo = 'mayor' | 'menor' | 'dominante';
     propiedad que los define desde que se saco el promedio (D-248): ninguno
     inventa una dosis. Por eso tampoco hace falta redondear al escalon del
     controlador, que existia solo para el promedio: no hay nada que encajar. */
-function resolverCelda(
+function resolverGrupo(
   hectareasPorDosis: ReadonlyMap<number, number>,
-  criterio: CriterioRemuestreo,
+  criterio: Criterio,
 ): number {
   const valores = [...hectareasPorDosis.keys()];
   if (criterio === 'mayor') return Math.max(...valores);
@@ -342,11 +346,11 @@ function resolverCelda(
 function remuestrear(
   m: Mapa,
   anchoM: number,
-  criterio: CriterioRemuestreo,
+  criterio: Criterio,
   lotes: readonly PoligonoLimite[] = [],
 ): Mapa {
   if (!(anchoM > 0) || m.registros.length === 0) return copiar(m);
-  const grilla = reconstruirEnGrilla(m, anchoM, (porDosis) => resolverCelda(porDosis, criterio));
+  const grilla = reconstruirEnGrilla(m, anchoM, (porDosis) => resolverGrupo(porDosis, criterio));
   /* El recorte contra el límite es lo que hace que reconstruir no deje el borde
      del trabajo escalonado contra la grilla. Sin límite cargado no hay con qué
      recortar y el borde queda en los cuadrados; se avisa, no se inventa. */
@@ -384,24 +388,7 @@ function recortarRango(m: Mapa, minimo: number | undefined, maximo: number | und
 
 /** 7. Reproyectar a WGS84 desde el WKT que declara el archivo. */
 function reproyectar(m: Mapa, wktOrigen: string): Mapa {
-  const transformar = proj4(wktOrigen, 'EPSG:4326');
-  return {
-    registros: m.registros.map((r) => ({
-      ...r,
-      anillos: r.anillos.map(
-        (a) =>
-          a.map(([x, y]) => {
-            const p = transformar.forward([x, y]) as number[];
-            // proj4 devuelve un array suelto: se comprueba antes de confiar en él
-            if (typeof p[0] !== 'number' || typeof p[1] !== 'number') {
-              throw new Error('la reproyección devolvió una coordenada que no es un número');
-            }
-            return [p[0], p[1]] as const;
-          }) as Anillo,
-      ),
-    })),
-    dosis: [...m.dosis],
-  };
+  return { registros: aWgs84(m.registros, wktOrigen), dosis: [...m.dosis], crs: CRS_WGS84 };
 }
 
 /** 8. Convertir la dosis a la unidad que pide el equipo.
@@ -434,6 +421,9 @@ export type Entorno = {
   toleranciaSimplificacion: number;
   /** WKT del archivo, si lo trae, para poder reproyectar. */
   wktOrigen?: string;
+  /** El mapa de trabajo está en metros. Primero se pasa a WGS84 y después se arregla
+      lo demás: las otras reparaciones miden en grados (D-257). */
+  enMetros?: boolean;
 
   /** Cuántos solapes son de la MISMA dosis. Unir solo puede con esos: con los de
       dosis distinta el mapa cambia de forma y el bloqueo sigue ahí, así que
@@ -491,12 +481,26 @@ const OPCIONES: Record<IdReparacion, Opcion> = {
     familiaDeclarada: 'con-costo',
     resuelve: ['P04'],
   },
-  'reducir-clases': {
-    id: 'reducir-clases',
-    titulo: 'repClaT',
-    detalle: 'repClaD',
+  'reducir-clases-mayor': {
+    id: 'reducir-clases-mayor',
+    titulo: 'repClaMayorT',
+    detalle: 'repClaMayorD',
     familiaDeclarada: 'con-costo',
-    resuelve: ['P04'],
+    resuelve: ['P04', 'M02'],
+  },
+  'reducir-clases-menor': {
+    id: 'reducir-clases-menor',
+    titulo: 'repClaMenorT',
+    detalle: 'repClaMenorD',
+    familiaDeclarada: 'con-costo',
+    resuelve: ['P04', 'M02'],
+  },
+  'reducir-clases-dominante': {
+    id: 'reducir-clases-dominante',
+    titulo: 'repClaDominanteT',
+    detalle: 'repClaDominanteD',
+    familiaDeclarada: 'con-costo',
+    resuelve: ['P04', 'M02'],
   },
   'agrandar-al-ancho': {
     /* La otra familia de respuesta a M01. Los remuestreos cambian la DOSIS de cada
@@ -586,7 +590,8 @@ const OPCIONES: Record<IdReparacion, Opcion> = {
     titulo: 'oFragT',
     detalle: 'oFragD',
     familiaDeclarada: 'con-costo',
-    resuelve: ['L05'],
+    // `astillas` no es una regla: es lo que queda después de cortar, con L05 ya en orden
+    resuelve: ['L05', 'astillas'],
   },
   'unir-solapados': {
     id: 'unir-solapados',
@@ -610,10 +615,8 @@ const OPCIONES: Record<IdReparacion, Opcion> = {
 /** Cuánto se mueve el total al redondear las dosis convertidas, en relativo.
 
     El factor de conversión es exacto, así que todo lo que se mueva el total sale
-    del redondeo a los dos decimales que escribe el archivo. Casi siempre es cero
-    o casi: 300.000 sem/ha con 52 cm son 15,6 sem/m, que entran justos. Pero con
-    dosis chicas puede ser todo: 6 sem/ha son 0,00031 sem/m, y escritos con dos
-    decimales son cero.
+    del redondeo a los decimales que escribe el archivo, seis como mucho. Casi
+    siempre es cero o casi, pero con dosis muy chicas puede ser todo.
 
     `null` = no se puede medir, porque falta algún factor o el total era cero. */
 export function perdidaAlRedondear(
@@ -655,8 +658,14 @@ export function aplicar(id: IdReparacion, m: Mapa, e: Entorno): Resultado {
         throw new Error('agrandar al ancho necesita el ancho de trabajo');
       nuevo = agrandarAlAncho(m, e.anchoDeTrabajo);
       break;
-    case 'reducir-clases':
-      nuevo = reducirClases(m, 3);
+    case 'reducir-clases-mayor':
+      nuevo = reducirClases(m, CLASES_AL_REDUCIR, 'mayor');
+      break;
+    case 'reducir-clases-menor':
+      nuevo = reducirClases(m, CLASES_AL_REDUCIR, 'menor');
+      break;
+    case 'reducir-clases-dominante':
+      nuevo = reducirClases(m, CLASES_AL_REDUCIR, 'dominante');
       break;
     case 'remuestrear-mayor':
       nuevo = remuestrear(m, e.anchoDeTrabajo ?? 0, 'mayor', e.lotes ?? []);
@@ -716,6 +725,11 @@ export function aplicar(id: IdReparacion, m: Mapa, e: Entorno): Resultado {
     }
   }
 
+  /* El sistema de coordenadas sigue siendo el que era, salvo en la que lo cambia. Se
+     arrastra acá, en un solo lugar, para que ninguna reparación lo pueda perder. */
+  const cambiaSistema = nuevo.crs !== undefined && nuevo.crs !== m.crs;
+  if (!cambiaSistema && m.crs) nuevo = { ...nuevo, crs: m.crs };
+
   const p = presupuesto(antes, medir(nuevo));
   return {
     opcion: OPCIONES[id],
@@ -729,6 +743,7 @@ export function aplicar(id: IdReparacion, m: Mapa, e: Entorno): Resultado {
         : 'con-costo',
     ...(cambiaUnidad ? { cambiaUnidad } : {}),
     ...(cambiaLimite ? { cambiaLimite } : {}),
+    ...(cambiaSistema ? { cambiaSistema } : {}),
   };
 }
 
@@ -743,7 +758,9 @@ export function opcionesPara(ids: readonly string[], e: Entorno): Opcion[] {
     'unir-solapados',
     'agrupar-multiparte',
     'simplificar',
-    'reducir-clases',
+    'reducir-clases-mayor',
+    'reducir-clases-menor',
+    'reducir-clases-dominante',
     'agrandar-al-ancho',
     'remuestrear-mayor',
     'remuestrear-menor',
@@ -760,7 +777,7 @@ export function opcionesPara(ids: readonly string[], e: Entorno): Opcion[] {
   return orden
     .map((id) => OPCIONES[id])
     .filter((o) => o.resuelve.some((r) => ids.includes(r)))
-    .filter((o) => (o.id === 'reproyectar' ? Boolean(e.wktOrigen) : true))
+    .filter((o) => (o.id === 'reproyectar' ? Boolean(e.wktOrigen) : !e.enMetros))
     /* Unir los de igual dosis no toca los de dosis distinta. Si no hay ninguno de
        los primeros, la opción no resuelve nada: cambia la forma del mapa, el
        bloqueo queda igual, y la persona aprieta y «no pasa nada» (D-214). */
@@ -792,3 +809,7 @@ export function opcionesPara(ids: readonly string[], e: Entorno): Opcion[] {
 }
 
 export const OPCION = (id: IdReparacion): Opcion => OPCIONES[id];
+
+/** Si un identificador es de una reparación. La bitácora guarda en el mismo campo
+    reparaciones, reglas y equipos, y para nombrarlos hay que saber cuál es cuál. */
+export const esReparacion = (id: string): id is IdReparacion => Object.hasOwn(OPCIONES, id);

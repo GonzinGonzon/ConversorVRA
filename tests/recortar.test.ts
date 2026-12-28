@@ -320,6 +320,7 @@ describe('F-R17: si una reparación hace saltar otra regla, se avisa antes', () 
         geometria: { limite: { unidad: 'objetos' as const, valor: 5 } },
       },
       limite: { clase: 'no-cargado' as const },
+      solapesSinComparar: [],
       solapes: [],
       midiendoLimite: false,
       anchoDeTrabajo: null,
