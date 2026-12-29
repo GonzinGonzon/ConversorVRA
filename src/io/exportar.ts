@@ -21,7 +21,7 @@ import { huella } from './huella';
 import type { Campo } from './dbf';
 import type { Figura } from './mapa-de-prueba';
 import type { Mapa } from '../engine/mapa';
-import type { Perfil } from '../profiles/esquema';
+import { pideEnteros, type Operacion, type Perfil } from '../profiles/esquema';
 import { normalizarOrientacion } from './limite/contencion';
 import type { PoligonoLimite } from './limite/modelo';
 import { partesDe } from './partes';
@@ -180,9 +180,9 @@ export type OpcionesExportar = {
   limite?: { lotes: readonly PoligonoLimite[]; exclusiones: readonly PoligonoLimite[] };
   /** La unidad del primer producto y la tarea declarada. Hacen falta para el
       ISO-XML, que guarda la dosis en SU unidad y necesita saber qué significa
-      (D-244). El shapefile no las usa: ahí el número va tal cual. */
+      (D-244). El shapefile usa la tarea para saber si el equipo pide enteros (D-271). */
   unidad?: string;
-  tarea?: string;
+  tarea?: Operacion;
   /** Lo que declaró la persona para fuera de las zonas, del primer producto. Lo usa
       el ISO-XML, que sí tiene dónde escribirlo. */
   fueraDeZona?: number | null;
@@ -279,7 +279,11 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
       nombre,
       tipo: 'N' as const,
       largo: LARGO_DOSIS,
-      decimales: decimalesPara(valores[p] as number[]),
+      decimales: decimalesPara(
+        valores[p] as number[],
+        // la tarea declarada es la del primer producto
+        pideEnteros(perfil, p === 0 ? op.tarea : undefined),
+      ),
     })),
   ];
 
@@ -368,7 +372,7 @@ export async function exportar(op: OpcionesExportar): Promise<Exportacion> {
     const centro = centroDe(op.mapa);
     if (centro) {
       const dosis = [...new Set(op.mapa.dosis.map((d) => d[0]).filter((d): d is number => d !== null && d !== undefined))];
-      const prueba = escribirMapaDePrueba(opcionesSegunPerfil(perfil, centro, dosis));
+      const prueba = escribirMapaDePrueba(opcionesSegunPerfil(perfil, centro, dosis, op.tarea));
       /* El sufijo se reserva ANTES de acortar. Con `acortar(`${base}_prueba`, 8)`
          el sufijo se truncaba entero y el mapa de prueba salía con el MISMO nombre
          que la receta, una copia en la raíz y otra en la carpeta del equipo: dos

@@ -24,11 +24,12 @@ import {
   revisarGeometria,
 } from '../io/geometria';
 import { areaDelRegistro } from '../io/partes';
+import { dosisConDecimales } from '../io/decimales';
 import { enMetros, sePuedeReproyectar } from '../io/a-wgs84';
 import { clasificarDatum } from '../io/datums';
 import { describir, esWgs84, unidadDe } from '../io/prj';
 import { baseDe, CLAVE_TAREA, factorDelTotal, sePuedeConvertir } from '../config/unidades';
-import type { FormatoSalida, UnidadLimite } from '../profiles/esquema';
+import { pideEnteros, unidadDelEquipo, type FormatoSalida, type UnidadLimite } from '../profiles/esquema';
 import type { Registro } from '../io/shp';
 import { CONFIG } from '../config/app';
 import type { Clave } from '../i18n/index';
@@ -863,11 +864,12 @@ const P09: Regla = {
     }
     /* Que FALTE la unidad se revisa para todos los productos: sin unidad, los
        totales no significan nada, venga de donde venga la columna. Compararla
-       contra la que pide el equipo, en cambio, es cosa del perfil, que declara un
-       solo canal: queda sin evaluar para el segundo producto hasta P-43. */
-    if (c.indiceProducto > 0) return noSePuede('P09', 'atributos.unidad');
-    const esperada = c.perfil?.atributos.unidad;
+       contra la que pide el equipo, en cambio, depende de la tarea, y la persona
+       declara la del primero. La del segundo no se deduce: kg/ha sirve para
+       fertilizar y para sembrar. Queda sin evaluar (D-269). */
+    if (c.indiceProducto > 0) return noEvaluada('P09', 'falta-tarea');
     if (!c.perfil) return nada;
+    const esperada = unidadDelEquipo(c.perfil, c.tarea);
     if (esperada === undefined) return noSePuede('P09', 'atributos.unidad');
     if (esperada === c.unidad) return nada;
 
@@ -1192,6 +1194,47 @@ const P12: Regla = {
   },
 };
 
+/* ---------- P13: el equipo pide la dosis en números enteros ---------- */
+/* Si todas son enteras, salen sin decimales y no hay nada que decir. Si alguna no lo es,
+   sale como está: redondearla cambia la dosis, y eso no se hace solo (regla 3). Lo que
+   haga el equipo con la coma no lo sabemos, así que avisa y no bloquea (D-268).
+
+   No va en `pideDelPerfil`: sin el dato no hay una verificación pendiente, hay un archivo
+   con dos decimales, como siempre. */
+const P13: Regla = {
+  id: 'P13',
+  porProducto: true,
+  que: 'las dosis son números enteros, si el equipo los pide',
+  aplicaA: 'prescripcion',
+  evaluar: (c) => {
+    if (!c.perfil) return nada;
+    // la tarea declarada es la del primer producto
+    if (c.indiceProducto > 0 && Array.isArray(c.perfil.atributos.dosisEntera))
+      return noEvaluada('P13', 'falta-tarea');
+    if (!pideEnteros(c.perfil, c.tarea)) return nada;
+    // el factor de escala es del primer producto, igual que al exportar
+    const factor = c.indiceProducto === 0 ? (c.perfil.atributos.factorEscala ?? 1) : 1;
+    const escritas = c.mapa.registros.map((_, i) => (c.mapa.dosis[i]?.[c.indiceProducto] ?? 0) * factor);
+    const cuales = dosisConDecimales(escritas);
+    if (cuales.length === 0) return nada;
+    return soloHallazgos({
+      id: 'P13',
+      sev: 'advierte',
+      titulo: 'rP13T',
+      detalle: 'rP13D',
+      vars: {
+        n: cuales.length,
+        total: new Set(escritas).size,
+        cuales: { n: cuales.slice(0, 4), mas: cuales.length > 4 },
+      },
+      registros: c.mapa.registros
+        .filter((_, i) => cuales.includes(escritas[i] as number))
+        .map((r) => r.numero),
+      seConfirma: true,
+    });
+  },
+};
+
 const P11: Regla = {
   id: 'P11',
   que: 'el equipo acepta el formato que la app escribe',
@@ -1363,6 +1406,7 @@ export const REGLAS: readonly Regla[] = [
   P09,
   P11,
   P12,
+  P13,
   M04,
   M05,
   A01,

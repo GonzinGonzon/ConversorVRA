@@ -15,9 +15,10 @@
    Es chico a propósito: tiene que entrar en el límite de polígonos de cualquier
    equipo y poder recorrerse en unos minutos. */
 
+import { decimalesPara } from './decimales';
 import { escribirShapefile, WKT_WGS84, type PoligonoParaEscribir } from './escribir';
 import { proyeccionLocal } from '../engine/limite/proyeccion';
-import type { Perfil } from '../profiles/esquema';
+import { pideEnteros, type Operacion, type Perfil } from '../profiles/esquema';
 import type { Campo } from './dbf';
 import type { Anillo } from './shp';
 
@@ -35,6 +36,9 @@ export type OpcionesMapaDePrueba = {
   /** Dosis media y alta. La baja siempre es cero: es la que prueba el corte. */
   dosisMedia: number;
   dosisAlta: number;
+  /** El equipo pide la dosis sin decimales. Tiene que salir igual que la prescripción:
+      si no, la prueba parado prueba otro archivo. */
+  enteros?: boolean;
 };
 
 /** Una figura del mapa de prueba. `fila` 0 es la de abajo (al sur), porque así
@@ -90,7 +94,12 @@ export function armarMapaDePrueba(op: OpcionesMapaDePrueba): {
   const columna = op.columna;
   const campos: Campo[] = [
     { nombre: 'ID', tipo: 'N', largo: 4, decimales: 0 },
-    { nombre: columna, tipo: 'N', largo: 9, decimales: 2 },
+    {
+      nombre: columna,
+      tipo: 'N',
+      largo: 9,
+      decimales: op.enteros ? decimalesPara(dosisDePrueba(op), true) : 2,
+    },
   ];
 
   const poligonos: PoligonoParaEscribir[] = [
@@ -139,6 +148,7 @@ export function opcionesSegunPerfil(
   perfil: Perfil | null,
   centro: { lon: number; lat: number },
   dosisDelMapa: readonly number[],
+  tarea?: Operacion,
 ): OpcionesMapaDePrueba {
   const positivas = [...dosisDelMapa].filter((d) => d > 0).sort((a, b) => a - b);
   /* Se usan dosis del propio mapa: así el número que aparece en la pantalla del
@@ -150,5 +160,6 @@ export function opcionesSegunPerfil(
     columna: perfil?.atributos.columnaDosis ?? 'dosis',
     dosisMedia: media,
     dosisAlta: alta === media ? media * 2 : alta,
+    ...(pideEnteros(perfil, tarea) ? { enteros: true } : {}),
   };
 }

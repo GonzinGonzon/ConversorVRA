@@ -168,7 +168,21 @@ export type Perfil = {
         que iba a andar (Gon, 01-12-2026). Sin dato, se mantiene el bloqueo, que es
         lo conservador. */
     eligeColumna?: boolean;
+    /** La unidad que pide el equipo, cuando es una sola. Vale para las tareas de
+        `operaciones`; si el perfil no las declara, para todas. Se lee con
+        `unidadDelEquipo`, nunca directo. */
     unidad?: string;
+    /** La unidad de cada tarea, cuando no es la misma: la siembra en semillas por
+        metro y el fertilizante en kilos por hectárea (D-269, P-43). La tarea que no
+        está queda sin declarar. Va en lugar de `unidad`, no además. */
+    unidadPorTarea?: Partial<Record<Operacion, string>>;
+    /** El equipo pide la dosis en números enteros, sin coma (D-268, P-57). Sin dato
+        se escriben dos decimales como mínimo.
+
+        Con una lista, solo en esas tareas: un equipo puede pedir el fertilizante en
+        kilos enteros y leer 3,85 semillas por metro (D-271). Se lee con
+        `pideEnteros`. */
+    dosisEntera?: boolean | Operacion[];
     factorEscala?: number;
     incremento?: number;
     minimo?: number;
@@ -243,6 +257,12 @@ export function validarPerfil(p: Perfil): ProblemaDePerfil[] {
       'perf.columna',
     );
   }
+  // con las dos, no se sabe cuál manda en la tarea que falta
+  pedir(
+    'atributos.unidadPorTarea',
+    !(p.atributos.unidad && p.atributos.unidadPorTarea),
+    'perf.unidadDoble',
+  );
   if (p.atributos.minimo !== undefined && p.atributos.maximo !== undefined) {
     pedir('atributos', p.atributos.minimo <= p.atributos.maximo, 'perf.rango');
   }
@@ -253,8 +273,27 @@ export function validarPerfil(p: Perfil): ProblemaDePerfil[] {
 /** Sello que corresponde mostrar. Nunca sube de lo que dice el perfil. */
 export const selloDe = (p: Perfil): EstadoSello => p.verificacion.estado;
 
-/** Lo que el perfil NO declara, para que las reglas sepan qué no pueden verificar. */
-export function datosQueFaltan(p: Perfil): CampoDePerfil[] {
+/** La unidad que pide el equipo para una tarea. `undefined` = el perfil no la declara, y
+    eso no es ni «cualquiera» ni «otra» (D-269).
+
+    La unidad única no se le aplica a una tarea que el perfil no documenta: el AG9500
+    declara sem/m para sembrar, y con eso se frenaba una fertilización en kg/ha. */
+export function unidadDelEquipo(p: Perfil, tarea: Operacion): string | undefined {
+  const { unidad, unidadPorTarea } = p.atributos;
+  if (unidadPorTarea) return unidadPorTarea[tarea];
+  return !p.operaciones?.length || p.operaciones.includes(tarea) ? unidad : undefined;
+}
+
+/** ¿El equipo pide la dosis en números enteros para esta tarea? Si el perfil lo dice
+    por tarea y la tarea no se sabe, no se afirma. */
+export function pideEnteros(p: Perfil | null, tarea: Operacion | undefined): boolean {
+  const d = p?.atributos.dosisEntera;
+  return Array.isArray(d) ? tarea !== undefined && d.includes(tarea) : d === true;
+}
+
+/** Lo que el perfil NO declara, para que las reglas sepan qué no pueden verificar. Con
+    `tarea`, lo que falta para esa tarea. */
+export function datosQueFaltan(p: Perfil, tarea?: Operacion): CampoDePerfil[] {
   const faltan: CampoDePerfil[] = [];
   if (!p.salida.carpeta) faltan.push('salida.carpeta');
   if (!p.salida.largoNombre) faltan.push('salida.largoNombre');
@@ -263,7 +302,11 @@ export function datosQueFaltan(p: Perfil): CampoDePerfil[] {
   if (!p.geometria.limite) faltan.push('geometria.limite');
   if (p.geometria.multiparte === undefined) faltan.push('geometria.multiparte');
   if (!p.atributos.columnaDosis) faltan.push('atributos.columnaDosis');
-  if (!p.atributos.unidad) faltan.push('atributos.unidad');
+  const { unidad, unidadPorTarea } = p.atributos;
+  const hayUnidad = tarea
+    ? unidadDelEquipo(p, tarea)
+    : unidad || Object.values(unidadPorTarea ?? {}).some(Boolean);
+  if (!hayUnidad) faltan.push('atributos.unidad');
   if (p.atributos.minimo === undefined && p.atributos.maximo === undefined)
     faltan.push('atributos.rango');
   if (p.ceroYFueraDeZona.cortaFueraDeZona === undefined) faltan.push('ceroYFueraDeZona');

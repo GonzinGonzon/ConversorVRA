@@ -10,6 +10,7 @@
 import trimble from '../../data/perfiles/trimble-fmx-tmx2050.json';
 import agras from '../../data/perfiles/dji-agras-t100.json';
 import cuffia from '../../data/perfiles/cuffia-ag9500.json';
+import fusionPro from '../../data/perfiles/cuffia-fusion-pro.json';
 import muller from '../../data/perfiles/muller-touch-800.json';
 import topxgun from '../../data/perfiles/topxgun.json';
 import xag from '../../data/perfiles/xag.json';
@@ -17,7 +18,7 @@ import pro700 from '../../data/perfiles/case-ih-pro700.json';
 import t70p from '../../data/perfiles/dji-agras-t70p.json';
 import { validarPerfil, type Perfil, type ProblemaDePerfil } from './esquema';
 
-const CRUDOS = [trimble, agras, cuffia, muller, topxgun, pro700, t70p, xag] as unknown as Perfil[];
+const CRUDOS = [trimble, agras, cuffia, fusionPro, muller, topxgun, pro700, t70p, xag] as unknown as Perfil[];
 
 export type PerfilRechazado = { id: string; problemas: ProblemaDePerfil[] };
 

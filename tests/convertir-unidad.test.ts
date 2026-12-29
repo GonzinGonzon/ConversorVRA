@@ -96,6 +96,7 @@ async function estado(extra: Partial<Estado> = {}): Promise<Estado> {
     lectura: await archivo(DOSIS),
     equipo: 'cuffia-ag9500',
     tipo: 'maquina',
+    tarea: 'siembra',
     columna: 'dosis',
     unidad: 'sem/ha',
     clase: 'producto',
@@ -105,6 +106,13 @@ async function estado(extra: Partial<Estado> = {}): Promise<Estado> {
     ...extra,
   };
 }
+
+/** El T100 pide L/ha para fertilizar: con kg/ha no hay conversión posible. */
+const FERTI_EN_T100: Partial<Estado> = {
+  equipo: 'dji-agras-t100',
+  tarea: 'fertilizacion',
+  unidad: 'kg/ha',
+};
 
 const mapaDe1 = (l: Lectura): Mapa => mapaDe(l, [resumirColumna(l, 'dosis')]);
 
@@ -215,7 +223,7 @@ describe('P09 cuando la unidad se puede convertir', () => {
   });
 
   it('entre magnitudes distintas explica que no las convierte', async () => {
-    const h = p09(contextoDe(await estado({ equipo: 'dji-agras-t100', tipo: 'dron' })));
+    const h = p09(contextoDe(await estado({ ...FERTI_EN_T100, tipo: 'dron' })));
     expect(h?.titulo).toBe('rP09otraMagT');
     expect(h?.resolverEn).toBe('datos');
   });
@@ -236,7 +244,7 @@ describe('la reparación «convertir unidad»', () => {
     // sin distanciamiento no se ofrece: no se puede hacer la cuenta
     expect(ids(entornoDe(await estado({ distanciaSurco: null })))).not.toContain('convertir-unidad');
     // y con otra magnitud tampoco
-    expect(ids(entornoDe(await estado({ equipo: 'dji-agras-t100' })))).not.toContain(
+    expect(ids(entornoDe(await estado(FERTI_EN_T100)))).not.toContain(
       'convertir-unidad',
     );
   });

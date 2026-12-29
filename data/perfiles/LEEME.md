@@ -40,8 +40,20 @@ investigados pero
 no son de v0.1. El Pro 700 entró el 16-12-2026 con la carpeta y el medio documentados y
 los atributos de dosis vacíos, que es lo que no tiene fuente. El T70P entró el mismo día,
 con las carpetas de la serie T y sin copiarle nada al T100.
+El Fusion Pro entró el 29-12-2026 desde una guía de carga: unidad por tarea, elección de
+columna y fertilizante en números enteros. No tiene fuente del límite de polígonos.
 Cuffia está acá porque es el caso de ejemplo del proyecto: 312 polígonos contra
 un límite de 50.
+
+## Datos que cambian según la tarea o el equipo
+
+- **Unidad de la dosis.** Si es una sola, `atributos.unidad`: vale para las tareas de
+  `operaciones` y para ninguna otra. Si cambia, `atributos.unidadPorTarea`, por ejemplo
+  `{ "siembra": "sem/m", "fertilizacion": "kg/ha" }`. Va una de las dos, no ambas. La
+  tarea sin unidad queda sin verificar.
+- **Dosis en números enteros.** `atributos.dosisEntera` solo si una fuente dice que ese
+  equipo los pide: `true` para todas las tareas, o la lista de las que los piden, por
+  ejemplo `["fertilizacion"]`. Sin el dato salen dos decimales como mínimo.
 
 ## Cómo agregar un dato
 
