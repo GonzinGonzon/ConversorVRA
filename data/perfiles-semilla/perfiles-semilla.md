@@ -29,6 +29,7 @@ Datos de partida para los perfiles de `data/perfiles/`. Vienen de la investigaci
 | Perfil | Hallazgo | Estado inicial |
 |---|---|---|
 | Abelardo Cuffia AG9500 | Máximo 50 polígonos por prescripción. Carpeta de destino por confirmar. (AG Fusion y FGS: máximo 100) | Documentado |
+| Agrotax Fusion Pro (Abelardo Cuffia) | **(perfil armado, 29-12-2026)** Shapefile suelto en la raíz del pendrive o la tarjeta SD. El equipo deja elegir la columna y tiene un factor de conversión. Semilla en sem/m, fertilizante en kg/ha y en números enteros. La guía tiene la portada del Fusion Pro y nombra al FGS Black adentro. **El máximo de 100 de la fila de arriba no se le cargó**: es de «AG Fusion y FGS», no tiene documento y nada dice que valga para este modelo | Documentado |
 | Müller Touch 800 y 1200 | Carpeta `SHP`. Requiere licencia ISOBUS-TC | Documentado |
 | TopXGun | Carpeta `TopXGun` con Shapefile; Rx con .tif. App 8.8.4 o superior y firmware 15.05.12 o superior | Documentado |
 | Plantium S-BOX | Shapefile genérico en la raíz del pendrive; el monitor deja elegir la columna de cada atributo | Documentado |

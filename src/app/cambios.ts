@@ -33,6 +33,8 @@ const CON_EL_ANCHO: readonly IdReparacion[] = [
   'remuestrear-menor',
   'remuestrear-dominante',
 ];
+/* La unidad que pide el equipo depende de la tarea (D-269). */
+const CON_LA_TAREA: readonly IdReparacion[] = ['convertir-unidad'];
 const CON_LA_UNIDAD: readonly IdReparacion[] = ['convertir-unidad', 'recortar-rango'];
 /* El remuestreo está en las dos: recorta la grilla contra el límite. */
 const CON_EL_LIMITE: readonly IdReparacion[] = [
@@ -64,12 +66,12 @@ const AL_CAMBIAR: Record<keyof Estado, Regla> = {
   anchoDeTrabajo: { reparaciones: CON_EL_ANCHO, audita: true },
   unidad: { reparaciones: CON_LA_UNIDAD, audita: true },
   distanciaSurco: { reparaciones: CON_LA_UNIDAD, audita: true },
+  tarea: { reparaciones: CON_LA_TAREA, audita: true },
   limite: { reparaciones: CON_EL_LIMITE, audita: true },
 
   firmware: SOLO_AUDITA,
   crsDeclarado: SOLO_AUDITA,
   fechaDelDato: SOLO_AUDITA,
-  tarea: SOLO_AUDITA,
   incremento: SOLO_AUDITA,
   clase: SOLO_AUDITA,
   fueraDeZona: SOLO_AUDITA,

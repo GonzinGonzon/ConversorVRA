@@ -38,6 +38,7 @@ const CLAVE_MOTIVO = {
   'falta-ancho': 'noEvalAncho',
   'falta-fecha': 'noEvalFecha',
   'falta-incremento': 'noEvalPaso',
+  'falta-tarea': 'noEvalTarea',
   'falta-wgs84': 'noEvalMetros',
   'limite-descartado': 'noEvalDesc',
 } as const;

@@ -112,7 +112,7 @@ export function Equipo(props: Props) {
      firmware vale mientras no haya un antecedente que la contradiga. Lo que sí se
      dice es con qué versión se probó y si la declarada es otra. */
   const visible = eq ? selloVisible(eq, { firmware: e.firmware }) : null;
-  const cob = cobertura(eq);
+  const cob = cobertura(eq, e.tarea);
 
   return (
     <>
@@ -1493,7 +1493,7 @@ function Devolucion({ e, t }: { e: Props['e']; t: Props['t'] }) {
 
   if (!eq) return null;
 
-  const faltan = cobertura(eq).huecos.map((h) => t(CLAVE_CAMPO[h.campo]));
+  const faltan = cobertura(eq, e.tarea).huecos.map((h) => t(CLAVE_CAMPO[h.campo]));
   const lineas = [
     `${NOMBRE} ${VERSION}`,
     `${t('fb.mail.equipo')}: ${nombreDe(eq)} (${eq.id}, perfil ${eq.version})`,

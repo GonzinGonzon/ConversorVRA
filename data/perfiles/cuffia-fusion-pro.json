@@ -1,0 +1,53 @@
+{
+  "id": "cuffia-fusion-pro",
+  "version": "0.1.0",
+  "marca": "Agrotax (Abelardo Cuffia)",
+  "modelos": [
+    "Fusion Pro"
+  ],
+  "tipo": "monitor",
+  "salida": {
+    "etiqueta": "FusionPro",
+    "formatos": [
+      "shapefile"
+    ],
+    "medio": [
+      "usb"
+    ]
+  },
+  "geometria": {},
+  "atributos": {
+    "eligeColumna": true,
+    "unidadPorTarea": {
+      "siembra": "sem/m",
+      "fertilizacion": "kg/ha"
+    },
+    "dosisEntera": [
+      "fertilizacion"
+    ]
+  },
+  "ceroYFueraDeZona": {},
+  "pasosEnElMonitor": [
+    "Copiar el .shp, el .shx, el .dbf y el .prj sueltos en la raíz del pendrive o de la tarjeta SD, sin carpetas.",
+    "En la consola, entrar a la dosificación y elegir el producto: semilla o fertilizante.",
+    "Pasar ese producto a modo automático y cargar un mapa.",
+    "Elegir el pendrive o la tarjeta y después el archivo.",
+    "Elegir la columna de la dosis y dejar el factor de conversión en 1: el archivo ya sale en la unidad del equipo.",
+    "Importar y mirar el mapa antes de salir."
+  ],
+  "fuentes": [
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Guía de carga de prescripciones para el Fusion Pro, de una plataforma que exporta a ese equipo (PDF de 7 páginas, de uso interno)",
+      "fecha": "2026-12-29",
+      "nota": "La fecha es la de consulta: la guía no trae la suya. De ahí salen el formato (p. 3), los archivos sueltos en la raíz del pendrive o la tarjeta SD (p. 4), la elección de columna con factor de conversión editable (p. 6), la semilla en semillas por metro y el fertilizante en kilos por hectárea (p. 1 y 6). RESERVA 1: la portada muestra el Fusion Pro, pero el texto de las p. 2 y 6 nombra al FGS Black y las capturas parecen de ese equipo. No alcanza para «Verificado». RESERVA 2: la p. 2 pide números enteros para semilla y fertilizante, pero habla de lo que se arma en esa plataforma, donde la semilla va por hectárea y se convierte al cargarla. En semillas por metro los decimales son normales, así que acá se declara solo para fertilización. No dice cuántos polígonos acepta, qué sistema de coordenadas pide ni qué hace fuera de zona: queda sin declarar."
+    }
+  ],
+  "verificacion": {
+    "estado": "documentado"
+  },
+  "operaciones": [
+    "siembra",
+    "fertilizacion"
+  ]
+}

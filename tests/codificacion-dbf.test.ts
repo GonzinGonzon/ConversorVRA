@@ -301,3 +301,49 @@ describe('el .dbf pasa a UTF-8 solo cuando hace falta', () => {
     expect(codificacionDe([])).toBe('latin1');
   });
 });
+
+/* El nombre de columna y el valor de la celda se rellenan distinto: el nombre con
+   NUL (0x00), el valor con espacios. Escribir el nombre con espacios hace que GDAL
+   —y por lo tanto QGIS— lea «Ferti     », y un monitor que busque la columna por
+   su nombre exacto puede no encontrarla.
+
+   Se miran los bytes y no `leerDbf` a propósito: el lector propio recorta los
+   espacios, así que la ida y vuelta daba bien con el archivo mal escrito. */
+describe('el nombre de columna se rellena con NUL en la cabecera', () => {
+  /** Los 11 bytes del nombre en el descriptor de la columna `i`. */
+  const nombreCrudo = (dbf: Uint8Array, i: number) =>
+    Array.from(dbf.subarray(32 + i * 32, 32 + i * 32 + 11));
+
+  const conColumnas = (nombres: readonly string[], valor = 'A') =>
+    escribirShapefile(
+      [
+        {
+          anillos: [rect(0, 0, 0.001, 0.001)],
+          atributos: Object.fromEntries(nombres.map((n) => [n, valor])),
+        },
+      ],
+      nombres.map((nombre) => ({ nombre, tipo: 'C' as const, largo: 4, decimales: 0 })),
+    );
+
+  it('un nombre corto termina en NUL, sin espacios', () => {
+    const { dbf } = conColumnas(['Ferti', 'ID']);
+    expect(nombreCrudo(dbf, 0)).toEqual([0x46, 0x65, 0x72, 0x74, 0x69, 0, 0, 0, 0, 0, 0]);
+    expect(nombreCrudo(dbf, 1)).toEqual([0x49, 0x44, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('un nombre UTF-8 cortado antes de un carácter partido también termina en NUL', () => {
+    /* 7 caracteres, 13 bytes. En 10 bytes entran la «a» y cuatro «ā» (9 bytes); la
+       quinta quedaría partida, así que no entra y su lugar es relleno. */
+    const e = conColumnas(['aāāāāāā']);
+    expect(e.codificacion).toBe('utf8');
+    expect(nombreCrudo(e.dbf, 0)).toEqual([
+      0x61, 0xc4, 0x81, 0xc4, 0x81, 0xc4, 0x81, 0xc4, 0x81, 0, 0,
+    ]);
+  });
+
+  it('el valor de la celda se sigue rellenando con espacios', () => {
+    const { dbf } = conColumnas(['Ferti']);
+    const inicio = new DataView(dbf.buffer as ArrayBuffer).getUint16(8, true);
+    expect(Array.from(dbf.subarray(inicio, inicio + 5))).toEqual([0x20, 0x41, 0x20, 0x20, 0x20]);
+  });
+});

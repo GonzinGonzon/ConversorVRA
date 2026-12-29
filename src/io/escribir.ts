@@ -202,7 +202,9 @@ function escribirDbf(
 
   campos.forEach((c, i) => {
     const p = 32 + i * 32;
-    b.set(campoABytes(c.nombre, 10, false, cod), p);
+    /* El nombre se rellena con NUL y no con espacios, que son de los valores: con
+       espacios, GDAL y QGIS leen «Ferti     » y no «Ferti». */
+    b.set(campoABytes(c.nombre, 10, false, cod, 0x00), p);
     b[p + 11] = c.tipo.charCodeAt(0);
     b[p + 16] = c.largo;
     b[p + 17] = c.decimales;
@@ -271,7 +273,8 @@ const UTF8 = new TextEncoder();
 const aBytes = (texto: string, cod: Codificacion): Uint8Array =>
   cod === 'utf8' ? UTF8.encode(texto) : textoABytes(texto);
 
-/** Un campo del .dbf: ancho fijo **en bytes**, rellenado con espacios.
+/** Un campo del .dbf: ancho fijo **en bytes**, rellenado con espacios salvo que se
+    pida otro byte (los nombres de columna van con NUL).
 
     El ancho en bytes es lo que obliga a hacer esto acá y no con `padEnd` y
     `slice`, que cuentan caracteres. En latin1 da igual, pero en UTF-8 un nombre de
@@ -284,6 +287,7 @@ function campoABytes(
   anchoBytes: number,
   aLaDerecha: boolean,
   cod: Codificacion,
+  relleno = 0x20,
 ): Uint8Array {
   let bytes = aBytes(texto, cod);
   if (bytes.length > anchoBytes) {
@@ -293,7 +297,7 @@ function campoABytes(
     while (n > 0 && ((bytes[n] as number) & 0xc0) === 0x80) n--;
     bytes = bytes.subarray(0, n);
   }
-  const salida = new Uint8Array(anchoBytes).fill(0x20);
+  const salida = new Uint8Array(anchoBytes).fill(relleno);
   salida.set(bytes, aLaDerecha ? anchoBytes - bytes.length : 0);
   return salida;
 }

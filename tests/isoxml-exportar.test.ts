@@ -37,7 +37,7 @@ async function correr(extra: Record<string, unknown> = {}) {
     columnas: ['dosis'],
     conMapaDePrueba: false,
     unidad: 'kg/ha',
-    tarea: 'Fertilizacion',
+    tarea: 'fertilizacion',
     ...extra,
   });
 }

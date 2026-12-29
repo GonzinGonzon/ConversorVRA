@@ -44,6 +44,9 @@ export type Motivo =
   /** La persona no cargó el escalón del controlador de caudal, que tampoco es del
       monitor: es de otro aparato (D-222). */
   | 'falta-incremento'
+  /** Del segundo producto no se declara la tarea, y lo que pide el equipo
+      depende de ella (D-269). */
+  | 'falta-tarea'
   /** El mapa está en metros y la regla mide en el terreno (D-257). */
   | 'falta-wgs84'
   | 'limite-descartado';

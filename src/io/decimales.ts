@@ -15,8 +15,13 @@ const DECIMALES_COMO_MUCHO = 6;
 const DE_MAS_O_DE_MENOS = 0.005;
 
 /** Cuántos decimales hacen falta para que ninguna dosis cambie al escribirla. Son dos
-    casi siempre; con dos fijos, 0,125 salía 0,13 y 0,004 salía cero. */
-export function decimalesPara(valores: readonly number[]): number {
+    casi siempre; con dos fijos, 0,125 salía 0,13 y 0,004 salía cero.
+
+    `pideEnteros`: el equipo pide la dosis sin decimales (D-268). Se escribe así solo si
+    ninguna los tiene. Si alguna los tiene, salen los de siempre: acá no se redondea,
+    y P13 lo avisa. */
+export function decimalesPara(valores: readonly number[], pideEnteros = false): number {
+  if (pideEnteros && dosisConDecimales(valores).length === 0) return 0;
   const mayor = valores.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   const enteros = String(Math.trunc(mayor)).length + (valores.some((v) => v < 0) ? 1 : 0);
   const tope = Math.max(
@@ -28,4 +33,13 @@ export function decimalesPara(valores: readonly number[]): number {
       return d;
   }
   return tope;
+}
+
+/** Las dosis que no son un número entero, de menor a mayor y sin repetir. Mira el número
+    que se escribiría: 50,0000001 sale 50,00, así que es entero. */
+export function dosisConDecimales(valores: readonly number[]): number[] {
+  const d = decimalesPara(valores);
+  return [...new Set(valores.filter((v) => !Number.isInteger(Number(v.toFixed(d)))))].sort(
+    (a, b) => a - b,
+  );
 }

@@ -13,7 +13,7 @@
    describe P-21. */
 
 import { TODAS } from './motor';
-import { datosQueFaltan, type CampoDePerfil, type Perfil } from '../profiles/esquema';
+import { datosQueFaltan, type CampoDePerfil, type Operacion, type Perfil } from '../profiles/esquema';
 import type { Regla } from './contexto';
 
 export type Hueco = { campo: CampoDePerfil; reglas: string[] };
@@ -27,11 +27,15 @@ export type Cobertura = {
   sinVerificar: string[];
 };
 
-export function cobertura(p: Perfil | null, reglas: readonly Regla[] = TODAS): Cobertura {
+export function cobertura(
+  p: Perfil | null,
+  tarea?: Operacion,
+  reglas: readonly Regla[] = TODAS,
+): Cobertura {
   const conPerfil = reglas.filter((r) => r.pideDelPerfil?.length).map((r) => r.id);
   if (!p) return { conPerfil, huecos: [], sinVerificar: [] };
 
-  const faltan = new Set<CampoDePerfil>(datosQueFaltan(p));
+  const faltan = new Set<CampoDePerfil>(datosQueFaltan(p, tarea));
   const huecos: Hueco[] = [];
   const sinVerificar: string[] = [];
 

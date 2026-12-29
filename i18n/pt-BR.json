@@ -516,6 +516,8 @@
   "rP11D": "O perfil declara {v}. Este aplicativo escreve {esc} e nada mais, então o arquivo não serviria para o equipamento.",
   "rP12T": "Sem prescrição documentada para essa tarefa",
   "rP12D": "Você declarou {tarea} e deste equipamento só temos prescrição documentada para: {documenta}. Pode ser que a máquina faça a tarefa mesmo assim — vários drones espalham semente e fertilizante sólido — mas não encontramos documentado que ela leia um mapa de doses para isso, então o arquivo pode não servir. Se você testou e funciona, escreva para nós e somamos ao perfil com o seu caso como fonte.",
+  "rP13T": "O equipamento pede doses inteiras e há doses com decimais",
+  "rP13D": "{n} de {total} doses têm decimais: {cuales}. O app não as arredonda: o arquivo sai com os decimais, e não sabemos o que o equipamento faz com eles. Se você precisa de números inteiros, altere no seu SIG e carregue o arquivo de novo.",
   "rM02T": "A prescrição está dividida muito fino",
   "rM02D": "{n} de {total} polígonos têm menos de {ha} ha e juntos cobrem {pct} do tratado, com {dosis} doses diferentes. O controlador persegue a dose: em zonas assim pode não chegar ao valor antes de sair, e o aplicado não é o que o mapa diz.",
   "rM01T": "Há zonas mais estreitas que uma passada",
@@ -524,6 +526,7 @@
   "rM03D": "{n} de {total} doses não caem num degrau de {paso}: {cuales}. O controlador vai arredondá-las para o degrau mais próximo, então o aplicado não é o que o mapa diz.",
   "noEvalAncho": "você não informou a largura de trabalho",
   "noEvalPaso": "você não informou o degrau do controlador",
+  "noEvalTarea": "Não se sabe para qual tarefa é o segundo produto, e o que o equipamento pede depende disso.",
   "noEvalMetros": "O mapa está em metros. A verificação é feita quando ele estiver em WGS84.",
   "rM04T": "Há doses fora da faixa do equipamento",
   "rM04D": "{n} valores ficam fora de {max}: {v}.",
@@ -996,6 +999,7 @@
   "perf.limite": "um limite de zero ou menos não faz sentido",
   "perf.columna": "o formato .dbf aceita até 10 caracteres",
   "perf.rango": "o mínimo é maior que o máximo",
+  "perf.unidadDoble": "há uma unidade única e também uma por tarefa: use só uma das duas",
   "rep.errReproy": "a reprojeção devolveu uma coordenada que não é um número",
   "rep.errProy": "a projeção devolveu uma coordenada que não é um número"
 }

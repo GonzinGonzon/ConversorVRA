@@ -43,6 +43,7 @@ export const CLAVE_MOTIVO: Record<Motivo, Clave> = {
   'falta-ancho': 'noEvalAncho',
   'falta-fecha': 'noEvalFecha',
   'falta-incremento': 'noEvalPaso',
+  'falta-tarea': 'noEvalTarea',
   'falta-wgs84': 'noEvalMetros',
   'limite-descartado': 'noEvalDesc',
 };

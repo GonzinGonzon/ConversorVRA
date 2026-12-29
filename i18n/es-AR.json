@@ -516,6 +516,8 @@
   "rP11D": "El perfil declara {v}. Esta app escribe {esc} y nada más, así que el archivo no le serviría al equipo.",
   "rP12T": "Sin prescripción documentada para esa tarea",
   "rP12D": "Declaraste {tarea} y de este equipo solo tenemos prescripción documentada para: {documenta}. Puede que la máquina haga la tarea igual —varios drones esparcen semilla y fertilizante sólido— pero no encontramos documentado que lea un mapa de dosis para eso, así que el archivo podría no servirle. Si lo probaste y funciona, escribinos y lo sumamos al perfil con tu caso como fuente.",
+  "rP13T": "El equipo pide dosis enteras y hay dosis con decimales",
+  "rP13D": "{n} de {total} dosis tienen decimales: {cuales}. La app no las redondea: el archivo sale con los decimales, y no sabemos qué hace el equipo con ellos. Si las necesitás enteras, cambialas en tu SIG y volvé a cargar el archivo.",
   "rM02T": "La prescripción está partida muy fino",
   "rM02D": "{n} de {total} polígonos tienen menos de {ha} ha y entre todos cubren el {pct} de lo tratado, con {dosis} dosis distintas. El controlador persigue la dosis: en zonas así puede no llegar al valor antes de salir, y lo aplicado no es lo que dice el mapa.",
   "rM01T": "Hay zonas más angostas que una pasada",
@@ -524,6 +526,7 @@
   "rM03D": "{n} de {total} dosis no caen en un escalón de {paso}: {cuales}. El controlador va a redondearlas al escalón más cercano, así que lo que se aplica no es lo que dice el mapa.",
   "noEvalAncho": "no cargaste el ancho de trabajo",
   "noEvalPaso": "no cargaste el escalón del controlador",
+  "noEvalTarea": "No se sabe para qué tarea es el segundo producto, y lo que pide el equipo depende de eso.",
   "noEvalMetros": "El mapa está en metros. Se revisa cuando esté en WGS84.",
   "rM04T": "Hay dosis fuera del rango del equipo",
   "rM04D": "{n} valores quedan fuera de {max}: {v}.",
@@ -996,6 +999,7 @@
   "perf.limite": "un límite de cero o menos no tiene sentido",
   "perf.columna": "el formato .dbf admite hasta 10 caracteres",
   "perf.rango": "el mínimo supera al máximo",
+  "perf.unidadDoble": "hay una unidad única y también una por tarea: va una sola de las dos",
   "rep.errReproy": "la reproyección devolvió una coordenada que no es un número",
   "rep.errProy": "la proyección devolvió una coordenada que no es un número"
 }

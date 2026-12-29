@@ -516,6 +516,8 @@
   "rP11D": "The profile declares {v}. This app writes {esc} and nothing else, so the file would be of no use to the equipment.",
   "rP12T": "No documented prescription for that task",
   "rP12D": "You declared {tarea}, and the only prescription we have documented for this equipment is for: {documenta}. The machine may well do the task anyway — several drones spread seed and solid fertilizer — but we found nothing documenting that it reads a rate map for it, so the file may be of no use to it. If you have tried it and it works, write to us and we will add it to the profile with your case as the source.",
+  "rP13T": "The equipment asks for whole-number rates and some have decimals",
+  "rP13D": "{n} of {total} rates have decimals: {cuales}. The app does not round them: the file keeps the decimals, and we do not know what the equipment does with them. If you need whole numbers, change them in your GIS and load the file again.",
   "rM02T": "The prescription is split very finely",
   "rM02D": "{n} of {total} polygons are under {ha} ha and together cover {pct} of the treated area, with {dosis} different rates. The controller chases the rate: in zones this small it may not reach the value before leaving, so what goes out is not what the map says.",
   "rM01T": "Some zones are narrower than one pass",
@@ -524,6 +526,7 @@
   "rM03D": "{n} of {total} rates do not land on a step of {paso}: {cuales}. The controller will round them to the nearest step, so what is applied is not what the map says.",
   "noEvalAncho": "you did not enter the working width",
   "noEvalPaso": "you did not enter the controller step",
+  "noEvalTarea": "The task of the second product is not known, and what the equipment asks for depends on it.",
   "noEvalMetros": "The map is in metres. It is checked once it is in WGS84.",
   "rM04T": "Some rates are outside the range of the equipment",
   "rM04D": "{n} values fall outside {max}: {v}.",
@@ -996,6 +999,7 @@
   "perf.limite": "a limit of zero or less makes no sense",
   "perf.columna": "the .dbf format allows up to 10 characters",
   "perf.rango": "the minimum is above the maximum",
+  "perf.unidadDoble": "there is a single unit and also one per task: only one of the two is allowed",
   "rep.errReproy": "the reprojection returned a coordinate that is not a number",
   "rep.errProy": "the projection returned a coordinate that is not a number"
 }

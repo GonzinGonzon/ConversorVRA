@@ -12,7 +12,7 @@ import { totalDeProducto as totalDelContexto } from '../engine/reglas';
 import type { Contexto, Producto } from '../engine/contexto';
 import { CONFIG } from '../config/app';
 import { perfilPorId } from '../profiles/cargar';
-import type { Perfil } from '../profiles/esquema';
+import { unidadDelEquipo, type Perfil } from '../profiles/esquema';
 import { enMetros, sePuedeReproyectar } from '../io/a-wgs84';
 import {
   dosisConvertida,
@@ -38,6 +38,12 @@ export type { Hallazgo } from '../engine/contexto';
     propio lleva el prefijo `propio-`, así que no puede tapar a uno del repositorio. */
 export const perfilDe = (e: Estado): Perfil | null =>
   e.perfilPropio && e.perfilPropio.id === e.equipo ? e.perfilPropio : perfilPorId(e.equipo);
+
+/** La unidad que pide el equipo elegido para la tarea declarada, si la declara. */
+const unidadQuePide = (e: Estado): string | undefined => {
+  const p = perfilDe(e);
+  return p ? unidadDelEquipo(p, e.tarea) : undefined;
+};
 
 /** Los productos TAL COMO LOS DECLARÓ la persona, en orden. Siempre hay al menos uno.
 
@@ -160,7 +166,7 @@ export function dosisMinima(e: Estado, columna: string): number | null {
     El dato lo declara el productor y la app no lo deduce de ningún lado (D-134). */
 export const haceFaltaElSurco = (e: Estado): boolean => {
   if (esPorDistancia(e.unidad)) return true;
-  const esperada = perfilDe(e)?.atributos.unidad;
+  const esperada = unidadQuePide(e);
   return Boolean(esperada && esperada !== e.unidad && esPorDistancia(esperada));
 };
 
@@ -401,7 +407,7 @@ export function entornoDe(e: Estado): Entorno {
     está en la nueva. Por eso también cambiar de equipo, de unidad o de
     distanciamiento da de baja la conversión: así esta cuenta siempre vale. */
 function conversionPendiente(e: Estado): Pick<Entorno, 'conversion'> {
-  const esperada = perfilDe(e)?.atributos.unidad;
+  const esperada = unidadQuePide(e);
   if (!esperada || !e.unidad || esperada === e.unidad) return {};
   if (!sePuedeConvertir(e.unidad, esperada, e.distanciaSurco).se) return {};
   return { conversion: { de: e.unidad, a: esperada, distanciaSurco: e.distanciaSurco } };
