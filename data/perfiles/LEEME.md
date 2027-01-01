@@ -29,7 +29,7 @@ coinciden, el perfil pasa a «Confirmado».
 
 ## Estado de los perfiles
 
-Comparados contra las fuentes publicadas el 30-12-2026. «Discrepante» quiere decir que
+Comparados contra las fuentes publicadas el 30-12-2026; los dos John Deere, el 01-01-2027. «Discrepante» quiere decir que
 las fuentes no coinciden en algo que cambia el archivo; el perfil dice en qué, y la app
 lo muestra en el paso 1.
 
@@ -44,6 +44,8 @@ lo muestra en el paso 1.
 | Case IH AFS Pro 700 | discrepante | Probar el TASKDATA con polígonos: la guía habla de `.bin` |
 | Müller-Elektronik Touch 800 / 1200 | documentado | Tope de polígonos, y un manual del Touch 1200 |
 | Trimble FMX / TMX-2050 | discrepante | La carpeta del TMX-2050 |
+| John Deere Gen 4 / G5 | documentado | Tope de polígonos, y qué pantallas traen prescripciones |
+| John Deere GreenStar 3 2630 | documentado | La unidad de siembra en métrico y qué hace con la dosis cero |
 
 El AG9500 es el caso de ejemplo del proyecto: 312 polígonos contra un límite de 50.
 

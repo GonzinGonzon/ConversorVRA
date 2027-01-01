@@ -1,0 +1,82 @@
+{
+  "id": "john-deere-2630",
+  "version": "0.1.0",
+  "marca": "John Deere",
+  "modelos": [
+    "GreenStar 3 2630"
+  ],
+  "tipo": "monitor",
+  "salida": {
+    "etiqueta": "JD2630",
+    "formatos": [
+      "shapefile"
+    ],
+    "carpeta": "Rx",
+    "medio": [
+      "usb"
+    ]
+  },
+  "geometria": {
+    "crs": 4326,
+    "multiparte": true
+  },
+  "atributos": {
+    "eligeColumna": true
+  },
+  "ceroYFueraDeZona": {},
+  "requisitosExternos": [
+    "la dosis variable tiene que estar activada en el controlador de la sembradora o de la dosis",
+    "los archivos van sueltos adentro de Rx, y Rx en la raíz del pendrive",
+    "al importar, «Replace Rx» reemplaza todas las prescripciones que ya tenía el monitor; «Manage Rx List» deja elegir cuáles",
+    "antes de usarla se elige la columna de la dosis: la que propone el monitor no suele ser esa",
+    "la siembra va en semillas enteras: en miles de semillas no funciona",
+    "ahí mismo se carga qué dosis usar fuera del lote y si se pierde el GPS",
+    "del nombre muestra solo 26 caracteres",
+    "el límite del lote no va en Rx: las fuentes solo nombran shapefile para las prescripciones"
+  ],
+  "fuentes": [
+    {
+      "tipo": "manual",
+      "nombre": "John Deere, documentación para desarrolladores, tipos de archivo",
+      "enlace": "https://developer.deere.com/dev-docs/files",
+      "fecha": "2027-01-01",
+      "nota": "Habla de las pantallas John Deere en general, sin nombrar modelos. El shapefile va en una carpeta Rx con .shp, .shx y .dbf; las figuras son polígonos simples o de varias partes, en WGS84; tiene que haber al menos una columna numérica con la dosis, y la unidad la confirma la persona al elegir la prescripción. Sugiere, sin exigirlo, ponerle a la columna el nombre de la unidad. Nombra siembra y aplicación de químicos o fertilizantes. No da tope de polígonos, de vértices ni de tamaño."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Iowa State University, guía del John Deere GS3 para siembra variable (2016)",
+      "enlace": "https://ghx-support.zendesk.com/hc/article_attachments/35764037291539",
+      "fecha": "2027-01-01",
+      "nota": "Carpeta Rx en la raíz del pendrive, columna elegida en el monitor, dosis para fuera del lote y sin GPS, y las dos formas de importar. Pide la siembra en semillas por acre y dice que en miles no funciona. Es una guía de Estados Unidos: no dice qué unidad usa un monitor puesto en métrico, y por eso no se declara ninguna."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Premier Crop, carga de shapefile en GreenStar 2 y 3",
+      "enlace": "https://processes.premiercrop.com/hubfs/Rx_JD2600_2630.pdf",
+      "fecha": "2027-01-01",
+      "nota": "Los archivos no pueden ir en una subcarpeta de Rx. Si la importación aparece apagada, los archivos están mal ubicados. El controlador tiene que estar configurado en dosis variable."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Pix4D, cómo exportar prescripciones por USB para John Deere",
+      "enlace": "https://support.pix4d.com/hc/how-to-export-prescriptions-for-john-deere-pix4dfields",
+      "fecha": "2027-01-01",
+      "nota": "Dice que el 2630 es más estricto con el sistema de coordenadas y pide WGS84 sin proyectar."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "VRAFY, John Deere 2630, Gen 4 o G5",
+      "enlace": "https://vrafy.helpjuice.com/prescription-formatting/johndeere-2630-gen4-g5",
+      "fecha": "2027-01-01",
+      "nota": "La misma estructura de carpeta Rx vale del 2630 en adelante."
+    }
+  ],
+  "verificacion": {
+    "estado": "documentado"
+  },
+  "operaciones": [
+    "pulverizacion",
+    "siembra",
+    "fertilizacion"
+  ]
+}

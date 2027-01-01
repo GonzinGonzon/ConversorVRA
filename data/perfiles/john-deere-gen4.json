@@ -1,0 +1,90 @@
+{
+  "id": "john-deere-gen4",
+  "version": "0.1.0",
+  "marca": "John Deere",
+  "modelos": [
+    "Gen 4 (4600, 4640)",
+    "G5"
+  ],
+  "tipo": "monitor",
+  "salida": {
+    "etiqueta": "JDGen4",
+    "formatos": [
+      "shapefile"
+    ],
+    "carpeta": "Rx",
+    "medio": [
+      "usb"
+    ]
+  },
+  "geometria": {
+    "crs": 4326,
+    "multiparte": true
+  },
+  "atributos": {
+    "eligeColumna": true
+  },
+  "ceroYFueraDeZona": {
+    "aceptaCero": true
+  },
+  "requisitosExternos": [
+    "las prescripciones tienen que estar habilitadas en el monitor: en los Gen 4 vienen con la activación Premium",
+    "los archivos van sueltos adentro de Rx, y Rx en la raíz del pendrive",
+    "al elegir la prescripción se eligen la columna de la dosis y la unidad: tiene que ser la misma del archivo",
+    "en la misma pantalla se carga qué dosis usar fuera de las zonas y si se pierde el GPS",
+    "donde la dosis es cero, el control de secciones corta",
+    "el límite del lote no va en Rx: las fuentes solo nombran shapefile para las prescripciones; los límites entran en un archivo de configuración hecho en Operations Center, o se crean en el monitor"
+  ],
+  "fuentes": [
+    {
+      "tipo": "manual",
+      "nombre": "John Deere, documentación para desarrolladores, tipos de archivo",
+      "enlace": "https://developer.deere.com/dev-docs/files",
+      "fecha": "2027-01-01",
+      "nota": "Habla de las pantallas John Deere en general, sin nombrar modelos. El shapefile va en una carpeta Rx con .shp, .shx y .dbf; las figuras son polígonos simples o de varias partes, en WGS84; tiene que haber al menos una columna numérica con la dosis, y la unidad la confirma la persona al elegir la prescripción. Sugiere, sin exigirlo, ponerle a la columna el nombre de la unidad. Nombra siembra y aplicación de químicos o fertilizantes. No da tope de polígonos, de vértices ni de tamaño."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "John Deere, ayuda en pantalla del 4640, importar datos",
+      "enlace": "https://displaysimulator.deere.com/onscreen_help/4640/current/en/file_manager/file_manager_import_data.htm",
+      "fecha": "2027-01-01",
+      "nota": "Las prescripciones son shapefile en una carpeta Rx en la raíz del pendrive. Nombra juntos a G5, G5e, G5Plus, 4600 V2, 4200 V2, 4640 y 4240 como pantallas del sistema actual; no dice cuáles de ellas traen prescripciones."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "John Deere, ayuda en pantalla del 4640, editar la prescripción",
+      "enlace": "https://displaysimulator.deere.com/onscreen_help/4640/current/en/work_setup/work_setup_target_rate_rx_edit.htm",
+      "fecha": "2027-01-01",
+      "nota": "Se eligen la columna de la dosis y su unidad, la dosis sin GPS y la dosis fuera de zona. Con cero fuera de zona no aplica. Pide no usar caracteres especiales en el nombre que se le pone en el monitor."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "John Deere, ayuda en pantalla de la cosechadora S7, mapas de prescripción",
+      "enlace": "https://displaysimulator.deere.com/onscreen_help/S7combine/current/en/mapping/map_rx.htm",
+      "fecha": "2027-01-01",
+      "nota": "La dosis cero se acepta: se ve en negro en el mapa y apaga las secciones en el control de secciones. La ayuda del 4640 dice lo mismo."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "John Deere, notas del software 2016-2 de Gen 4, en castellano",
+      "enlace": "https://www.deere.com/assets/pdfs/common/stellarsupport/Gen4CommandCenter_ReleaseNotes_16-2_Spanish.pdf",
+      "fecha": "2027-01-01",
+      "nota": "Las prescripciones vienen con la activación Premium y, de los CommandCenter de ese año, solo en el 4600. Pide un implemento con controlador de tareas conectado para verlas y asignarlas. Es de 2016: cómo se habilita hoy puede haber cambiado."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "VRAFY, John Deere 2630, Gen 4 o G5",
+      "enlace": "https://vrafy.helpjuice.com/prescription-formatting/johndeere-2630-gen4-g5",
+      "fecha": "2027-01-01",
+      "nota": "La misma estructura de carpeta Rx vale del 2630 en adelante."
+    }
+  ],
+  "verificacion": {
+    "estado": "documentado"
+  },
+  "operaciones": [
+    "pulverizacion",
+    "siembra",
+    "fertilizacion"
+  ]
+}

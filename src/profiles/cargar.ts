@@ -16,9 +16,23 @@ import topxgun from '../../data/perfiles/topxgun.json';
 import xag from '../../data/perfiles/xag.json';
 import pro700 from '../../data/perfiles/case-ih-pro700.json';
 import t70p from '../../data/perfiles/dji-agras-t70p.json';
+import deereGen4 from '../../data/perfiles/john-deere-gen4.json';
+import deere2630 from '../../data/perfiles/john-deere-2630.json';
 import { validarPerfil, type Perfil, type ProblemaDePerfil } from './esquema';
 
-const CRUDOS = [trimble, agras, cuffia, fusionPro, muller, topxgun, pro700, t70p, xag] as unknown as Perfil[];
+const CRUDOS = [
+  trimble,
+  deereGen4,
+  deere2630,
+  agras,
+  cuffia,
+  fusionPro,
+  muller,
+  topxgun,
+  pro700,
+  t70p,
+  xag,
+] as unknown as Perfil[];
 
 export type PerfilRechazado = { id: string; problemas: ProblemaDePerfil[] };
 
