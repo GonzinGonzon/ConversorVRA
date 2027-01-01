@@ -1,7 +1,7 @@
 {
   "id": "muller-touch-800",
-  "version": "0.2.0",
-  "marca": "Müller",
+  "version": "0.3.0",
+  "marca": "Müller-Elektronik",
   "modelos": [
     "Touch 800",
     "Touch 1200"
@@ -15,26 +15,43 @@
     "carpeta": "SHP",
     "medio": [
       "usb"
-    ]
+    ],
+    "carpetaLimite": "SHP"
   },
-  "geometria": {},
-  "atributos": {},
+  "geometria": {
+    "crs": 4326
+  },
+  "atributos": {
+    "eligeColumna": true
+  },
   "ceroYFueraDeZona": {},
   "requisitosExternos": [
-    "licencia ISOBUS-TC activa"
+    "licencia ISOBUS-TC activa",
+    "la primera vez que se importa se eligen la columna y la unidad, y el monitor las repite en las siguientes: hay que mirarlas si el archivo nuevo viene en otra unidad",
+    "con un software viejo la carpeta puede llamarse GIS: SHP la reemplazó",
+    "sin la licencia MULTI-Control se usa una prescripción por vez"
   ],
   "fuentes": [
-    {
-      "tipo": "manual",
-      "nombre": "Müller, manual de ISOBUS-TC",
-      "enlace": "https://www.dammann-technik.de/upload/me-ba-isobus-tc-touch-v2006-en.pdf"
-    },
     {
       "tipo": "manual",
       "nombre": "Müller-Elektronik, manual de ISOBUS-TC 30302436a-02-EN V5.20200609",
       "enlace": "https://www.dammann-technik.de/upload/me-ba-isobus-tc-touch-v2006-en.pdf",
       "fecha": "2026-12-21",
       "nota": "Página 15, textual: «Prescription maps are maps that contain information on the quantity of a product (fertilizer, seed, pesticide) to be spread/applied on each area of the field. When the prescription map has been loaded, the terminal checks via GPS coordinates of the vehicle what application rates are needed according to the prescription map and transfers this information to the appropriate ISOBUS job computer.» Nombra los tres productos. La misma página aclara que el ISO-XML «is supported by all ISOBUS job computers, regardless of their manufacturer»: la terminal pasa la dosis al computador del implemento, sea cual sea."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "Müller-Elektronik, manual de ISOBUS-TC, carga de shapefile",
+      "enlace": "https://www.dammann-technik.de/upload/me-ba-isobus-tc-touch-v2006-en.pdf",
+      "fecha": "2026-12-30",
+      "nota": "§3.1.2: la prescripción va en la carpeta SHP, y al importarla se eligen la columna y la unidad. §3.2.3: los shapefile están en WGS84 y el límite del lote va en la misma carpeta; esa sección habla de los datos del lote, y la prescripción entra por la misma pantalla. §5.1.3: por ISO-XML los mapas son archivos .bin, que la app no escribe, y por eso no se declara. No nombra modelos de terminal. No da tope de polígonos ni de vértices."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "Müller-Elektronik, manual del Touch 800 (30322538-02-EN, software 02.30.00 en adelante)",
+      "enlace": "https://www.dammann-technik.de/upload/30-20-me-ba-hd8-v2006-en-web.pdf",
+      "fecha": "2026-12-30",
+      "nota": "Página 28: la carpeta SHP reemplaza a la GIS de versiones anteriores. No dice en qué versión cambió. No se encontró un manual del Touch 1200 que hable de esta carga."
     }
   ],
   "verificacion": {

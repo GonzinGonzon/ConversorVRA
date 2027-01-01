@@ -1,6 +1,6 @@
 {
   "id": "dji-agras-t100",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "marca": "DJI",
   "modelos": [
     "Agras T100"
@@ -35,14 +35,16 @@
   "requisitosExternos": [
     "app y firmware al día",
     "Los obstáculos no se cargan en la prescripción: se marcan en el control",
-    "La prescripción se asocia al lote en el control: importarla no alcanza"
+    "La prescripción se asocia al lote en el control: importarla no alcanza",
+    "En el menú de importación va origen «Other» y unidad de origen «ha», cualquiera sea la unidad del archivo"
   ],
   "fuentes": [
     {
       "tipo": "guia-de-formatos",
-      "nombre": "Pix4D, exportación para DJI Agras (T10, T20P y T30)",
+      "nombre": "Pix4D, prescripciones y aplicación por manchones para la serie DJI Agras T",
       "enlace": "https://support.pix4d.com/hc/en-us/articles/360019956578",
-      "nota": "El shapefile en EPSG:4326 en microSD, y el firmware 01.00.0602 con la app 5.5.3, están citados para T10, T20P y T30. No hay dato específico del T100."
+      "nota": "La página cambió: ahora nombra al T100 entre los que admiten dosis variable, y ya no cita al T10, T20P y T30 con su firmware ni pide EPSG:4326. La carpeta es DJI, con el límite en Shapefile y las dosis en Rx, ahí en un .tiff. Al importar: origen «Other», unidad de origen «ha» y remuestreo por máximo o por promedio. Que el T100 toma shapefile lo sostiene quien lo opera, no esta guía.",
+      "fecha": "2026-12-30"
     },
     {
       "tipo": "foro",
@@ -77,9 +79,16 @@
     {
       "tipo": "manual",
       "nombre": "DJI, AGRAS T100 User Manual v1.0 (en)",
-      "enlace": "https://dl.djicdn.com/downloads/t70_t100/20250612_multi/T100_User_Manual_v1.0_en.pdf",
-      "fecha": "2026-12-21",
-      "nota": "§4.3 «Spraying Operation» → «Downloading Prescription Maps»: «Download prescription maps first in order to perform variable rate fertilization.» Es la ÚNICA vez que aparece «variable rate» en todo el manual, y cae dentro de la sección de pulverización, así que la fertilización que nombra es líquida, por picos. El capítulo de operación no tiene sección de esparcido (4.1 caudalímetro, 4.2 mapeo, 4.3 pulverización, 4.4 reanudación, 4.5 tanque vacío). El equipo esparce granulado —DJI lo vende con tolva y lo documenta para semilla y fertilizante sólido— pero la prescripción variable NO está documentada para esa tarea."
+      "enlace": "https://terra-1-g.djicdn.com/6189933d30024fc1b331bffe4fe41837/t100_t70/UM/20261130/T100_User_Manual_v1.0_en.pdf",
+      "fecha": "2026-12-30",
+      "nota": "Revisión del 30-11-2026, §5.3 «Spraying Operation», página 49: «Download prescription maps first in order to perform variable rate fertilization.» Es la única vez que aparece «variable rate», y está adentro de pulverización. No nombra .shp, .tif ni carpetas. El equipo también esparce granulado, pero este manual no documenta la prescripción para esa tarea. El del T50 y T25 sí habla de cantidad a pulverizar o a esparcir: es otro modelo."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "DJI, notas de versión del Agras T40 y T20P",
+      "enlace": "https://dl.djicdn.com/downloads/t40_t20p/20250120/T40_T20P_Release_Notes_en_20250120.pdf",
+      "fecha": "2026-12-30",
+      "nota": "Entrada del 12-12-2022: los mapas de prescripción de terceros se importan desde la microSD y van en DJI\\RX, en la raíz de la tarjeta; al importar se eligen la unidad de área y el remuestreo. Es el único documento de DJI encontrado que nombra la carpeta. Habla del T40 y del T20P: las notas de versión del T100 y del T70P no dicen nada de carpetas ni de formatos."
     }
   ],
   "verificacion": {

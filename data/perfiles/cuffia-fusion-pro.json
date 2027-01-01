@@ -1,6 +1,6 @@
 {
   "id": "cuffia-fusion-pro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "marca": "Agrotax (Abelardo Cuffia)",
   "modelos": [
     "Fusion Pro"
@@ -41,6 +41,20 @@
       "nombre": "Guía de carga de prescripciones para el Fusion Pro, de una plataforma que exporta a ese equipo (PDF de 7 páginas, de uso interno)",
       "fecha": "2026-12-29",
       "nota": "La fecha es la de consulta: la guía no trae la suya. De ahí salen el formato (p. 3), los archivos sueltos en la raíz del pendrive o la tarjeta SD (p. 4), la elección de columna con factor de conversión editable (p. 6), la semilla en semillas por metro y el fertilizante en kilos por hectárea (p. 1 y 6). RESERVA 1: la portada muestra el Fusion Pro, pero el texto de las p. 2 y 6 nombra al FGS Black y las capturas parecen de ese equipo. No alcanza para «Verificado». RESERVA 2: la p. 2 pide números enteros para semilla y fertilizante, pero habla de lo que se arma en esa plataforma, donde la semilla va por hectárea y se convierte al cargarla. En semillas por metro los decimales son normales, así que acá se declara solo para fertilización. No dice cuántos polígonos acepta, qué sistema de coordenadas pide ni qué hace fuera de zona: queda sin declarar."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "Abelardo Cuffia, página del Fusion Pro para siembra y fertilización",
+      "enlace": "https://abelardocuffia.com/producto/control-hidraulico-de-dosis-en-siembra-y-fertilizacion-fusion-pro",
+      "fecha": "2026-12-30",
+      "nota": "El fabricante, con el nombre del modelo: lee mapas de prescripción en shape, maneja hasta tres productos (semilla, fertilizante en la línea y al costado) y carga una prescripción por insumo. No dice columna, topes ni nombre de archivo."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "Abelardo Cuffia, página del Fusion Pro para fertilizadoras",
+      "enlace": "https://abelardocuffia.com/producto/control-hidraulico-en-fertilizadoras-fusion-pro",
+      "fecha": "2026-12-30",
+      "nota": "Confirma la dosis del fertilizante en kg/ha y la lectura de mapas en shape."
     }
   ],
   "verificacion": {

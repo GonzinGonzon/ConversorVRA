@@ -55,6 +55,12 @@ describe('proj4 y los datums argentinos', () => {
     expect(metros(PUNTO, aWgs84(POSGAR_2007))).toBeLessThan(0.01);
   });
 
+  it('SIRGAS 2000 tampoco: cae en el mismo lugar que WGS84 (P-85)', () => {
+    const sirgas = POSGAR_98_SIN.replaceAll('POSGAR_1998', 'SIRGAS_2000');
+    expect(sirgas).toContain('D_SIRGAS_2000');
+    expect(metros(PUNTO, aWgs84(sirgas))).toBeLessThan(0.01);
+  });
+
   /* El CRS declarado a mano se guarda como { clase: 'declarado', epsg }. Sirve para
      DECIR en qué sistema está el archivo, no para reproyectarlo. */
   it('proj4 no conoce los códigos EPSG argentinos, solo el WKT', () => {

@@ -75,7 +75,7 @@
   "eTareaNo": "No documented prescription",
   "eFw": "Equipment firmware or app",
   "eFwPH": "for example 5.5.3",
-  "eFwNote": "Optional. If it does not match the tested version, the mark drops to “Outdated”.",
+  "eFwNote": "Optional. If it is not the tested version, the app says so and records it in the report.",
   "propioT": "My equipment is not on the list",
   "propioD": "If you have a file that already ran on that equipment, what the equipment accepted can be read from it. The profile stays documented, not verified: the seal comes from the five test-map checks.",
   "propioElegir": "Choose a file that already ran",

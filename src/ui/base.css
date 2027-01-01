@@ -536,6 +536,22 @@ button.tarjeta[aria-pressed='true'] {
   font-weight: 600;
 }
 
+/* Varios datos en una celda: uno por renglón y alineados a la izquierda. A la derecha
+   y seguidos no se ve dónde termina uno y empieza el otro. */
+.datos td.varios {
+  text-align: left;
+  font-weight: 400;
+}
+
+.datos .varios ul {
+  margin: 0;
+  padding-left: var(--e4);
+}
+
+.datos .varios li + li {
+  margin-top: var(--e1);
+}
+
 /* La tabla de costo tiene cuatro columnas y `.datos` no lleva relleno horizontal:
    sin esto, «Después» y «Cambio» se tocan y se leen como una sola palabra. */
 .costo thead th + th,

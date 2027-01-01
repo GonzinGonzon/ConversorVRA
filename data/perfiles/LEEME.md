@@ -27,30 +27,33 @@ coinciden, el perfil pasa a «Confirmado».
 
 `npm test` falla si un perfil rompe alguna de estas reglas.
 
-## Estado de los perfiles de v0.1
+## Estado de los perfiles
+
+Comparados contra las fuentes publicadas el 30-12-2026. «Discrepante» quiere decir que
+las fuentes no coinciden en algo que cambia el archivo; el perfil dice en qué, y la app
+lo muestra en el paso 1.
 
 | Perfil | Estado | Qué falta |
 |---|---|---|
-| Trimble FMX / TMX-2050 | discrepante | El modelo exacto del monitor de Fraga (P-16) |
-| DJI Agras T100 | discrepante | Todo lo específico del T100 (P-15) |
-| Monitor local | **sin perfil** | Elegir el monitor (P-02) |
+| Abelardo Cuffia AG9500 | documentado | Versión de software de la prueba, columna y tope de tamaño |
+| Agrotax Fusion Pro | documentado | Tope de polígonos |
+| DJI Agras T100 | documentado | Un documento de DJI con la carpeta y el formato |
+| DJI Agras T70P | discrepante | Probar un `.shp` con dosis: la guía habla de `.tiff` |
+| TopXGun | discrepante | Lo mismo, y qué modelos admiten dosis variable |
+| XAG | documentado | Un archivo exportado de verdad: hoy la app no escribe su formato |
+| Case IH AFS Pro 700 | discrepante | Probar el TASKDATA con polígonos: la guía habla de `.bin` |
+| Müller-Elektronik Touch 800 / 1200 | documentado | Tope de polígonos, y un manual del Touch 1200 |
+| Trimble FMX / TMX-2050 | discrepante | La carpeta del TMX-2050 |
 
-Los otros cinco (Cuffia, Müller, TopXGun, Case IH AFS Pro 700 y DJI Agras T70P) están
-investigados pero
-no son de v0.1. El Pro 700 entró el 16-12-2026 con la carpeta y el medio documentados y
-los atributos de dosis vacíos, que es lo que no tiene fuente. El T70P entró el mismo día,
-con las carpetas de la serie T y sin copiarle nada al T100.
-El Fusion Pro entró el 29-12-2026 desde una guía de carga: unidad por tarea, elección de
-columna y fertilizante en números enteros. No tiene fuente del límite de polígonos.
-Cuffia está acá porque es el caso de ejemplo del proyecto: 312 polígonos contra
-un límite de 50.
+El AG9500 es el caso de ejemplo del proyecto: 312 polígonos contra un límite de 50.
 
 ## Datos que cambian según la tarea o el equipo
 
 - **Unidad de la dosis.** Si es una sola, `atributos.unidad`: vale para las tareas de
   `operaciones` y para ninguna otra. Si cambia, `atributos.unidadPorTarea`, por ejemplo
   `{ "siembra": "sem/m", "fertilizacion": "kg/ha" }`. Va una de las dos, no ambas. La
-  tarea sin unidad queda sin verificar.
+  tarea sin unidad queda sin verificar. Si el equipo acepta más de una unidad
+  para la misma tarea, no se declara ninguna: declarar una frenaría la otra.
 - **Dosis en números enteros.** `atributos.dosisEntera` solo si una fuente dice que ese
   equipo los pide: `true` para todas las tareas, o la lista de las que los piden, por
   ejemplo `["fertilizacion"]`. Sin el dato salen dos decimales como mínimo.

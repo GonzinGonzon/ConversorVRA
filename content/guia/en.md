@@ -208,9 +208,9 @@ If you skipped a blocker, the report shows it at the very top.
 
 ### ISOBUS equipment: the TASKDATA folder {#isoxml}
 
-If your equipment accepts ISO-XML, a **TASKDATA** folder with a `TASKDATA.XML` file inside comes out alongside the shapefile. Both go to the USB drive together: the shapefile goes in through the folder the monitor reads, the TASKDATA through the ISOBUS task controller. Use whichever your terminal asks for; having the other one there does no harm.
+If your equipment accepts ISO-XML, a **TASKDATA** folder with a `TASKDATA.XML` file inside comes out alongside the shapefile. They are two routes for the same prescription: the shapefile goes in through the folder the monitor reads, the TASKDATA through the ISOBUS task controller. Use the one your terminal and your implement ask for. Some terminals read the TASKDATA on their own: if you are going to use the shapefile, do not copy it.
 
-The good thing about ISO-XML is that it is a standard, not one brand's format: implement computers from any manufacturer read it.
+ISO-XML is a standard, not one brand's format. But the standard allows zones to be drawn in two ways, as polygons or as a grid, and here they come out as polygons. In the guides for two terminals we checked, the map is always a grid (a `.bin` file). Before relying on the TASKDATA, test it parked.
 
 Four cases where it does **not** come out, and the report tells you which one it was:
 
@@ -249,7 +249,7 @@ This list can be printed.
 
 - **The boundary and the prescription do not match.** It is almost always a wrongly declared coordinate system, swapped axes or a boundary from another field.
 - **The map is in UTM or Gauss-Krüger.** Those systems are in metres and monitors read degrees, so the app blocks it. In Repairs, "Reproject to WGS84" converts it to degrees without changing the area or the rate. While it is in metres, anything measured on the ground is left unchecked; it is checked as soon as you convert it. If the app cannot convert that system, it tells you: export it in WGS84 from the program where you made it.
-- **The map is shifted by about 100 m.** It may be the datum: a file in Campo Inchauspe read as WGS84. Ask for the file in WGS84 or POSGAR 2007.
+- **The map is shifted by about 100 m.** It may be the datum: a file in Campo Inchauspe read as WGS84. Ask for the file in WGS84, POSGAR 2007 or SIRGAS 2000.
 - **There is rate over a pond or a house.** Load the boundary with the exclusions and check the finding before applying.
 - **The KML or the GeoJSON does not load.** Check that it has polygons (not only points or lines) and that the coordinates are in degrees.
 

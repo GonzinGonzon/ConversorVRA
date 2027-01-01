@@ -1,6 +1,6 @@
 {
   "id": "dji-agras-t70p",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "marca": "DJI",
   "modelos": [
     "Agras T70P"
@@ -49,12 +49,20 @@
     {
       "tipo": "manual",
       "nombre": "DJI, AGRAS T70P User Manual v1.0 (en)",
-      "enlace": "https://dl.djicdn.com/downloads/t70_t100/20251106/T70P_User_Manual_v1.0_en.pdf",
-      "fecha": "2026-12-21",
-      "nota": "§5.3 «Spraying Operation» → «Downloading Prescription Maps»: «Download prescription maps first in order to perform variable rate fertilization.» Es la ÚNICA vez que aparece «variable rate» en todo el manual, y cae dentro de la sección de pulverización, así que la fertilización que nombra es líquida, por picos. El capítulo de operación no tiene sección de esparcido (el capítulo 4 es seguridad y el 5 operación; no hay apartado de esparcido). El equipo esparce granulado —DJI lo vende con tolva y lo documenta para semilla y fertilizante sólido— pero la prescripción variable NO está documentada para esa tarea."
+      "enlace": "https://terra-1-g.djicdn.com/6189933d30024fc1b331bffe4fe41837/t100_t70/UM/20261130/T70P_User_Manual_v1.0_en.pdf",
+      "fecha": "2026-12-30",
+      "nota": "Revisión del 30-11-2026, §5.3 «Spraying Operation», página 47: «Download prescription maps first in order to perform variable rate fertilization.» Es la única vez que aparece «variable rate», y está adentro de pulverización. No nombra .shp, .tif ni carpetas. El equipo también esparce granulado, pero este manual no documenta la prescripción para esa tarea. El del T50 y T25 sí habla de cantidad a pulverizar o a esparcir: es otro modelo."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "DJI, notas de versión del Agras T40 y T20P",
+      "enlace": "https://dl.djicdn.com/downloads/t40_t20p/20250120/T40_T20P_Release_Notes_en_20250120.pdf",
+      "fecha": "2026-12-30",
+      "nota": "Entrada del 12-12-2022: los mapas de prescripción de terceros se importan desde la microSD y van en DJI\\RX, en la raíz de la tarjeta; al importar se eligen la unidad de área y el remuestreo. Es el único documento de DJI encontrado que nombra la carpeta. Habla del T40 y del T20P: las notas de versión del T100 y del T70P no dicen nada de carpetas ni de formatos."
     }
   ],
   "verificacion": {
-    "estado": "documentado"
+    "estado": "discrepante",
+    "discrepancia": "La guía de Pix4D, que nombra al T70P, pone las dosis en un .tiff adentro de DJI/Rx y usa el shapefile solo para el límite. Que el control tome las dosis de un .shp lo dice quien opera un T100, que es otro modelo. Falta probarlo en un T70P."
   }
 }

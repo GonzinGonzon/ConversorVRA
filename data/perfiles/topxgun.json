@@ -1,28 +1,54 @@
 {
   "id": "topxgun",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "marca": "TopXGun",
-  "modelos": ["TopXGun"],
+  "modelos": [
+    "TopXGun"
+  ],
   "tipo": "dron",
-  "operaciones": ["pulverizacion"],
+  "operaciones": [
+    "pulverizacion"
+  ],
   "salida": {
     "etiqueta": "TopXGun",
-    "formatos": ["shapefile", "geotiff"],
-    "carpeta": "TopXGun",
-    "medio": ["microsd"]
+    "formatos": [
+      "shapefile",
+      "geotiff"
+    ],
+    "carpeta": "TopXGun/Rx",
+    "medio": [
+      "microsd"
+    ],
+    "carpetaLimite": "TopXGun/Shapefile"
   },
   "geometria": {},
   "atributos": {},
   "ceroYFueraDeZona": {},
-  "requisitosExternos": ["app 8.8.4 o superior", "firmware 15.05.12 o superior"],
+  "requisitosExternos": [
+    "app 8.8.4 o superior",
+    "firmware 15.05.12 o superior",
+    "las dosis se fijan antes de exportar: en el control no se editan",
+    "en el menú de importación va la unidad de área «ha», cualquiera sea la unidad del archivo",
+    "la prescripción se asocia al lote en el control: importarla no alcanza"
+  ],
   "fuentes": [
     {
       "tipo": "guia-de-formatos",
       "nombre": "Pix4D, exportación para TopXGun",
-      "enlace": "https://support.pix4d.com/hc/topxgun-article-pix4dfields"
+      "enlace": "https://support.pix4d.com/hc/topxgun-article-pix4dfields",
+      "fecha": "2026-12-30",
+      "nota": "La exportación de dosis variable arma una carpeta TopXGun con dos adentro: Shapefile, con el límite de la misión, y Rx, con un .tiff con las dosis por zona. El shapefile suelto en TopXGun es otra exportación, la de límites con una sola dosis. La app 8.8.4 se pide con PIX4Dfields 2.11 en adelante; con la 2.10 alcanza la 8.6.5. No dice qué modelos de TopXGun admiten dosis variable."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "AvanSys (Argentina), prescripción variable y mapa de malezas con drone",
+      "enlace": "https://avansys.com.ar/variable-rate-prescription-drone",
+      "fecha": "2026-12-30",
+      "nota": "Lista KML o shapefile para los drones DJI Agras, XAG y «TOP GUN», que se toma por TopXGun. No dice en qué carpeta va, ni si el shapefile lleva las dosis o solo el límite."
     }
   ],
   "verificacion": {
-    "estado": "documentado"
+    "estado": "discrepante",
+    "discrepancia": "Las fuentes no coinciden en el formato. La guía de Pix4D pone las dosis en un .tiff, adentro de TopXGun/Rx, y usa el shapefile solo para el límite. AvanSys lista el shapefile para este dron. La app escribe shapefile: falta probar que el control tome las dosis de un .shp."
   }
 }

@@ -113,6 +113,7 @@ export function Equipo(props: Props) {
      dice es con qué versión se probó y si la declarada es otra. */
   const visible = eq ? selloVisible(eq, { firmware: e.firmware }) : null;
   const cob = cobertura(eq, e.tarea);
+  const requisitos = eq?.requisitosExternos ?? [];
 
   return (
     <>
@@ -248,10 +249,20 @@ export function Equipo(props: Props) {
             <tbody>
               <Fila k={t('sOut')} v={(eq.salida.formatos ?? ['—']).join(', ')} />
               <Fila k={t('sWhere')} v={eq.salida.carpeta ?? t('sinDato')} />
-              <Fila
-                k={t('sReq')}
-                v={(eq.requisitosExternos ?? []).join(' · ') || t('sinDato')}
-              />
+              {requisitos.length > 0 ? (
+                <tr>
+                  <th scope="row">{t('sReq')}</th>
+                  <td class="varios">
+                    <ul>
+                      {requisitos.map((r) => (
+                        <li key={r}>{r}</li>
+                      ))}
+                    </ul>
+                  </td>
+                </tr>
+              ) : (
+                <Fila k={t('sReq')} v={t('sinDato')} />
+              )}
               <Fila k={t('sTested')} v={visible.probada ?? t('sinDato')} />
               <Fila
                 k={t('sMark')}

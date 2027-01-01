@@ -39,6 +39,16 @@ export const DATUMS_MEDIDOS: readonly DatumMedido[] = [
   { marca: 'posgar_1998', nombre: 'POSGAR 98', metros: 0 },
   { marca: 'posgar_98', nombre: 'POSGAR 98', metros: 0 },
   { marca: 'posgar_2007', nombre: 'POSGAR 2007', metros: 0 },
+  /* El de Brasil (P-85). El IBGE lo da por idéntico a WGS84 en la práctica desde 1994
+     (R.PR 01/2015, 2.2), y EPSG 15894 pasa de uno a otro con 0, 0, 0. Va con las dos
+     maneras de escribirlo, la de ArcGIS y la de OGC. «sirgas» a secas no: agarraría
+     también a SIRGAS 1995. */
+  { marca: 'sirgas_2000', nombre: 'SIRGAS 2000', metros: 0 },
+  {
+    marca: 'sistema_de_referencia_geocentrico_para_las_americas_2000',
+    nombre: 'SIRGAS 2000',
+    metros: 0,
+  },
 ];
 
 export type Clasificacion =

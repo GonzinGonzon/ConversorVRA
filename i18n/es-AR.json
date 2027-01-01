@@ -75,7 +75,7 @@
   "eTareaNo": "Sin prescripción documentada",
   "eFw": "Firmware o app del equipo",
   "eFwPH": "por ejemplo 5.5.3",
-  "eFwNote": "Opcional. Si no coincide con la versión probada, el sello baja a «Desactualizado».",
+  "eFwNote": "Opcional. Si no es la versión con la que se probó, la app lo avisa y queda en el informe.",
   "propioT": "Mi equipo no está en la lista",
   "propioD": "Si tenés un archivo que ya anduvo en ese equipo, se lee de ahí lo que el equipo aceptó. El perfil queda documentado, no verificado: el sello lo dan las cinco pruebas del mapa de prueba.",
   "propioElegir": "Elegir un archivo que ya anduvo",

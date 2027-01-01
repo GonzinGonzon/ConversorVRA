@@ -207,9 +207,9 @@ Se você pulou um bloqueio, o relatório mostra isso no topo de tudo.
 
 ### Equipamentos ISOBUS: a pasta TASKDATA {#isoxml}
 
-Se o seu equipamento aceita ISO-XML, além do shapefile sai uma pasta **TASKDATA** com um arquivo `TASKDATA.XML` dentro. Os dois vão juntos para o pen drive: o shapefile entra pela pasta que o monitor lê, o TASKDATA pelo controlador de tarefas ISOBUS. Use o que o seu terminal pedir; ter o outro ali não atrapalha.
+Se o seu equipamento aceita ISO-XML, além do shapefile sai uma pasta **TASKDATA** com um arquivo `TASKDATA.XML` dentro. São dois caminhos para a mesma prescrição: o shapefile entra pela pasta que o monitor lê, o TASKDATA pelo controlador de tarefas ISOBUS. Use o que o seu terminal e o seu implemento pedirem. Há terminais que leem o TASKDATA sozinhos: se você vai usar o shapefile, não o copie.
 
-O bom do ISO-XML é que é norma, não formato de uma marca: os computadores de implemento de qualquer fabricante leem.
+O ISO-XML é uma norma, não o formato de uma marca. Mas a norma permite desenhar as zonas de duas maneiras, com polígonos ou com uma grade, e aqui elas saem com polígonos. Nos guias de dois terminais que revisamos, o mapa é sempre uma grade (um arquivo `.bin`). Antes de contar com o TASKDATA, teste parado.
 
 Quatro casos em que **não** sai, e o relatório diz qual foi:
 
@@ -248,7 +248,7 @@ Esta lista pode ser impressa.
 
 - **O limite e a prescrição não coincidem.** Quase sempre é um sistema de coordenadas declarado errado, eixos invertidos ou um limite de outro talhão.
 - **O mapa está em UTM ou em Gauss-Krüger.** Esses sistemas estão em metros e os monitores leem graus, por isso o app bloqueia. Em Correções, «Reprojetar para WGS84» passa para graus sem mudar a área nem a taxa. Enquanto estiver em metros, o que se mede no terreno fica sem verificar; a verificação é feita assim que você converte. Se o app não consegue converter esse sistema, ele avisa: exporte em WGS84 no programa onde você montou o mapa.
-- **O mapa fica deslocado cerca de 100 m.** Pode ser o datum: um arquivo em Campo Inchauspe lido como WGS84. Peça o arquivo em WGS84 ou POSGAR 2007.
+- **O mapa fica deslocado cerca de 100 m.** Pode ser o datum: um arquivo em Campo Inchauspe lido como WGS84. Peça o arquivo em WGS84, POSGAR 2007 ou SIRGAS 2000.
 - **Há taxa sobre uma lagoa ou uma casa.** Carregue o limite com as exclusões e confira o aviso antes de aplicar.
 - **O KML ou o GeoJSON não carrega.** Confira se tem polígonos (não só pontos ou linhas) e se as coordenadas estão em graus.
 

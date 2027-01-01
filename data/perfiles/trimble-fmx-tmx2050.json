@@ -1,6 +1,6 @@
 {
   "id": "trimble-fmx-tmx2050",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "marca": "Trimble",
   "modelos": [
     "FMX",
@@ -19,11 +19,18 @@
   },
   "geometria": {},
   "atributos": {
+    "eligeColumna": true,
+    "unidadPorTarea": {
+      "siembra": "Ksem/ha"
+    },
     "factorEscala": 1
   },
   "ceroYFueraDeZona": {},
   "requisitosExternos": [
-    "desbloqueo de dosis variable en el monitor"
+    "desbloqueo de dosis variable en el monitor",
+    "los archivos van sueltos adentro de la carpeta, que se escribe con esas mayúsculas",
+    "al elegir la prescripción se eligen la columna de la dosis y el factor de escala, que con este archivo va en 1",
+    "en el TMX-2050 las fuentes no coinciden en la carpeta: si no aparece el archivo, probar en AgData/Prescriptions"
   ],
   "fuentes": [
     {
@@ -37,11 +44,32 @@
       "enlace": "https://www.ptxag.com/us/en/products/brand/ptx-trimble/flow-application-control/field-iq-crop-input-control-system/",
       "fecha": "2026-12-21",
       "nota": "Textual: «Compatible with planters, spreaders, sprayers, air seeders and liquid strip-till bars» y, en la misma lista, «Variable rate application control powered by Trimble’s Rawson drives». El sistema «manages flow and application to prevent seed and fertilizer overlap… and automatically control spinner speed for spreading». La misma página pone al TMX-2050 entre las pantallas, descrito como «Large PTx Trimble FmX+ display», que cubre los dos modelos del perfil."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Auravant, guía para CFX-750, FMX 1000, TMX-2050 y EZ-Guide 500",
+      "enlace": "https://www.auravant.com/en/help-en/cfx-750-fmx-1000-tmx-2050-y-ez-guide-500/",
+      "fecha": "2026-12-30",
+      "nota": "La siembra va en miles de semillas por hectárea: 60.000 se escribe 60. El fertilizante va en kg/ha o en L/ha según cuál sea: como acepta las dos, no se declara una. Carpeta AgGPS/Prescriptions, respetando las mayúsculas y con los archivos sueltos. Dice que hay un factor de conversión."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Iowa State University, guía del Trimble FMX (2016)",
+      "enlace": "https://ghx-support.zendesk.com/hc/article_attachments/37357435957651",
+      "fecha": "2026-12-30",
+      "nota": "Confirma la carpeta y los miles de semillas. En el monitor se eligen la columna de la dosis, el factor de escala y qué hacer fuera de la prescripción. El factor 2,471 que usa es para pasar de acres: el equipo trabaja en hectáreas. Nombra al FMX, no al TMX-2050."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "GeoPard, novedades de marzo de 2026",
+      "enlace": "https://docs.geopard.tech/geopard-tutorials/changelog-and-product-releases/release-web-march-2026-field-trials-design-generative-synthetic-yield-maps-farm-view-stats-mcp",
+      "fecha": "2026-12-30",
+      "nota": "Pone al FMX en AgGPS/Prescriptions y al TMX-2050 en AgData/Prescriptions, junto con los GFX."
     }
   ],
   "verificacion": {
     "estado": "discrepante",
-    "discrepancia": "Para FMX y TMX-2050 la fuente indica la carpeta AgGPS/Prescriptions. Para GFX y PIQ se mencionó AgData/Prescriptions. Falta confirmar qué modelo es el monitor con el que se va a probar (P-16)."
+    "discrepancia": "En el TMX-2050 las fuentes no coinciden en la carpeta. Auravant y VRAFY dicen AgGPS/Prescriptions, que es la que usa este perfil. GeoPard dice AgData/Prescriptions, igual que para los GFX. En el FMX todas dicen AgGPS/Prescriptions. Falta probarlo en un TMX-2050."
   },
   "operaciones": [
     "pulverizacion",

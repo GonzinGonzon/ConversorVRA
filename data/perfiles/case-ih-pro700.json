@@ -1,6 +1,6 @@
 {
   "id": "case-ih-pro700",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "marca": "Case IH",
   "modelos": [
     "AFS Pro 700"
@@ -15,13 +15,22 @@
     "carpeta": "Shapefile",
     "medio": [
       "usb"
-    ]
+    ],
+    "carpetaLimite": "Shapefile"
   },
-  "geometria": {},
+  "geometria": {
+    "limite": {
+      "unidad": "partes",
+      "valor": 1000
+    }
+  },
   "atributos": {},
   "ceroYFueraDeZona": {},
   "requisitosExternos": [
-    "software del monitor versión 30 o superior para leer shapefiles; con software más viejo los shapefiles tienen que ir adentro de un archivo .cn1"
+    "software del monitor versión 30 o superior para leer shapefiles; con software más viejo los shapefiles tienen que ir adentro de un archivo .cn1",
+    "la guía de Case IH para cargar shapefile es para implementos que no son ISOBUS",
+    "la unidad se elige al importar: tiene que ser la misma del archivo",
+    "la carpeta TASKDATA la lee el controlador de tareas; desde el software 31.31 hay que activar el formato de datos ISOBUS en sus ajustes"
   ],
   "fuentes": [
     {
@@ -44,11 +53,32 @@
       "enlace": "https://media.cnh.com/emea/case-ih/case-ih-afs--comprehensive-updates-improve-productivity-and-efficiency/s/7a6ca89b-d0eb-4c3f-92f2-bc4055e64e7a",
       "fecha": "2026-12-21",
       "nota": "Textual sobre el Pro 700: «different types of Shapefile data can be produced externally in relation to variable application rates such as sowing, fertilising or the spraying of insecticide». Nombra las tres tareas y nombra el shapefile, que es lo que escribe el conversor. El comunicado es de 2016, de la actualización de AFS: no se verificó contra una versión de software posterior."
+    },
+    {
+      "tipo": "manual",
+      "nombre": "Case IH, guía para importar shapefile en el AFS Pro 700 (CIH03291601, 2016)",
+      "enlace": "https://ghx-support.zendesk.com/hc/article_attachments/35764038050835",
+      "fecha": "2026-12-30",
+      "nota": "Hasta 1000 polígonos y 10 prescripciones por lote. No dice cómo cuenta un objeto de varias partes: acá se cuenta cada parte, que es lo más exigente. Carpeta Shapefile en la raíz. Vale para sistemas de aplicación Case IH que no son ISOBUS. La unidad y la forma del producto se eligen al importar, y la dosis fuera de zona se carga en el monitor. No nombra la columna de la dosis."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Iowa State University, guía del Case IH Pro 700 (2016)",
+      "enlace": "https://ghx-support.zendesk.com/hc/article_attachments/35764038044435",
+      "fecha": "2026-12-30",
+      "nota": "Muestra la carga de shapefile por Import2 en la versión 30.6.0.0. Con esto se cierra la diferencia entre las dos páginas de VRAFY, donde una pedía la 30 y la otra la 32: anda desde la 30. No prueba la 30.0 exacta."
+    },
+    {
+      "tipo": "guia-de-formatos",
+      "nombre": "Agrar Commander, importar y exportar datos en terminales CNH (en alemán)",
+      "enlace": "https://static.agrarcommander.at/commander/loginsite/page64/files/HinweisAFS700.pdf",
+      "fecha": "2026-12-30",
+      "nota": "El límite del lote va en la misma carpeta Shapefile y al importar se elige el tipo de dato. Por ISO-XML, la carpeta es TASKDATA y el mapa es un archivo .bin. Hasta el software 31.26 el controlador de tareas la lee solo; desde el 31.31 hay que activar «ISOBUS-Datenformat» en sus ajustes. Pide no usar letras con diéresis. No tiene fecha."
     }
   ],
   "verificacion": {
     "estado": "discrepante",
-    "discrepancia": "Las dos páginas de la misma fuente no coinciden en la versión mínima de software: la del Pro 700 dice que el shapefile anda de la versión 30 en adelante, y la tabla comparativa dice que la función «Import 2» es de la 32 o más nueva. Falta confirmarlo parado en un monitor. Aparte, no hay ninguna fuente del nombre de la columna de dosis ni de la unidad que acepta: por eso los atributos quedan vacíos y las reglas que los necesitan informan que no se pudo verificar."
+    "discrepancia": "El TASKDATA que arma la app dibuja cada zona con un polígono, y la única guía encontrada para cargarlo en este monitor dice que el mapa es un archivo .bin, que es una grilla. No está probado que lea las zonas con polígonos. La carga documentada con polígonos es la del shapefile. Aparte, ninguna fuente dice cómo tiene que llamarse la columna de la dosis."
   },
   "operaciones": [
     "pulverizacion",
